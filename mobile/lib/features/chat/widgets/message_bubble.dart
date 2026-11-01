@@ -5,11 +5,15 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/tokens.dart';
 import '../data/chat_models.dart';
 import '../voice/voice_bubble.dart';
+import 'card_bubble.dart';
 
 /// One chat message. Image attachments are loaded lazily through
 /// [loadImage], which downloads and decrypts them.
 class MessageBubble extends StatelessWidget {
-  const MessageBubble({super.key, required this.message, this.loadImage, this.onLongPress, this.onDoubleTap, this.onOpenMedia});
+  const MessageBubble({super.key, required this.message, this.loadImage, this.onLongPress, this.onDoubleTap, this.onOpenMedia, this.onAnswer});
+
+  /// Answers a card: true/false for an invite, the option number as text for a poll.
+  final void Function(ChatMessage, String)? onAnswer;
 
   /// Opens a video, or a view-once photo or video, full screen.
   final void Function(ChatMessage)? onOpenMedia;
@@ -51,6 +55,11 @@ class MessageBubble extends StatelessWidget {
             : _VideoTile(message: message, onOpen: onOpenMedia);
       case MsgKind.voice:
         body = VoiceBubbleBody(message: message, load: loadImage, color: fg);
+      case MsgKind.card:
+        final answer = onAnswer;
+        body = message.card?['k'] == 'poll'
+            ? PollCard(message: message, fg: fg, onVote: answer == null || message.pending ? null : (i) => answer(message, '$i'))
+            : InviteCard(message: message, fg: fg, onAnswer: answer == null || message.pending ? null : (yes) => answer(message, yes ? 'yes' : 'no'));
       case MsgKind.control:
         return const SizedBox.shrink(); // reactions and unsend notices are never bubbles
       case MsgKind.locked:
@@ -115,6 +124,18 @@ class MessageBubble extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (message.forwarded)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.forward, size: 13, color: fg.withValues(alpha: 0.7)),
+                    const SizedBox(width: 3),
+                    Text('Forwarded', key: const Key('forwarded_label'), style: TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: fg.withValues(alpha: 0.75))),
+                  ]),
+                ),
+              ),
             if (message.replyToId != null && message.replyQuote.isNotEmpty) _QuoteBlock(text: message.replyQuote, fg: fg, mine: mine),
             Align(alignment: Alignment.centerLeft, child: body),
             const SizedBox(height: 2),
@@ -128,6 +149,11 @@ class MessageBubble extends StatelessWidget {
                     color: fg.withValues(alpha: 0.7),
                   ),
                 const SizedBox(width: 2),
+                if (message.edited)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: Text('edited', key: const Key('edited_label'), style: TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: fg.withValues(alpha: 0.75))),
+                  ),
                 Text(
                   _time(message.createdAt),
                   style: TextStyle(

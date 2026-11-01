@@ -92,6 +92,11 @@ Real ID/liveness and CSAM providers, a content-moderation model, Stripe test key
 | View-once photos and videos | Built | one-to-one chats only. The recipient can open it once (a 90-second retry covers a dropped connection), then the file and its key are deleted from the server and both phones; the sender can never re-open it. Unopened ones expire after 14 days. Android blocks screenshots and screen recording while it is open; iPhone cannot be blocked and the viewer says so. Enforced on the server, not only in the app |
 | Video messages | Built | clips up to 30 s / 24 MB, end-to-end encrypted like photos, played from a temporary file that is deleted afterwards. Phone only for now (the web build asks you to use the phone app) |
 | Emoji panel in chat | Built | categories, recently used first, inserts at the cursor, backspace removes a whole emoji |
+| Date invites in chat | Built | a card with a name, time and place; the other person accepts or declines and both see the answer. 1:1 chats. Inside the encrypted message, so the server cannot tell it from a text |
+| Quick polls | Built | two to four options, one vote each (change or take back), counts shown on the card. 1:1 chats |
+| Edit a sent message | Built | for 15 minutes, shows "edited". Only the sender can edit, and the other phone ignores a notice that is late or about someone else's message |
+| Pin a message | Built | one pin at a time, shared by both people, bar at the top of the chat that jumps to the message. Disappears if the message is unsent |
+| Forward | Built | text and normal photos to another chat, marked "Forwarded". Not for view-once media, voice notes or cards |
 | Message search | Built | on-device only (chats are encrypted); jumps to the message |
 | Group Truth or Dare / Masked rooms | Built | turn engine for group chats and anonymous rooms |
 | Sounds on short videos | Built | 8 synthesised loops; no licensing |

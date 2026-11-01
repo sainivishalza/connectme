@@ -72,7 +72,7 @@ class FakeServer extends ChatRepository {
   @override
   Future<Uint8List> downloadMedia(String mediaId) async => blobs[mediaId]!;
 
-  WireMessage _wire(String id, String type, String ct, {required bool fromMe, String? mediaId, int burn = 0, bool viewOnce = false, DateTime? openedAt}) => WireMessage(
+  WireMessage _wire(String id, String type, String ct, {required bool fromMe, String? mediaId, int burn = 0, bool viewOnce = false, DateTime? openedAt, DateTime? at}) => WireMessage(
         viewOnce: viewOnce,
         openedAt: openedAt,
         id: id,
@@ -80,14 +80,14 @@ class FakeServer extends ChatRepository {
         ciphertext: ct,
         fromMe: fromMe,
         senderToken: fromMe ? 'tokMe' : 'tokBob',
-        createdAt: DateTime.now(),
+        createdAt: at ?? DateTime.now(),
         mediaId: mediaId,
         burnAfterS: burn,
       );
 
   /// Delivers a message from Bob as the server would store it.
-  WireMessage fromBob(String ciphertextB64, {String? mediaId, String type = 'text', bool viewOnce = false, DateTime? openedAt}) {
-    final w = _wire('b${(++_n).toString().padLeft(3, '0')}', type, ciphertextB64, fromMe: false, mediaId: mediaId, viewOnce: viewOnce, openedAt: openedAt);
+  WireMessage fromBob(String ciphertextB64, {String? mediaId, String type = 'text', bool viewOnce = false, DateTime? openedAt, DateTime? at}) {
+    final w = _wire('b${(++_n).toString().padLeft(3, '0')}', type, ciphertextB64, fromMe: false, mediaId: mediaId, viewOnce: viewOnce, openedAt: openedAt, at: at);
     stored.add(w);
     return w;
   }

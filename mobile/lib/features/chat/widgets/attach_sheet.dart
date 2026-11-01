@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-enum AttachKind { photo, camera, video, recordVideo }
+enum AttachKind { photo, camera, video, recordVideo, invite, poll }
 
 /// What to send, and whether it can be opened only once.
 class AttachChoice {
@@ -11,16 +11,17 @@ class AttachChoice {
 
 /// The "send a photo or video" sheet. [canViewOnce] is false in group chats,
 /// where "once" would mean "once for whoever looks first".
-Future<AttachChoice?> showAttachSheet(BuildContext context, {required bool canViewOnce}) =>
+Future<AttachChoice?> showAttachSheet(BuildContext context, {required bool canViewOnce, bool canCards = false}) =>
     showModalBottomSheet<AttachChoice>(
       context: context,
       showDragHandle: true,
-      builder: (_) => _AttachSheet(canViewOnce: canViewOnce),
+      builder: (_) => _AttachSheet(canViewOnce: canViewOnce, canCards: canCards),
     );
 
 class _AttachSheet extends StatefulWidget {
-  const _AttachSheet({required this.canViewOnce});
+  const _AttachSheet({required this.canViewOnce, required this.canCards});
   final bool canViewOnce;
+  final bool canCards;
 
   @override
   State<_AttachSheet> createState() => _AttachSheetState();
@@ -63,6 +64,14 @@ class _AttachSheetState extends State<_AttachSheet> {
                 _option(AttachKind.recordVideo, Icons.videocam_outlined, 'Record'),
               ],
             ),
+            if (widget.canCards)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _option(AttachKind.invite, Icons.event_available_outlined, 'Plan a date'),
+                  _option(AttachKind.poll, Icons.poll_outlined, 'Poll'),
+                ],
+              ),
             if (widget.canViewOnce)
               SwitchListTile(
                 key: const Key('attach_view_once'),

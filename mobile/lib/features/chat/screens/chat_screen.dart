@@ -34,6 +34,9 @@ import '../widgets/wingman_reply_sheet.dart';
 import '../data/scam_check.dart';
 import '../widgets/gif_picker.dart';
 import '../widgets/attach_sheet.dart';
+import '../widgets/card_sheets.dart';
+import '../widgets/forward_sheet.dart';
+import '../widgets/pin_bar.dart';
 import '../widgets/emoji_panel.dart';
 import 'media_viewer.dart';
 import '../../../core/network/api_client.dart';
@@ -187,9 +190,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Future<void> _messageMenu(ChatMessage m) async {
     if (m.kind == MsgKind.locked || m.pending) return;
     final ctrl = ref.read(chatControllerProvider(_key).notifier);
-    final action = await showMessageMenu(context, m);
+    final pinnedId = ref.read(chatControllerProvider(_key)).value?.pinned(DateTime.now())?.id;
+    final action = await showMessageMenu(context, m, pinned: pinnedId == m.id);
     if (action == null || !mounted) return;
     switch (action) {
+      case EditAction():
+        final t = await showEditDialog(context, m);
+        if (t == null || t.trim() == m.text.trim() || !mounted) return;
+        await guarded(context, () => ctrl.edit(m, t));
+      case PinAction(:final pin):
+        await guarded(context, () => pin ? ctrl.pin(m) : ctrl.unpin());
+      case ForwardAction():
+        await _forward(m);
       case ReactAction(:final emoji):
         await guarded(context, () => ctrl.react(m, emoji));
       case ReplyAction():
@@ -197,6 +209,45 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       case UnsendAction():
         await guarded(context, () => ctrl.unsend(m));
     }
+  }
+
+  /// Passes a text or photo on to another chat, marked as forwarded.
+  Future<void> _forward(ChatMessage m) async {
+    final target = await showForwardSheet(context, excludeId: widget.convId);
+    if (target == null || !mounted) return;
+    final src = ref.read(chatControllerProvider(_key).notifier);
+    final key = (id: target.id, group: target.isGroup);
+    await guarded(context, () async {
+      final other = ref.read(chatControllerProvider(key).notifier);
+      await ref.read(chatControllerProvider(key).future);
+      if (m.kind == MsgKind.image) {
+        await other.sendImage(await src.openAttachment(m), mime: m.mime ?? 'image/jpeg', forwarded: true);
+      } else {
+        await other.sendText(m.text, forwarded: true);
+      }
+      if (mounted) showMessage(context, 'Forwarded to ${target.title}');
+    });
+  }
+
+  Future<void> _answer(ChatMessage m, String value) {
+    final ctrl = ref.read(chatControllerProvider(_key).notifier);
+    if (m.card?['k'] == 'poll') return guarded(context, () => ctrl.vote(m, int.parse(value)));
+    return guarded(context, () => ctrl.answerInvite(m, yes: value == 'yes'));
+  }
+
+  /// The pinned message, if there is one, as a bar above the conversation.
+  List<Widget> _pinBar(ChatState? s) {
+    final p = s?.pinned(DateTime.now());
+    if (p == null) return const [];
+    final ctrl = ref.read(chatControllerProvider(_key).notifier);
+    return [
+      PinBar(
+        message: p,
+        excerpt: ChatController.excerpt(p),
+        onTap: () => _jumpTo(p.id, s!.visible(DateTime.now())),
+        onClose: () => guarded(context, ctrl.unpin),
+      ),
+    ];
   }
 
   Future<void> _call({required bool video}) async {
@@ -212,11 +263,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   static const _maxClipBytes = 24 << 20;
 
   Future<void> _attach() async {
-    final choice = await showAttachSheet(context, canViewOnce: !widget.isGroup);
+    final choice = await showAttachSheet(context, canViewOnce: !widget.isGroup, canCards: !widget.isGroup);
     if (choice == null || !mounted) return;
     final picker = ImagePicker();
     final ctrl = ref.read(chatControllerProvider(_key).notifier);
     switch (choice.kind) {
+      case AttachKind.invite:
+        final d = await showInviteSheet(context);
+        if (d == null || !mounted) return;
+        await guarded(context, () => ctrl.sendInvite(title: d.title, at: d.at, place: d.place));
+      case AttachKind.poll:
+        final d = await showPollSheet(context);
+        if (d == null || !mounted) return;
+        await guarded(context, () => ctrl.sendPoll(d.question, d.options));
       case AttachKind.photo:
       case AttachKind.camera:
         final x = await picker.pickImage(
@@ -704,6 +763,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 trailing: TextButton(onPressed: _verify, child: Text(AppLocalizations.of(context)?.sReview ?? 'Review')),
               ),
             ),
+          ..._pinBar(chat.value),
           ..._riskBanner(chat.value, conv),
           if (conv != null && (conv.theirOpeningNote.isNotEmpty || conv.myOpeningNote.isNotEmpty))
             OpeningNotes(conv: conv),
@@ -745,6 +805,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         message: m,
                         loadImage: ctrl.openAttachment,
                         onOpenMedia: _openMedia,
+                        onAnswer: _answer,
                         onLongPress: () => _messageMenu(m),
                         onDoubleTap: m.kind == MsgKind.locked || m.pending ? null : () => guarded(context, () => ctrl.react(m, '❤️')),
                       );

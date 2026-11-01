@@ -50,6 +50,8 @@ class ChatState {
     final byId = {for (final m in messages) m.id: m};
     final gone = <String>{};
     final reacts = <String, Map<String, String>>{};
+    final answers = <String, Map<String, String>>{};
+    final edits = <String, ChatMessage>{};
     for (final c in messages) {
       if (c.kind != MsgKind.control || c.ctlTarget == null) continue;
       final target = byId[c.ctlTarget];
@@ -58,6 +60,16 @@ class ChatState {
       } else if (c.ctl == 'react' && target != null) {
         final who = reacts.putIfAbsent(target.id, () => {});
         c.emoji.isEmpty ? who.remove(c.fromMe ? 'me' : 'them') : who[c.fromMe ? 'me' : 'them'] = c.emoji;
+      } else if (c.ctl == 'edit' && target != null) {
+        // Only the sender can change their own words, and only for a while.
+        if (target.fromMe == c.fromMe && target.kind == MsgKind.text && !c.createdAt.isAfter(target.createdAt.add(editWindow + const Duration(minutes: 1)))) {
+          edits[target.id] = c;
+        }
+      } else if (c.ctl == 'ans' && target != null && target.kind == MsgKind.card) {
+        // Nobody answers their own invite; a poll takes a vote from each person.
+        if (target.card?['k'] == 'invite' && target.fromMe == c.fromMe) continue;
+        final who = answers.putIfAbsent(target.id, () => {});
+        c.emoji.isEmpty ? who.remove(c.fromMe ? 'me' : 'them') : who[c.fromMe ? 'me' : 'them'] = c.emoji;
       }
     }
     return [
@@ -65,8 +77,29 @@ class ChatState {
         if (m.kind != MsgKind.control &&
             !gone.contains(m.id) &&
             !(m.burnAfterS > 0 && m.readAt != null && now.isAfter(m.readAt!.add(Duration(seconds: m.burnAfterS)))))
-          reacts.containsKey(m.id) ? m.copyWith(reactions: reacts[m.id]) : m,
+          m.copyWith(
+            reactions: reacts[m.id],
+            answers: answers[m.id],
+            text: edits[m.id]?.text,
+            edited: edits.containsKey(m.id) ? true : null,
+          ),
     ];
+  }
+
+  /// How long after sending a message can still be edited.
+  static const editWindow = Duration(minutes: 15);
+
+  /// The message pinned for both people, or null. The latest pin notice wins;
+  /// a pin on a message that was unsent shows nothing.
+  ChatMessage? pinned(DateTime now) {
+    String? id;
+    for (final c in messages) {
+      if (c.kind == MsgKind.control && c.ctl == 'pin' && c.ctlTarget != null) {
+        id = c.ctlTarget == MessagePayload.none ? null : c.ctlTarget;
+      }
+    }
+    if (id == null) return null;
+    return visible(now).where((m) => m.id == id).firstOrNull;
   }
 }
 
@@ -200,6 +233,7 @@ class ChatController extends AsyncNotifier<ChatState> {
           ctl: p.ctl,
           ctlTarget: p.target,
           emoji: p.emoji,
+          text: p.text,
           burnAfterS: 0,
           createdAt: w.createdAt,
           readAt: w.readAt,
@@ -210,7 +244,9 @@ class ChatController extends AsyncNotifier<ChatState> {
         replyQuote: p.quote,
         id: w.id,
         fromMe: false,
-        kind: _kindOf(p.type),
+        kind: p.card != null ? MsgKind.card : _kindOf(p.type),
+        card: p.card,
+        forwarded: p.forwarded,
         viewOnce: w.viewOnce,
         openedAt: w.openedAt,
         text: p.text,
@@ -330,13 +366,13 @@ class ChatController extends AsyncNotifier<ChatState> {
 
   /// [replyTo] makes this a reply: it carries the other message's id and a
   /// short quote of it, inside the encrypted payload.
-  Future<void> sendText(String text, {ChatMessage? replyTo}) async {
+  Future<void> sendText(String text, {ChatMessage? replyTo, bool forwarded = false}) async {
     final t = text.trim();
     if (t.isEmpty) return;
     _requireTrustedKey();
     final quote = replyTo == null || replyTo.id.startsWith('tmp-') ? null : excerpt(replyTo);
     await _send(
-      MessagePayload.text(t.length > 4000 ? t.substring(0, 4000) : t, replyTo: quote == null ? null : replyTo!.id, quote: quote ?? ''),
+      MessagePayload.text(t.length > 4000 ? t.substring(0, 4000) : t, replyTo: quote == null ? null : replyTo!.id, quote: quote ?? '')..forwarded = forwarded,
       'text',
       null,
     );
@@ -351,6 +387,8 @@ class ChatController extends AsyncNotifier<ChatState> {
         return 'Voice note';
       case MsgKind.video:
         return 'Video';
+      case MsgKind.card:
+        return m.text;
       case MsgKind.text:
         final t = m.text.replaceAll('\n', ' ').trim();
         return t.length > 80 ? '${t.substring(0, 80)}…' : t;
@@ -384,13 +422,81 @@ class ChatController extends AsyncNotifier<ChatState> {
     }
   }
 
+  // --- cards, edits and pins -------------------------------------------
+
+  /// Proposes a date: a card the other person can accept or decline.
+  Future<void> sendInvite({required String title, required DateTime at, String place = ''}) async {
+    final t = title.trim();
+    if (t.isEmpty) throw ApiException(0, 'Give the date a name, like "Dinner".');
+    if (!at.isAfter(DateTime.now())) throw ApiException(0, 'Pick a time in the future.');
+    _requireTrustedKey();
+    final p = place.trim();
+    await _send(
+      MessagePayload.card({'k': 'invite', 't': t, 'at': at.toUtc().toIso8601String(), if (p.isNotEmpty) 'p': p}, 'Date invite: $t'),
+      'text',
+      null,
+    );
+  }
+
+  /// Accepts or declines an invite from the other person.
+  Future<void> answerInvite(ChatMessage m, {required bool yes}) async {
+    if (m.fromMe || m.kind != MsgKind.card || m.card?['k'] != 'invite' || m.id.startsWith('tmp-')) return;
+    _requireTrustedKey();
+    await _send(MessagePayload.answer(m.id, yes ? 'yes' : 'no'), 'text', null);
+  }
+
+  /// A quick poll with two to four options; each person gets one vote.
+  Future<void> sendPoll(String question, List<String> options) async {
+    final q = question.trim();
+    final o = [for (final x in options) if (x.trim().isNotEmpty) x.trim()];
+    if (q.isEmpty) throw ApiException(0, 'Ask a question first.');
+    if (o.length < 2 || o.length > 4) throw ApiException(0, 'A poll needs two to four options.');
+    _requireTrustedKey();
+    await _send(MessagePayload.card({'k': 'poll', 'q': q, 'o': o}, 'Poll: $q'), 'text', null);
+  }
+
+  /// Votes for option [index]; voting for the same option again takes it back.
+  Future<void> vote(ChatMessage m, int index) async {
+    final opts = m.card?['o'];
+    if (m.kind != MsgKind.card || m.card?['k'] != 'poll' || opts is! List || index < 0 || index >= opts.length || m.id.startsWith('tmp-')) return;
+    _requireTrustedKey();
+    final mine = state.value?.visible(DateTime.now()).where((x) => x.id == m.id).firstOrNull?.answers['me'];
+    await _send(MessagePayload.answer(m.id, mine == '$index' ? '' : '$index'), 'text', null);
+  }
+
+  /// Changes the text of one of my own messages, for both of us. Allowed for
+  /// [ChatState.editWindow] after sending; the other person's app enforces the
+  /// same limit, so a late notice is ignored there.
+  Future<void> edit(ChatMessage m, String newText) async {
+    final t = newText.trim();
+    if (!m.fromMe || m.kind != MsgKind.text || m.pending || m.id.startsWith('tmp-')) return;
+    if (t.isEmpty) throw ApiException(0, 'A message cannot be empty. Unsend it instead.');
+    if (DateTime.now().difference(m.createdAt) > ChatState.editWindow) {
+      throw ApiException(0, 'You can edit a message for 15 minutes after sending it.');
+    }
+    _requireTrustedKey();
+    await _send(MessagePayload.edit(m.id, t.length > 4000 ? t.substring(0, 4000) : t), 'text', null);
+  }
+
+  /// Pins [m] at the top of the chat for both of you (one pin at a time).
+  Future<void> pin(ChatMessage m) async {
+    if (m.id.startsWith('tmp-') || m.kind == MsgKind.control || m.kind == MsgKind.locked) return;
+    _requireTrustedKey();
+    await _send(MessagePayload.pin(m.id), 'text', null);
+  }
+
+  Future<void> unpin() async {
+    _requireTrustedKey();
+    await _send(MessagePayload.pin(MessagePayload.none), 'text', null);
+  }
+
   /// [viewOnce]: the other person can open it once; it is then gone.
-  Future<void> sendImage(Uint8List bytes, {String mime = 'image/jpeg', bool viewOnce = false}) async {
+  Future<void> sendImage(Uint8List bytes, {String mime = 'image/jpeg', bool viewOnce = false, bool forwarded = false}) async {
     _requireTrustedKey();
     final enc = await ChatSecurity.encryptAttachment(bytes);
     final mediaId = await _repo.uploadMedia(_id, enc.blob);
     await _send(
-      MessagePayload.media(type: 'image', key: enc.key, mime: mime),
+      MessagePayload.media(type: 'image', key: enc.key, mime: mime)..forwarded = forwarded,
       'image',
       mediaId,
       viewOnce: viewOnce,
@@ -437,7 +543,9 @@ class ChatController extends AsyncNotifier<ChatState> {
     final pending = ChatMessage(
       id: tmpId,
       fromMe: true,
-      kind: p.ctl != null ? MsgKind.control : _kindOf(type),
+      kind: p.ctl != null ? MsgKind.control : (p.card != null ? MsgKind.card : _kindOf(type)),
+      card: p.card,
+      forwarded: p.forwarded,
       viewOnce: viewOnce,
       text: p.text,
       mediaId: mediaId,

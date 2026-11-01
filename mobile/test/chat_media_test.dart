@@ -21,6 +21,8 @@ Future<void> _bobSendsMedia(Rig rig, String type, Uint8List data, {bool viewOnce
 }
 
 void main() {
+  openedNoticeTests();
+
   test('a view-once photo is sent flagged, and the sender keeps no way to open it again', () async {
     final rig = await Rig.create();
     addTearDown(rig.container.dispose);
@@ -64,7 +66,8 @@ void main() {
     expect(m.mediaKey, isNotNull);
 
     expect(await rig.ctrl.openViewOnce(m), photo);
-    final after = rig.state.messages.single;
+    ChatMessage theMessage(ChatState st) => st.messages.firstWhere((x) => x.kind != MsgKind.control);
+    final after = theMessage(rig.state);
     expect(after.openedAt, isNotNull);
     expect(after.mediaKey, isNull, reason: 'the key is dropped the moment it is opened');
     expect(after.mediaId, isNull);
@@ -72,7 +75,7 @@ void main() {
 
     // The cache lost the key too, so a restart cannot open it again.
     rig.container.invalidate(chatControllerProvider((id: conv, group: false)));
-    final reloaded = (await rig.load()).messages.single;
+    final reloaded = theMessage(await rig.load());
     expect(reloaded.openedAt, isNotNull);
     expect(reloaded.mediaKey, isNull);
   });
@@ -123,5 +126,50 @@ void main() {
     expect(m.text, '7');
     expect(m.viewOnce, isFalse);
     expect(await rig.ctrl.openAttachment(m), clip);
+  });
+}
+
+void openedNoticeTests() {
+  test('the sender sees "opened" as soon as the other person opens a view-once photo', () async {
+    final rig = await Rig.create();
+    addTearDown(rig.container.dispose);
+    await rig.load();
+    await rig.ctrl.sendImage(_bytes(800), viewOnce: true);
+    final sent = rig.state.messages.single;
+    expect(rig.state.visible(DateTime.now()).single.openedAt, isNull);
+
+    rig.server.fromBob(await rig.bobSendsPayload(MessagePayload.opened(sent.id)));
+    await rig.ctrl.refresh();
+    final shown = rig.state.visible(DateTime.now()).single;
+    expect(shown.openedAt, isNotNull);
+    expect(shown.mediaKey, isNull);
+    expect(rig.state.visible(DateTime.now()), hasLength(1), reason: 'the notice is not a bubble');
+  });
+
+  test('opening a view-once photo tells the sender, encrypted', () async {
+    final rig = await Rig.create();
+    addTearDown(rig.container.dispose);
+    await _bobSendsMedia(rig, 'image', _bytes(900), viewOnce: true);
+    final m = (await rig.load()).messages.single;
+    await rig.ctrl.openViewOnce(m);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    final last = rig.server.stored.last;
+    expect(last.fromMe, isTrue);
+    final p = MessagePayload.decode(await rig.bob.decryptDirect(conv, Uint8List.fromList(base64.decode(last.ciphertext))))!;
+    expect((p.ctl, p.target), ('opn', m.id));
+  });
+
+  test('a notice about a message that is not mine, or not view-once, or from me, changes nothing', () async {
+    final rig = await Rig.create();
+    addTearDown(rig.container.dispose);
+    await rig.load();
+    await rig.ctrl.sendText('plain text');
+    await rig.ctrl.sendImage(_bytes(700)); // a normal photo
+    final ids = rig.state.messages.map((m) => m.id).toList();
+    for (final id in ids) {
+      rig.server.fromBob(await rig.bobSendsPayload(MessagePayload.opened(id)));
+    }
+    await rig.ctrl.refresh();
+    expect(rig.state.visible(DateTime.now()).every((m) => m.openedAt == null), isTrue);
   });
 }

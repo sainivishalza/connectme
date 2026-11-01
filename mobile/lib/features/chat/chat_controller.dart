@@ -52,6 +52,7 @@ class ChatState {
     final reacts = <String, Map<String, String>>{};
     final answers = <String, Map<String, String>>{};
     final edits = <String, ChatMessage>{};
+    final openedAt = <String, DateTime>{};
     for (final c in messages) {
       if (c.kind != MsgKind.control || c.ctlTarget == null) continue;
       final target = byId[c.ctlTarget];
@@ -60,6 +61,9 @@ class ChatState {
       } else if (c.ctl == 'react' && target != null) {
         final who = reacts.putIfAbsent(target.id, () => {});
         c.emoji.isEmpty ? who.remove(c.fromMe ? 'me' : 'them') : who[c.fromMe ? 'me' : 'them'] = c.emoji;
+      } else if (c.ctl == 'opn' && target != null) {
+        // Only the person it was sent to can say they opened it; it is shown on my own message.
+        if (target.fromMe && !c.fromMe && target.viewOnce) openedAt[target.id] = c.createdAt;
       } else if (c.ctl == 'edit' && target != null) {
         // Only the sender can change their own words, and only for a while.
         if (target.fromMe == c.fromMe && target.kind == MsgKind.text && !c.createdAt.isAfter(target.createdAt.add(editWindow + const Duration(minutes: 1)))) {
@@ -77,7 +81,7 @@ class ChatState {
         if (m.kind != MsgKind.control &&
             !gone.contains(m.id) &&
             !(m.burnAfterS > 0 && m.readAt != null && now.isAfter(m.readAt!.add(Duration(seconds: m.burnAfterS)))))
-          m.copyWith(
+          (openedAt.containsKey(m.id) && m.openedAt == null ? m.opened(openedAt[m.id]!) : m).copyWith(
             reactions: reacts[m.id],
             answers: answers[m.id],
             text: edits[m.id]?.text,
@@ -640,7 +644,16 @@ class ChatController extends AsyncNotifier<ChatState> {
       rethrow;
     }
     await _markOpened(m.id);
+    unawaited(_tellOpened(m.id));
     return bytes;
+  }
+
+  /// Lets the sender's app show "Opened" at once. Best effort: the server's own
+  /// record (and a refresh) shows it anyway.
+  Future<void> _tellOpened(String id) async {
+    try {
+      if (!_identityChanged) await _send(MessagePayload.opened(id), 'text', null);
+    } catch (_) {}
   }
 
   Future<void> _markOpened(String id) async {

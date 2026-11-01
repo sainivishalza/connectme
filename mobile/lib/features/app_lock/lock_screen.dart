@@ -139,6 +139,17 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   Timer? _tick;
 
   @override
+  void initState() {
+    super.initState();
+    // Offer the fingerprint straight away; the PIN pad stays underneath if it fails.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && ref.read(appLockProvider).biometric) _bio();
+    });
+  }
+
+  Future<void> _bio() => ref.read(appLockProvider.notifier).unlockWithBiometric();
+
+  @override
   void dispose() {
     _tick?.cancel();
     super.dispose();
@@ -199,6 +210,8 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                 Icon(Icons.lock_outline, size: 40, color: Theme.of(context).colorScheme.primary),
                 const SizedBox(height: 12),
                 PinPad(title: 'Enter your PIN', message: _message, enabled: !blocked, onComplete: _try),
+                if (ref.watch(appLockProvider.select((s) => s.biometric)))
+                  TextButton.icon(key: const Key('lock_biometric'), onPressed: _bio, icon: const Icon(Icons.fingerprint), label: const Text('Use fingerprint')),
                 const SizedBox(height: 8),
                 TextButton(key: const Key('forgot_pin'), onPressed: _forgot, child: const Text('Forgot PIN?')),
               ],

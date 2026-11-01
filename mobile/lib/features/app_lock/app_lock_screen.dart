@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_lock.dart';
+import '../../core/biometrics.dart';
 import '../../shared/widgets/app_snack.dart';
 import 'lock_screen.dart';
 
@@ -79,6 +80,19 @@ class AppLockScreen extends ConsumerWidget {
               }
             },
           ),
+          if (s.enabled && (ref.watch(biometricAvailableProvider).value ?? false))
+            SwitchListTile(
+              key: const Key('applock_biometric'),
+              secondary: const Icon(Icons.fingerprint),
+              title: const Text('Unlock with fingerprint'),
+              subtitle: const Text('Your PIN still works if the fingerprint does not'),
+              value: s.biometric,
+              onChanged: (on) async {
+                if (!on) return lock.disableBiometric();
+                final ok = await lock.enableBiometric();
+                if (!ok && context.mounted) showMessage(context, "Couldn't turn on fingerprint unlock.");
+              },
+            ),
           if (s.enabled) ...[
             ListTile(
               key: const Key('applock_change'),

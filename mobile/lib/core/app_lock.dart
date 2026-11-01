@@ -6,11 +6,15 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/chat/chat_providers.dart' show secretStoreProvider;
+import 'biometrics.dart';
 import '../features/chat/crypto/secret_store.dart';
 
 /// Where the app lock stands. The PIN itself is never kept, only a salted hash.
 class AppLockState {
-  const AppLockState({this.loaded = false, this.enabled = false, this.locked = false, this.timeoutS = 60, this.blockedUntil});
+  const AppLockState({this.loaded = false, this.enabled = false, this.locked = false, this.timeoutS = 60, this.blockedUntil, this.biometric = false});
+
+  /// Fingerprint or face may be used instead of the PIN. The PIN always still works.
+  final bool biometric;
 
   /// False until the saved settings have been read (the app shows nothing private before then).
   final bool loaded;
@@ -23,8 +27,9 @@ class AppLockState {
   /// Too many wrong PINs: no attempts until this time.
   final DateTime? blockedUntil;
 
-  AppLockState copyWith({bool? loaded, bool? enabled, bool? locked, int? timeoutS, DateTime? blockedUntil, bool clearBlock = false}) =>
+  AppLockState copyWith({bool? loaded, bool? enabled, bool? locked, int? timeoutS, DateTime? blockedUntil, bool clearBlock = false, bool? biometric}) =>
       AppLockState(
+        biometric: biometric ?? this.biometric,
         loaded: loaded ?? this.loaded,
         enabled: enabled ?? this.enabled,
         locked: locked ?? this.locked,
@@ -78,6 +83,7 @@ class AppLockController extends Notifier<AppLockState> {
   static const _kPin = 'applock.pin';
   static const _kTimeout = 'applock.timeout';
   static const _kFails = 'applock.fails';
+  static const _kBio = 'applock.bio';
 
   SecretStore get _s => ref.read(secretStoreProvider);
   DateTime _now() => ref.read(appLockClockProvider)();
@@ -93,12 +99,14 @@ class AppLockController extends Notifier<AppLockState> {
     try {
       final pin = await _s.read(_kPin);
       final t = int.tryParse(await _s.read(_kTimeout) ?? '');
+      final bio = pin != null && await _s.read(_kBio) == '1';
       final until = (await _failures()).$2;
       state = AppLockState(
         loaded: true,
         enabled: pin != null,
         locked: pin != null, // a cold start always begins locked
         timeoutS: t ?? 60,
+        biometric: bio,
         blockedUntil: until != null && until.isAfter(_now()) ? until : null,
       );
     } catch (_) {
@@ -194,13 +202,41 @@ class AppLockController extends Notifier<AppLockState> {
     if (r is Unlocked) {
       await _s.delete(_kPin);
       await _s.delete(_kFails);
-      state = state.copyWith(enabled: false, locked: false, clearBlock: true);
+      await _s.delete(_kBio);
+      state = state.copyWith(enabled: false, locked: false, clearBlock: true, biometric: false);
     }
     return r;
   }
 
   /// Checks the current PIN without changing anything (before changing it).
   Future<UnlockResult> confirm(String pin) => _try(pin);
+
+  /// Turns fingerprint / face unlock on, after proving it works by using it
+  /// once. Returns false (and changes nothing) if that did not succeed.
+  Future<bool> enableBiometric() async {
+    if (!state.enabled) return false;
+    final bio = ref.read(biometricProvider);
+    if (!await bio.available() || !await bio.authenticate('Turn on fingerprint unlock')) return false;
+    await _s.write(_kBio, '1');
+    state = state.copyWith(biometric: true);
+    return true;
+  }
+
+  Future<void> disableBiometric() async {
+    await _s.delete(_kBio);
+    state = state.copyWith(biometric: false);
+  }
+
+  /// Tries the fingerprint or face. Success unlocks; anything else leaves the
+  /// PIN screen as it is. Allowed even during a PIN wait: a sensor cannot be
+  /// guessed at the way a PIN can.
+  Future<bool> unlockWithBiometric() async {
+    if (!state.enabled || !state.locked || !state.biometric) return false;
+    if (!await ref.read(biometricProvider).authenticate('Unlock ConnectMe')) return false;
+    await _s.delete(_kFails);
+    state = state.copyWith(locked: false, clearBlock: true);
+    return true;
+  }
 
   Future<void> setTimeout(int seconds) async {
     await _s.write(_kTimeout, '$seconds');
@@ -225,6 +261,7 @@ class AppLockController extends Notifier<AppLockState> {
     await _s.delete(_kPin);
     await _s.delete(_kFails);
     await _s.delete(_kTimeout);
+    await _s.delete(_kBio);
     _leftAt = null;
     state = const AppLockState(loaded: true);
   }

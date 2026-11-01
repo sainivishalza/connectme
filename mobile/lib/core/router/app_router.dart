@@ -8,7 +8,9 @@ import '../../features/auth/screens/register_screen.dart';
 import '../../features/auth/screens/verify_screen.dart';
 import '../../features/chat/screens/chat_list_screen.dart';
 import '../../features/chat/screens/chat_screen.dart';
+import '../../features/chat/screens/media_gallery_screen.dart';
 import '../../features/chat/screens/message_search_screen.dart';
+import '../../features/chat/screens/starred_screen.dart';
 import '../../features/discovery/screens/discover_screen.dart';
 import '../../features/group_dates/screens/browse_groups_screen.dart';
 import '../../features/calls/calls_repository.dart';
@@ -118,6 +120,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/explore', builder: (_, _) => const ExploreScreen()),
       GoRoute(path: '/communities', builder: (_, _) => const CommunitiesScreen()),
       GoRoute(path: '/search', builder: (_, s) => MessageSearchScreen(convId: s.uri.queryParameters['conv'])),
+      GoRoute(path: '/starred', builder: (_, s) => StarredScreen(convId: s.uri.queryParameters['conv'] ?? '', group: s.uri.queryParameters['group'] == 'true')),
+      GoRoute(path: '/gallery', builder: (_, s) => MediaGalleryScreen(convId: s.uri.queryParameters['conv'] ?? '', group: s.uri.queryParameters['group'] == 'true')),
       GoRoute(
         path: '/community/:id',
         builder: (_, s) => FeedScreen(kind: PostKind.community, community: s.extra! as Community),

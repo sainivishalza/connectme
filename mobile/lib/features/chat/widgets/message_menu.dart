@@ -39,10 +39,14 @@ class ForwardAction extends MessageAction {
   const ForwardAction();
 }
 
+class StarAction extends MessageAction {
+  const StarAction();
+}
+
 /// A sheet over a message: react with an emoji, reply, copy the text, or (on
 /// your own messages) unsend it for everyone. Copy happens here; the rest are
 /// returned for the chat to carry out.
-Future<MessageAction?> showMessageMenu(BuildContext context, ChatMessage m, {bool pinned = false, DateTime? now}) {
+Future<MessageAction?> showMessageMenu(BuildContext context, ChatMessage m, {bool pinned = false, bool starred = false, DateTime? now}) {
   final canEdit = m.fromMe && m.kind == MsgKind.text && (now ?? DateTime.now()).difference(m.createdAt) <= ChatState.editWindow;
   final canForward = (m.kind == MsgKind.text && m.text.isNotEmpty) || (m.kind == MsgKind.image && !m.viewOnce && m.mediaKey != null);
   return showModalBottomSheet<MessageAction>(
@@ -81,6 +85,12 @@ Future<MessageAction?> showMessageMenu(BuildContext context, ChatMessage m, {boo
           ),
         if (canEdit)
           ListTile(key: const Key('menu_edit'), leading: const Icon(Icons.edit_outlined), title: const Text('Edit'), onTap: () => Navigator.pop(c, const EditAction())),
+        ListTile(
+          key: const Key('menu_star'),
+          leading: Icon(starred ? Icons.star : Icons.star_border),
+          title: Text(starred ? 'Remove star' : 'Star'),
+          onTap: () => Navigator.pop(c, const StarAction()),
+        ),
         ListTile(
           key: const Key('menu_pin'),
           leading: Icon(pinned ? Icons.push_pin : Icons.push_pin_outlined),

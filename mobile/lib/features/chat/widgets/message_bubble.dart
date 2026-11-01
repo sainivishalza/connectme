@@ -10,7 +10,10 @@ import 'card_bubble.dart';
 /// One chat message. Image attachments are loaded lazily through
 /// [loadImage], which downloads and decrypts them.
 class MessageBubble extends StatelessWidget {
-  const MessageBubble({super.key, required this.message, this.loadImage, this.onLongPress, this.onDoubleTap, this.onOpenMedia, this.onAnswer, this.showReadTicks = true});
+  const MessageBubble({super.key, required this.message, this.loadImage, this.onLongPress, this.onDoubleTap, this.onOpenMedia, this.onAnswer, this.showReadTicks = true, this.starred = false});
+
+  /// Starred on this phone (shown as a small star by the time).
+  final bool starred;
 
   /// Whether to show the double tick for "read" (off when the member turned read receipts off).
   final bool showReadTicks;
@@ -154,6 +157,7 @@ class MessageBubble extends StatelessWidget {
                     color: fg.withValues(alpha: 0.7),
                   ),
                 const SizedBox(width: 2),
+                if (starred) Padding(padding: const EdgeInsets.only(right: 4), child: Icon(Icons.star, key: const Key('star_mark'), size: 12, color: fg.withValues(alpha: 0.85))),
                 if (message.edited)
                   Padding(
                     padding: const EdgeInsets.only(right: 4),

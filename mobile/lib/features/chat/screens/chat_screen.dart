@@ -39,6 +39,7 @@ import '../widgets/forward_sheet.dart';
 import '../widgets/pin_bar.dart';
 import '../data/chat_privacy.dart';
 import '../data/chat_theme.dart';
+import '../data/chat_stars.dart';
 import '../widgets/emoji_panel.dart';
 import 'media_viewer.dart';
 import '../../../core/network/api_client.dart';
@@ -194,9 +195,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (m.kind == MsgKind.locked || m.pending) return;
     final ctrl = ref.read(chatControllerProvider(_key).notifier);
     final pinnedId = ref.read(chatControllerProvider(_key)).value?.pinned(DateTime.now())?.id;
-    final action = await showMessageMenu(context, m, pinned: pinnedId == m.id);
+    final starred = ref.read(chatStarsProvider(widget.convId)).value?.contains(m.id) ?? false;
+    final action = await showMessageMenu(context, m, pinned: pinnedId == m.id, starred: starred);
     if (action == null || !mounted) return;
     switch (action) {
+      case StarAction():
+        await ref.read(chatStarsProvider(widget.convId).notifier).toggle(m.id);
       case EditAction():
         final t = await showEditDialog(context, m);
         if (t == null || t.trim() == m.text.trim() || !mounted) return;
@@ -420,6 +424,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         if (conv?.peerRef != null) {
           await showGiftShop(context, ref, toRef: conv!.peerRef!);
         }
+      case 'starred':
+        final id = await context.push<String>('/starred?conv=${widget.convId}&group=${widget.isGroup}');
+        if (id != null && mounted) {
+          await _jumpTo(id, ref.read(chatControllerProvider(_key)).value?.visible(DateTime.now()) ?? const []);
+        }
+      case 'gallery':
+        await context.push('/gallery?conv=${widget.convId}&group=${widget.isGroup}');
       case 'theme':
         final cur = ref.read(chatWallpaperProvider(widget.convId)).value ?? 'none';
         final id = await showWallpaperSheet(context, current: cur);
@@ -708,7 +719,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 const PopupMenuItem(value: 'verify', child: Text('Verify security')),
               const PopupMenuItem(key: Key('menu_search'), value: 'search', child: Text('Search in chat')),
               if (ref.features.allows('games'))
-                const PopupMenuItem(key: Key('menu_theme'), value: 'theme', child: Text('Chat theme')),
+                const PopupMenuItem(key: Key('menu_starred'), value: 'starred', child: Text('Starred messages')),
+              const PopupMenuItem(key: Key('menu_gallery'), value: 'gallery', child: Text('Photos and videos')),
+              const PopupMenuItem(key: Key('menu_theme'), value: 'theme', child: Text('Chat theme')),
               const PopupMenuItem(value: 'games', child: Text('Play a game')),
               const PopupMenuItem(
                 value: 'burn',
@@ -823,6 +836,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         onOpenMedia: _openMedia,
                         onAnswer: _answer,
                         showReadTicks: ref.watch(chatPrivacyProvider).receipts,
+                        starred: ref.watch(chatStarsProvider(widget.convId)).value?.contains(m.id) ?? false,
                         onLongPress: () => _messageMenu(m),
                         onDoubleTap: m.kind == MsgKind.locked || m.pending ? null : () => guarded(context, () => ctrl.react(m, '❤️')),
                       );

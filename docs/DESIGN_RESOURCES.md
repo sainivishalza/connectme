@@ -31,3 +31,20 @@ each had to earn its place.
 Anthropic's own `frontend-design` skill is already available in your plugin
 catalog, and the Figma plugin lets Claude read real designs. A Figma file or a
 few screenshots of apps whose feel you want are worth more than any skill.
+
+## Claude Code skills and tooling for Flutter (second batch)
+
+| Repository | What it is | Verdict |
+|---|---|---|
+| `anthropics/claude-plugins-official` | Anthropic's own plugin directory (Apache-2.0, widely used). | **Already covered.** The `frontend-design` plugin comes from here and is in your catalog and in use. Install anything else through the catalog, and only check the plugin's own source and pin. |
+| `hesreallyhim/awesome-claude-code` | A curated list, unaffiliated with Anthropic, promotional tone. | **Read only.** Nothing to install. |
+| `Arcturus91/claude-flutter-skill` | A Flutter skill built on Cubit/BLoC and `flow_builder`. 1 star, 1 commit. | **Do not install.** It would steer Claude toward BLoC and flow_builder; the app uses Riverpod 3 and go_router, so it would mix two architectures. |
+| `dariomatias-dev/agent-skills` | 22 Flutter skills: Riverpod, go_router, MVVM (MIT). 1 star, has git hooks and scripts. | **Reference only, not installed.** The stack matches, but it pushes a restructure into MVVM and typed routes that need code generation, which the app does not use. Read `flutter-state-riverpod` and `flutter-navigation` on GitHub if curious. |
+| `z-chu/flutter-autonomous-skill` | Lets Claude drive a device and take screenshots. macOS and Linux only, installs with `curl \| bash`, writes an auto-approve allowlist and hooks. | **Do not install.** The problem it solves ("Claude cannot see its UI") is already solved here: the web build plus browser screenshots, and `adb` screenshots of a real phone when asked. It also loosens safeguards. |
+| `dhruvanbhalara/flutter_agent_lens` | An MCP server that inspects a running Flutter app: widget tree, logs, network bodies, memory, evaluates Dart code. | **Not now.** It would expose private chat content, headers and cookies to the AI. If ever used for performance work: debug build, test accounts only, body capture off. |
+| `boostvolt/claude-code-lsps` | Dart language-server plugin that auto-installs on first use. | **Skip.** `flutter analyze` already gives the same checks, and the plugin runs auto-install steps and a hook. |
+| `multica-ai/andrej-karpathy-skills` | Four coding-care rules (think first, keep it simple, change only what is needed, verify). | **Already present** in this environment as the `karpathy-guidelines` skill. The project's own `CLAUDE.md` rules take precedence. Not added to `CLAUDE.md`: its "ask before implementing" bias would slow routine work, and the page's source owner differs from its install commands. |
+
+Net result of both batches: nothing needed installing. The useful ideas are
+already in the project, and the tooling that would help most (screenshots of
+the real UI) is done with what is already there.

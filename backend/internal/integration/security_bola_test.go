@@ -53,6 +53,10 @@ func (e *env) bolaFixtures(t *testing.T) (owner, partner, stranger, blocked stri
 		_ = json.Unmarshal(b, &ct)
 		ids["contact"] = ct.ID
 	}
+	// A live room and an audio room hosted by the owner (the owner is a normal
+	// open-mode member at this point).
+	ids["liveroom"] = e.goLive(owner, "Owner live").Room.ID
+	ids["audioroom"] = e.openAudio(owner, "Owner audio", false).Room.ID
 	// A photo of the owner, who is incognito, so a stranger may not fetch it.
 	if c := uploadPhoto(e, owner, jpegBytesFor(t)); c == 201 {
 		var me struct {
@@ -73,7 +77,7 @@ func (e *env) bolaFixtures(t *testing.T) (owner, partner, stranger, blocked stri
 func TestCrossUserAccessIsRefused(t *testing.T) {
 	e := needChat(t)
 	owner, _, stranger, blocked, ids := e.bolaFixtures(t)
-	for _, k := range []string{"match", "call", "group", "post", "contact", "photo"} {
+	for _, k := range []string{"match", "call", "group", "post", "contact", "photo", "liveroom", "audioroom"} {
 		if ids[k] == "" {
 			t.Fatalf("fixture %q could not be created", k)
 		}
@@ -134,6 +138,15 @@ func TestCrossUserAccessIsRefused(t *testing.T) {
 
 		{"remove a trusted contact", "DELETE", "/safety/contacts/{contact}", nil, false},
 		{"set a contact's phone", "PUT", "/safety/contacts/{contact}/phone", map[string]string{"phone": "+15550100"}, false},
+
+		{"end someone else's live room", "DELETE", "/live/rooms/{liveroom}", nil, false},
+		{"pin a message in someone else's live room", "PUT", "/live/rooms/{liveroom}/pin", map[string]string{"text": "hello"}, false},
+		{"moderate someone else's live room", "POST", "/live/rooms/{liveroom}/moderate", map[string]string{"ref": "00000000-0000-0000-0000-000000000001", "action": "mute"}, false},
+		{"add co-hosts to someone else's live room", "POST", "/live/rooms/{liveroom}/cohosts", map[string]string{"ref": "00000000-0000-0000-0000-000000000001", "action": "add"}, false},
+		{"start a poll in someone else's live room", "POST", "/live/rooms/{liveroom}/poll", map[string]any{"question": "Yes?", "options": []string{"a", "b"}}, false},
+		{"decide stage requests in someone else's live room", "POST", "/live/rooms/{liveroom}/stage/decide", map[string]any{"ref": "00000000-0000-0000-0000-000000000001", "accept": true}, false},
+		{"end someone else's audio room", "DELETE", "/audio/rooms/{audioroom}", nil, false},
+		{"change roles in someone else's audio room", "POST", "/audio/rooms/{audioroom}/members/00000000-0000-0000-0000-000000000001", map[string]string{"action": "promote"}, false},
 
 		{"fetch a private photo", "GET", "/media/photos/{photo}", nil, false},
 		{"delete someone else's photo", "DELETE", "/users/me/photos/{photo}", nil, false},

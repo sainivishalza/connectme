@@ -11,6 +11,7 @@ import (
 
 	"connectme/internal/admin"
 	"connectme/internal/aiclient"
+	"connectme/internal/audio"
 	"connectme/internal/auth"
 	"connectme/internal/calls"
 	"connectme/internal/chapters"
@@ -18,6 +19,7 @@ import (
 	"connectme/internal/csam"
 	"connectme/internal/communities"
 	"connectme/internal/digest"
+	"connectme/internal/featureflags"
 	"connectme/internal/follows"
 	"connectme/internal/forums"
 	"connectme/internal/games"
@@ -27,6 +29,7 @@ import (
 	"connectme/internal/idcheck"
 	"connectme/internal/investors"
 	"connectme/internal/levels"
+	"connectme/internal/live"
 	"connectme/internal/livekit"
 	"connectme/internal/matching"
 	"connectme/internal/moderation"
@@ -81,6 +84,7 @@ func New(d Deps) *http.Server {
 	}
 	metrics.RegisterPool(d.PG)
 	secret := []byte(d.Cfg.JWTSecret)
+	flags := featureflags.New(d.PG, d.Cfg, time.Duration(d.Cfg.FeatureCacheMS)*time.Millisecond)
 	tokens := auth.NewTokenStore(d.Redis.Client, d.Cfg.JWTRefreshExpiry)
 	mailer := newMailer(d)
 	svc := auth.NewService(d.PG, d.Redis.Client, tokens, mailer, secret, d.Cfg.JWTAccessExpiry)
@@ -89,7 +93,7 @@ func New(d Deps) *http.Server {
 	usersSvc := newUsers(d)
 	usersSvc.SetSessionRevoker(tokens)
 	pushSvc := newPush(d)
-	r.Mount("/sounds", sounds.Routes(d.Redis.Client, secret))
+	r.With(flags.Gate("video")).Mount("/sounds", sounds.Routes(d.Redis.Client, secret))
 	r.Mount("/scamcheck", scamcheck.Routes(scamcheck.NewService(d.PG, scamcheck.NewHTTPChecker(d.Cfg.AIServiceURL, d.Cfg.AIServiceKey)), d.Redis.Client, secret))
 	r.Mount("/signal", signal.Routes(signal.NewService(d.PG), d.Redis.Client, secret))
 	r.Mount("/digest", digest.Routes(digest.NewService(d.PG, plainSender{mailer}, secret, d.Cfg.AppURL), d.Redis.Client, secret))
@@ -101,9 +105,9 @@ func New(d Deps) *http.Server {
 	r.Mount("/users", users.Routes(usersSvc, d.Redis.Client, secret))
 	r.Mount("/media", users.MediaRoutes(usersSvc, d.Redis.Client, secret))
 
-	r.Mount("/quiz", quiz.Routes(quiz.NewService(d.PG), d.Redis.Client, secret))
+	r.With(flags.Gate("quiz")).Mount("/quiz", quiz.Routes(quiz.NewService(d.PG), d.Redis.Client, secret))
 	followsSvc := follows.NewService(d.PG, usersSvc)
-	r.Mount("/follows", follows.Routes(followsSvc, d.Redis.Client, secret))
+	r.With(flags.Gate("follows")).Mount("/follows", follows.Routes(followsSvc, d.Redis.Client, secret))
 	chatSvc := NewChat(d)
 	if chatSvc != nil {
 		chatSvc.SetNotifier(pushSvc)
@@ -129,16 +133,27 @@ func New(d Deps) *http.Server {
 	paySvc := payments.NewService(d.PG, usersSvc, stripeClient, payments.Config{
 		WebhookSecret: d.Cfg.StripeWebhookSecret, SuccessURL: d.Cfg.CheckoutSuccessURL, CancelURL: d.Cfg.CheckoutCancelURL})
 	r.Mount("/payments", payments.Routes(paySvc, d.Redis.Client, secret))
-	r.Mount("/groups", groups.Routes(groups.NewService(d.PG, usersSvc, groups.NewHTTPSuggester(d.Cfg.AIServiceURL, d.Cfg.AIServiceKey)),
+	r.With(flags.Gate("groups")).Mount("/groups", groups.Routes(groups.NewService(d.PG, usersSvc, groups.NewHTTPSuggester(d.Cfg.AIServiceURL, d.Cfg.AIServiceKey)),
 		d.Redis.Client, secret))
+	var liveSvc *live.Service
 	var callSvc *calls.Service
+	var audioSvc *audio.Service
 	if d.Cfg.LiveKitURL != "" {
-		callSvc = calls.NewService(d.PG, usersSvc, livekit.Client{
-			WSURL: d.Cfg.LiveKitURL, APIKey: d.Cfg.LiveKitAPIKey, APISecret: d.Cfg.LiveKitAPISecret})
+		lk := livekit.Client{WSURL: d.Cfg.LiveKitURL, APIKey: d.Cfg.LiveKitAPIKey, APISecret: d.Cfg.LiveKitAPISecret}
+		callSvc = calls.NewService(d.PG, usersSvc, lk)
 		callSvc.SetNotifier(pushSvc)
-		r.Mount("/calls", calls.Routes(callSvc, d.Redis.Client, secret))
+		r.With(flags.Gate("calls")).Mount("/calls", calls.Routes(callSvc, d.Redis.Client, secret))
+		// Live streams and audio rooms are built and tested but ship switched off;
+		// an admin turns them on from the dashboard (see internal/featureflags).
+		liveSvc = live.NewService(d.PG, lk)
+		liveSvc.SetVetter(usersSvc)
+		liveSvc.SetAlerts(followsSvc, pushSvc)
+		r.With(flags.Gate("live")).Mount("/live", live.Routes(liveSvc, d.Redis.Client, secret))
+		audioSvc = audio.NewService(d.PG, lk, usersSvc)
+		r.With(flags.Gate("audio")).Mount("/audio", audio.Routes(audioSvc, d.Redis.Client, secret))
 	}
-	r.Mount("/chapters", chapters.Routes(chapters.NewService(d.PG, usersSvc), d.Redis.Client, secret))
+	r.Mount("/features", featureflags.Routes(flags, d.Redis.Client, secret))
+	r.With(flags.Gate("chapters")).Mount("/chapters", chapters.Routes(chapters.NewService(d.PG, usersSvc), d.Redis.Client, secret))
 	if d.Cfg.EnableInvestors {
 		invSvc := investors.NewService(d.PG, d.Cfg.InvestorOwnerName, d.Cfg.InvestorPaymentNote)
 		if cents, ok := investors.ParseUSD(d.Cfg.InvestorPriceUSD); ok {
@@ -146,13 +161,13 @@ func New(d Deps) *http.Server {
 		} else {
 			invSvc.SetModel(d.Cfg.InvestorModel, 0)
 		}
-		r.Mount("/investors", investors.Routes(invSvc, d.Redis.Client, secret))
+		r.With(flags.Gate("investors")).Mount("/investors", investors.Routes(invSvc, d.Redis.Client, secret))
 	}
-	r.Mount("/levels", levels.Routes(levels.NewService(d.PG), d.Redis.Client, secret))
+	r.With(flags.Gate("levels")).Mount("/levels", levels.Routes(levels.NewService(d.PG), d.Redis.Client, secret))
 	r.Mount("/gifs", gifs.Routes(newGIFProvider(d.Cfg), d.Redis.Client, secret))
-	r.Mount("/sponsors", sponsors.Routes(sponsors.NewService(d.PG, d.Redis.Client, usersSvc), d.Redis.Client, secret))
+	r.With(flags.Gate("sponsors")).Mount("/sponsors", sponsors.Routes(sponsors.NewService(d.PG, d.Redis.Client, usersSvc), d.Redis.Client, secret))
 	forumSvc := forums.NewService(d.PG, usersSvc, secret)
-	r.Mount("/forums", forums.Routes(forumSvc, d.Redis.Client, secret))
+	r.With(flags.Gate("forums")).Mount("/forums", forums.Routes(forumSvc, d.Redis.Client, secret))
 	var videoSvc *videos.Service
 	if d.Cfg.EnableVideo {
 		videoSvc = videos.NewService(d.PG, newMedia(d, "video"), usersSvc, secret)
@@ -160,18 +175,18 @@ func New(d Deps) *http.Server {
 		if d.Cfg.VideoScanner == "http" {
 			videoSvc.SetScanner(videos.HTTPScanner{URL: d.Cfg.VideoScannerURL, Key: d.Cfg.VideoScannerKey})
 		}
-		r.Mount("/videos", videos.Routes(videoSvc, d.Redis.Client, secret))
+		r.With(flags.Gate("video")).Mount("/videos", videos.Routes(videoSvc, d.Redis.Client, secret))
 	}
 	socialSvc := social.NewService(d.PG, usersSvc)
 	socialSvc.SetNotifier(pushSvc)
-	r.Mount("/social", social.Routes(socialSvc, d.Redis.Client, secret))
-	r.Mount("/communities", communities.Routes(communities.NewService(d.PG, usersSvc), socialSvc, d.Redis.Client, secret))
+	r.With(flags.Gate("social")).Mount("/social", social.Routes(socialSvc, d.Redis.Client, secret))
+	r.With(flags.Gate("communities")).Mount("/communities", communities.Routes(communities.NewService(d.PG, usersSvc), socialSvc, d.Redis.Client, secret))
 	gamesSvc := games.NewService(d.PG)
 	gamesSvc.SetVetter(usersSvc)
-	r.Mount("/games", games.Routes(gamesSvc, d.Redis.Client, secret))
+	r.With(flags.Gate("games")).Mount("/games", games.Routes(gamesSvc, d.Redis.Client, secret))
 	randomSvc := random.NewService(d.PG, usersSvc)
 	randomSvc.SetNotifier(pushSvc)
-	r.Mount("/random", random.Routes(randomSvc, d.Redis.Client, secret))
+	r.With(flags.Gate("random")).Mount("/random", random.Routes(randomSvc, d.Redis.Client, secret))
 	var chatPurger privacy.ChatPurger
 	if chatSvc != nil {
 		chatPurger = chatSvc
@@ -192,8 +207,14 @@ func New(d Deps) *http.Server {
 	r.Mount("/privacy", privacy.Routes(privacySvc, d.Redis.Client, secret))
 	modSvc := moderation.NewService(d.PG, usersSvc, tokens)
 	modSvc.SetNotifier(pushSvc)
+	if liveSvc != nil {
+		modSvc.SetStreams(liveSvc)
+	}
 	if callSvc != nil {
 		modSvc.SetCalls(callSvc)
+	}
+	if audioSvc != nil {
+		modSvc.SetAudio(audioSvc)
 	}
 	if videoSvc != nil {
 		modSvc.SetVideos(videoSvc)

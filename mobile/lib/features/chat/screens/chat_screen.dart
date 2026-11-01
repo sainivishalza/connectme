@@ -24,6 +24,7 @@ import '../data/chat_models.dart';
 import '../data/chat_repository.dart';
 import '../voice/voice_composer.dart';
 import '../../games/widgets/games_sheet.dart';
+import '../../../core/features.dart';
 import '../../calls/calls_repository.dart';
 import '../widgets/chat_sheets.dart';
 import '../widgets/wingman_reply_sheet.dart';
@@ -532,7 +533,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           ],
         ),
         actions: [
-          if (!widget.isGroup && conv?.randomExpiresAt == null) ...[
+          if (!widget.isGroup && conv?.randomExpiresAt == null && ref.features.allows('calls')) ...[
             IconButton(
               key: const Key('call_audio'),
               tooltip: 'Voice call',
@@ -560,7 +561,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               if (!widget.isGroup)
                 const PopupMenuItem(value: 'verify', child: Text('Verify security')),
               const PopupMenuItem(key: Key('menu_search'), value: 'search', child: Text('Search in chat')),
-              const PopupMenuItem(value: 'games', child: Text('Play a game')),
+              if (ref.features.allows('games'))
+                const PopupMenuItem(value: 'games', child: Text('Play a game')),
               const PopupMenuItem(
                 value: 'burn',
                 child: Text('Disappearing messages'),

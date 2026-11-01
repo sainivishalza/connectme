@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/features.dart';
 import '../../../core/models.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_snack.dart';
@@ -229,6 +230,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               const _SectionTitle('Account'),
               _Group(children: [
                 _AccountTiles(),
+                if (ref.features.allows('levels'))
                 ListTile(
                   key: const Key('levels'),
                   leading: const Icon(Icons.auto_awesome_outlined),
@@ -237,6 +239,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push('/profile/levels'),
                 ),
+                if (ref.features.allows('follows'))
                 ListTile(
                   key: const Key('following'),
                   leading: const Icon(Icons.people_outline),
@@ -287,17 +290,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   onTap: () => _export(context),
                 ),
               ]),
-              const _SectionTitle('About ConnectMe'),
-              _Group(children: [
-                ListTile(
-                  key: const Key('invest'),
-                  leading: const Icon(Icons.trending_up),
-                  title: Text(AppLocalizations.of(context)?.profileInvest ?? 'Invest in ConnectMe'),
-                  subtitle: const Text('See who owns the app and pledge to become a partner'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push('/invest'),
-                ),
-              ]),
+              if (ref.features.allows('investors')) ...[
+                const _SectionTitle('About ConnectMe'),
+                _Group(children: [
+                  ListTile(
+                    key: const Key('invest'),
+                    leading: const Icon(Icons.trending_up),
+                    title: Text(AppLocalizations.of(context)?.profileInvest ?? 'Invest in ConnectMe'),
+                    subtitle: const Text('See who owns the app and pledge to become a partner'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/invest'),
+                  ),
+                ]),
+              ],
               const SizedBox(height: 20),
               _Group(children: [
                 ListTile(

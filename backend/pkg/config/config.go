@@ -68,7 +68,8 @@ type Config struct {
 	VideoScanner        string // stub | http; production needs http
 	VideoScannerURL     string
 	VideoScannerKey     string
-	LiveKitURL          string // empty disables live streaming
+	LiveKitURL          string // calls need it; empty disables calls
+	FeatureCacheMS      int    // how long a server reuses the admin panel's feature switches (0 = always read)
 	LiveKitAPIKey       string
 	LiveKitAPISecret    string
 	MetricsAddr         string // private listener for /metrics; empty disables
@@ -161,6 +162,7 @@ func Load() (Config, error) {
 		VideoScanner:        get("VIDEO_SCANNER", "stub"),
 		VideoScannerURL:     os.Getenv("VIDEO_SCANNER_URL"),
 		VideoScannerKey:     os.Getenv("VIDEO_SCANNER_KEY"),
+		FeatureCacheMS:      getInt("FEATURE_CACHE_MS", 3000),
 		LiveKitURL:          os.Getenv("LIVEKIT_URL"),
 		LiveKitAPIKey:       os.Getenv("LIVEKIT_API_KEY"),
 		LiveKitAPISecret:    os.Getenv("LIVEKIT_API_SECRET"),

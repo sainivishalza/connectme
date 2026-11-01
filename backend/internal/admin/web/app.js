@@ -135,8 +135,8 @@ function renderLogin(error) {
 async function renderShell() {
   clear($app);
   const main = h('main');
-  const tabs = [['queue', 'Queue'], ['idchecks', 'ID checks'], ['reports', 'Reports'], ['users', 'Find a member'], ['rooms', 'Reported rooms'], ['appeals', 'Appeals'], ['trends', 'Trends']];
-  if (state.role === 'admin') tabs.push(['sponsors', 'Sponsors'], ['investors', 'Investors'], ['audit', 'Audit log']);
+  const tabs = [['queue', 'Queue'], ['idchecks', 'ID checks'], ['reports', 'Reports'], ['users', 'Find a member'], ['rooms', 'Reported rooms'], ['appeals', 'Appeals'], ['trends', 'Trends'], ['live', 'Live streams']];
+  if (state.role === 'admin') tabs.push(['features', 'Features'], ['sponsors', 'Sponsors'], ['investors', 'Investors'], ['audit', 'Audit log']);
   const nav = h('nav', { role: 'tablist' }, tabs.map(([id, label]) =>
     h('button', { role: 'tab', 'aria-selected': String(state.tab === id), text: label, onclick: () => { state.tab = id; state.selected = null; renderShell(); } })));
   $app.append(
@@ -150,10 +150,12 @@ async function renderShell() {
   if (state.tab === 'queue') renderQueue(body);
   else if (state.tab === 'reports') renderReports(body);
   else if (state.tab === 'users') renderUserLookup(body);
+  else if (state.tab === 'live') renderLive(body);
   else if (state.tab === 'trends') renderTrends(body);
   else if (state.tab === 'rooms') renderRooms(body);
   else if (state.tab === 'appeals') renderAppeals(body);
   else if (state.tab === 'idchecks') renderIDChecks(body);
+  else if (state.tab === 'features' && state.role === 'admin') renderFeatures(body);
   else if (state.tab === 'sponsors' && state.role === 'admin') renderSponsors(body);
   else if (state.tab === 'investors' && state.role === 'admin') renderInvestors(body);
   else renderAudit(body);
@@ -251,6 +253,54 @@ function renderInvestors(root) {
         p.status === 'pending' ? h('div', { class: 'row' },
           h('button', { class: 'btn primary', text: 'Money received: confirm', onclick: decide('confirm') }),
           h('button', { class: 'btn', text: 'Cancel', onclick: decide('cancel') })) : null));
+    }
+  }
+  load();
+}
+
+// ---- Features (admin) --------------------------------------------------
+// One switch per optional feature. A switch takes effect at once: the server
+// answers 404 for a feature that is off and tells the app to hide it. Core
+// features (sign-in, profiles, matching, chat, safety, payments) are not listed.
+function renderFeatures(root) {
+  const panel = h('div', { class: 'panel' });
+  root.append(panel);
+  async function load(error) {
+    clear(panel);
+    panel.append(h('div', { class: 'row spread' }, h('h2', { text: 'Features' }),
+      h('button', { class: 'btn', text: 'Refresh', onclick: () => load() })),
+      h('p', { class: 'note', text: 'Switch a feature off to hide it from the app and stop its routes. Changes apply within a few seconds and are recorded in the audit log.' }));
+    if (error) panel.append(h('div', { class: 'error', role: 'alert', text: error }));
+    let list;
+    try { ({ features: list } = await api('/features/admin/')); }
+    catch (e) { panel.append(h('div', { class: 'error', text: e.message })); return; }
+
+    const flip = async (f, on) => {
+      let confirm = false;
+      if (on && f.risk) {
+        const ok = await confirmDialog({ title: `Switch on ${f.title}?`, body: f.risk, confirmText: 'Switch on', danger: true });
+        if (!ok) { load(); return; }
+        confirm = true;
+      }
+      try { await api(`/features/admin/${encodeURIComponent(f.key)}`, { method: 'PUT', body: { enabled: on, confirm } }); load(); }
+      catch (e) { load(e.message); }
+    };
+
+    let group = null;
+    for (const f of list) {
+      if (f.group !== group) { group = f.group; panel.append(h('h3', { text: group })); }
+      const label = `${f.title}: ${f.enabled ? 'on' : 'off'}`;
+      const sw = h('button', { class: 'switch', role: 'switch', 'aria-checked': String(f.enabled), 'aria-label': label, title: label,
+        disabled: !f.available && !f.enabled, onclick: () => flip(f, !f.enabled) }, h('span', { class: 'knob' }));
+      const changed = f.changed_at ? `Last changed ${when(f.changed_at)}` : 'Never changed (default)';
+      panel.append(h('div', { class: 'feature' },
+        h('div', { class: 'feature-text' },
+          h('div', { class: 'row' }, h('b', { text: f.title }),
+            !f.available && h('span', { class: 'badge auto', text: 'Not available on this server' })),
+          h('div', { class: 'note', text: f.description }),
+          !f.available && h('div', { class: 'note', text: f.unavailable_reason }),
+          h('small', { class: 'note', text: changed })),
+        sw));
     }
   }
   load();
@@ -569,7 +619,7 @@ function svg(tag, attrs = {}, ...kids) {
 const txt = (s) => document.createTextNode(String(s));
 const FUNNEL_STEPS = [['registered', 'Signed up'], ['verified', 'Confirmed their email'], ['onboarded', 'Finished the welcome'],
   ['with_photo', 'Added a photo'], ['swiped', 'Started swiping'], ['matched', 'Got a match']];
-const SERIES = [['signups', 'Sign-ups'], ['swipes', 'Swipes'], ['matches', 'Matches'], ['reports', 'Reports']];
+const SERIES = [['signups', 'Sign-ups'], ['swipes', 'Swipes'], ['matches', 'Matches'], ['reports', 'Reports'], ['live_rooms', 'Live rooms']];
 
 function funnelChart(f) {
   const max = Math.max(1, f.registered), rowH = 34, w = 640, labelW = 190, barMax = w - labelW - 190;
@@ -626,6 +676,31 @@ function renderTrends(root) {
 }
 
 // ---- audit log ----------------------------------------------------------
+function renderLive(root) {
+  const panel = h('div', { class: 'panel' });
+  root.append(panel);
+  async function load() {
+    clear(panel);
+    panel.append(h('div', { class: 'row spread' }, h('h2', { text: 'Live streams' }),
+      h('button', { class: 'btn', text: 'Refresh', onclick: load })));
+    let rooms;
+    try { ({ rooms } = await api('/live/rooms')); }
+    catch (e) { panel.append(h('div', { class: 'error', text: e.message })); return; }
+    if (!rooms.length) { panel.append(h('div', { class: 'empty', text: 'Nobody is live.' })); return; }
+    panel.append(h('table', {}, h('tr', {}, ['Title', 'Host', 'Started', ''].map((c) => h('th', { text: c }))),
+      rooms.map((r) => h('tr', {}, h('td', { text: r.title }), h('td', { text: r.host_name || r.host_ref.slice(0, 8) }),
+        h('td', { text: when(r.started_at) }),
+        h('td', {}, h('button', { class: 'btn danger', text: 'End stream', onclick: async () => {
+          const reason = await confirmDialog({ title: 'End this stream?', body: 'The host and viewers are disconnected. Provide a reason; it is stored in the audit log.',
+            confirmText: 'End stream', danger: true, withReason: true });
+          if (!reason) return;
+          try { await api(`/moderation/live/${encodeURIComponent(r.id)}/end`, { method: 'POST', body: { reason } }); load(); loadStats(); }
+          catch (e) { panel.append(h('div', { class: 'error', text: e.message })); }
+        } }))))));
+  }
+  load();
+}
+
 function renderAudit(root) {
   const panel = h('div', { class: 'panel' }, h('h2', { text: 'Staff audit log' }), h('div', { class: 'empty', text: 'Loading…' }));
   root.append(panel);

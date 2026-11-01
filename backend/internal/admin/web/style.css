@@ -54,6 +54,17 @@ th { color: var(--muted); font-weight: 500; }
 dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); max-width: 460px; }
 dialog::backdrop { background: rgba(0, 0, 0, .45); }
 
+.feature { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.feature:last-child { border-bottom: 0; }
+.feature-text { min-width: 0; }
+.switch { flex: none; width: 46px; height: 26px; padding: 3px; border-radius: 999px; border: 1px solid var(--line); background: var(--line); cursor: pointer; transition: background .15s; }
+.switch .knob { display: block; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: transform .15s; }
+.switch[aria-checked="true"] { background: var(--ok); border-color: var(--ok); }
+.switch[aria-checked="true"] .knob { transform: translateX(20px); }
+.switch:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.switch:disabled { opacity: .45; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) { .switch, .switch .knob { transition: none; } }
+
 input.wide { min-width: 340px; }
 .panel.gap { margin-top: 16px; }
 .panel h3 { font-size: 13px; margin: 18px 0 8px; color: var(--muted); font-weight: 600; }

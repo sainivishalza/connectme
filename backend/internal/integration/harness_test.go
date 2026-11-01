@@ -103,6 +103,12 @@ func setup(t *testing.T) *env {
 		t.Cleanup(func() { m.Close(context.Background()) })
 		deps.Mongo = m
 	}
+	// Live, audio, videos and the investor board ship switched off; the feature tests need them on. The
+	// switches live in the database, so every test starts from the same state.
+	if _, err := db.Exec(ctx, `INSERT INTO feature_flags (key, enabled) VALUES ('live', true), ('audio', true), ('video', true), ('investors', true)
+		ON CONFLICT (key) DO UPDATE SET enabled = true`); err != nil {
+		t.Fatal(err)
+	}
 	return &env{t: t, db: db, rdb: rdb, deps: deps, h: server.New(deps).Handler, chat: server.NewChat(deps), push: stub}
 }
 
@@ -273,6 +279,3 @@ func (e *env) balance(uid string) int {
 	}
 	return n
 }
-
-// liveSecret is the LiveKit API secret the test server is configured with.
-const liveSecret = "livekit-test-secret-at-least-32-bytes!!"

@@ -25,4 +25,5 @@ These are rules, not suggestions. Each one exists because of a real finding in `
 
 - Install the git hooks once: `make hooks` (secret scan, gofmt, go vet before every commit).
 - Do not delete working features without asking first; the full app is kept at the tag `archive/full-scope`.
+- Every optional feature is behind an admin switch (`docs/FEATURE_SWITCHES.md`). New optional features register in `backend/internal/featureflags` and mount behind `flags.Gate`; core features (auth, chat, safety, payments) never do.
 - Product or legal questions are decided by the owner, not guessed. Ask.

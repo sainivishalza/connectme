@@ -23,7 +23,10 @@ var ownershipRules = []struct {
 }{
 	{regexp.MustCompile(`^/chat/(matches|groups)/\{id\}`), "reviewed: chat.participant(): party to an unexpired matched match, or member of a matched group pair; neither user banned; else 404"},
 	{regexp.MustCompile(`^/chat/keys/\{matchID\}`), "reviewed: chat.participant(), then only the OTHER party's key bundle; consumes one one-time prekey per call (see audit: prekey drain)"},
+	{regexp.MustCompile(`^/features/admin/\{key\}`), "reviewed: admin role enforced in middleware; key must be in the code registry (core features are not in it); every change is written to staff_audit_log"},
 	{regexp.MustCompile(`^/(investors/admin|sponsors)/`), "staff permission enforced in middleware (admin role / manage-hotels); not an object owner check"},
+	{regexp.MustCompile(`^/live/rooms/\{id\}`), "spot-checked: host-only actions (end, pin, moderate, co-hosts, polls, stage decisions) filter on host_id or co-host in SQL; viewers must be verified, not banned and not blocked; watching is public by design"},
+	{regexp.MustCompile(`^/audio/rooms/\{id\}`), "spot-checked: host-only actions (roles, end) filter on host_id in SQL; listeners must be verified, not banned and not blocked by the host"},
 	{regexp.MustCompile(`^/chat/media/\{id\}`), "reviewed: media document's match id, then chat.participant()"},
 	{regexp.MustCompile(`^/calls/\{id\}`), "reviewed: caller_id or callee_id of the call (accept/decline: callee only)"},
 	{regexp.MustCompile(`^/matching/matches/\{id\}`), "reviewed: caller is user1/user2 of the match, status matched"},

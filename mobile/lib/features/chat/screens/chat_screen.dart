@@ -38,6 +38,7 @@ import '../widgets/card_sheets.dart';
 import '../widgets/forward_sheet.dart';
 import '../widgets/pin_bar.dart';
 import '../data/chat_privacy.dart';
+import '../data/chat_theme.dart';
 import '../widgets/emoji_panel.dart';
 import 'media_viewer.dart';
 import '../../../core/network/api_client.dart';
@@ -419,6 +420,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         if (conv?.peerRef != null) {
           await showGiftShop(context, ref, toRef: conv!.peerRef!);
         }
+      case 'theme':
+        final cur = ref.read(chatWallpaperProvider(widget.convId)).value ?? 'none';
+        final id = await showWallpaperSheet(context, current: cur);
+        if (id != null) await ref.read(chatWallpaperProvider(widget.convId).notifier).choose(id);
       case 'games':
         await showGamesSheet(
           context,
@@ -703,7 +708,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 const PopupMenuItem(value: 'verify', child: Text('Verify security')),
               const PopupMenuItem(key: Key('menu_search'), value: 'search', child: Text('Search in chat')),
               if (ref.features.allows('games'))
-                const PopupMenuItem(value: 'games', child: Text('Play a game')),
+                const PopupMenuItem(key: Key('menu_theme'), value: 'theme', child: Text('Chat theme')),
+              const PopupMenuItem(value: 'games', child: Text('Play a game')),
               const PopupMenuItem(
                 value: 'burn',
                 child: Text('Disappearing messages'),
@@ -745,7 +751,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           ),
         ],
       ),
-      body: Column(
+      body: ChatWallpaperBackground(
+        convId: widget.convId,
+        child: Column(
         children: [
           if (!widget.isGroup && conv != null && conv.anonymous) VoiceStepBanner(conv: conv),
           if (!widget.isGroup && conv != null && conv.anonymous) RevealTimerBanner(conv: conv),
@@ -946,6 +954,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               },
             ),
         ],
+      ),
       ),
     );
   }

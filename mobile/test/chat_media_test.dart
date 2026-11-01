@@ -43,6 +43,16 @@ void main() {
     expect(again.viewOnce, isTrue);
   });
 
+  test('a view-once photo is taken back if the server did not keep it view-once', () async {
+    final rig = await Rig.create();
+    addTearDown(rig.container.dispose);
+    await rig.load();
+    rig.server.dropViewOnce = true;
+    await expectLater(rig.ctrl.sendImage(_bytes(1000), viewOnce: true), throwsA(isA<ApiException>()));
+    expect(rig.server.unsent, hasLength(1), reason: 'the photo that went out as a normal one is deleted again');
+    expect(rig.state.messages, isEmpty);
+  });
+
   test('a view-once photo opens once for the person it was sent to', () async {
     final rig = await Rig.create();
     addTearDown(rig.container.dispose);

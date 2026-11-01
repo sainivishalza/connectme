@@ -477,6 +477,14 @@ class ChatController extends AsyncNotifier<ChatState> {
               viewOnce: viewOnce,
             );
 
+      if (viewOnce && !stored.viewOnce) {
+        // An older server or relay dropped the flag: this went out as a normal
+        // photo. Take it back rather than let the sender believe it will vanish.
+        try {
+          await _repo.unsendMessage(_id, stored.id);
+        } catch (_) {}
+        throw ApiException(409, "Couldn't send as view once. Update the app or try again later.");
+      }
       // The sender keeps no way to open their own view-once file again.
       final sent = viewOnce
           ? pending.copyWith(id: stored.id, pending: false).withoutMedia()

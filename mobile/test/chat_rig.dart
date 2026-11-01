@@ -50,10 +50,13 @@ class FakeServer extends ChatRepository {
   final List<String> unsent = [];
   final List<String> uploads = [];
 
+  /// Simulates an older server or relay that drops the view-once flag.
+  bool dropViewOnce = false;
+
   @override
   Future<WireMessage> send(String convId, {required String type, required String ciphertextB64, String? mediaId, int burnAfterS = 0, bool viewOnce = false}) async {
     sends++;
-    final w = _wire('s${(++_n).toString().padLeft(3, '0')}', type, ciphertextB64, fromMe: true, mediaId: mediaId, burn: burnAfterS, viewOnce: viewOnce);
+    final w = _wire('s${(++_n).toString().padLeft(3, '0')}', type, ciphertextB64, fromMe: true, mediaId: mediaId, burn: burnAfterS, viewOnce: viewOnce && !dropViewOnce);
     stored.add(w);
     return w;
   }

@@ -98,13 +98,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         onPressed: () => context.go('/forgot'),
                         child: Text(l?.loginForgot ?? 'Forgot password?'),
                       ),
-                      TextButton(
+                      const SizedBox(height: 12),
+                      AppButton(
+                        key: const Key('create_account'),
+                        label: l?.loginCreate ?? 'Create an account',
+                        outlined: true,
                         onPressed: () => context.go('/register'),
-                        child: Text(l?.loginCreate ?? 'Create an account'),
                       ),
+                      const SizedBox(height: 4),
                       TextButton(
                         key: const Key('appeal_link'),
                         onPressed: () => context.push('/appeal'),
+                        style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant, textStyle: Theme.of(context).textTheme.labelMedium),
                         child: const Text('Banned? Appeal'),
                       ),
                     ],

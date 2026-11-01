@@ -52,6 +52,11 @@ class SwipeStack<T> extends StatefulWidget {
 }
 
 class _SwipeStackState<T> extends State<SwipeStack<T>> with SingleTickerProviderStateMixin {
+  /// How much of each card behind the top one shows below it. Room for two is
+  /// kept at the bottom of the deck, so the peek is never clipped or covered.
+  static const _peek = 10.0;
+  static const _reserve = _peek * 2;
+
   late final AnimationController _anim = AnimationController(vsync: this, duration: const Duration(milliseconds: 240));
   Offset _pos = Offset.zero;
   Offset _from = Offset.zero;
@@ -165,16 +170,27 @@ class _SwipeStackState<T> extends State<SwipeStack<T>> with SingleTickerProvider
         // Cards behind the top one: slightly smaller, rising as the top card leaves.
         for (var i = math.min(2, items.length - 1); i >= 1; i--) {
           final scale = 1 - 0.05 * i + 0.05 * drag * (i == 1 ? 1 : 0);
-          cards.add(Positioned.fill(
+          // Scaling pulls the card's bottom edge up by 2.5% of its height per step;
+          // add that back, plus a visible edge, so the next card reads as a card.
+          final rest = (_size.height - _reserve) * 0.025 * i + _peek * i;
+          cards.add(Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            bottom: _reserve,
             key: ValueKey('behind_${widget.keyOf(items[i])}'),
             child: Transform.translate(
-              offset: Offset(0, 14.0 * i - (i == 1 ? 14 * drag : 0)),
+              offset: Offset(0, rest - (i == 1 ? rest * drag : 0)),
               child: Transform.scale(scale: scale, child: IgnorePointer(child: widget.cardBuilder(context, items[i], const SwipeProgress()))),
             ),
           ));
         }
         final angle = (_pos.dx / math.max(1, _size.width)) * 0.35;
-        cards.add(Positioned.fill(
+        cards.add(Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          bottom: _reserve,
           key: ValueKey('top_${widget.keyOf(items.first)}'),
           child: Semantics(
             container: true,

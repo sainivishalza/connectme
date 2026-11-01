@@ -15,9 +15,9 @@ class DeckActions extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     return Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, crossAxisAlignment: CrossAxisAlignment.center, children: [
-      _Round(key: const Key('rewind'), tooltip: 'Rewind', icon: Icons.replay, size: 52, color: t.brightness == Brightness.light ? const Color(0xFFB07F00) : const Color(0xFFE2A400), onPressed: onRewind),
-      _Round(key: const Key('pass'), tooltip: 'Pass', icon: Icons.close, size: 62, color: const Color(0xFFE5484D), onPressed: onPass),
-      _Round(key: const Key('superlike'), tooltip: 'Super Like', icon: Icons.star_rounded, size: 54, color: const Color(0xFF3E8BFF), onPressed: onSuperLike),
+      _Round(key: const Key('rewind'), tooltip: 'Rewind', icon: Icons.replay, size: 52, color: t.colorScheme.onSurfaceVariant, onPressed: onRewind),
+      _Round(key: const Key('pass'), tooltip: 'Pass', icon: Icons.close, size: 62, color: t.colorScheme.error, onPressed: onPass),
+      _Round(key: const Key('superlike'), tooltip: 'Super Like', icon: Icons.star_rounded, size: 54, color: t.colorScheme.onSurface, onPressed: onSuperLike),
       _Round(key: const Key('like'), tooltip: 'Like', icon: Icons.favorite, size: 62, color: t.colorScheme.primary, filled: true, onPressed: onLike),
     ]);
   }

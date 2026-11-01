@@ -21,13 +21,18 @@ class AppShell extends StatelessWidget {
     (Icons.person_outline, Icons.person, 'Profile'),
   ];
 
+  /// Inside a conversation the bar is hidden, like every messaging app: the
+  /// message box needs the room and a stray tap should not leave the chat.
+  static bool inConversation(String path) => RegExp(r'^/chats/[^/]+$').hasMatch(path);
+
   @override
   Widget build(BuildContext context) {
+    final hideBar = inConversation(GoRouterState.of(context).uri.path);
     return PushRegistrar(
       child: IncomingCallWatcher(
       child: Scaffold(
       body: shell,
-      bottomNavigationBar: SafeArea(
+      bottomNavigationBar: hideBar ? null : SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),

@@ -869,6 +869,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               ),
             ),
           if (_replyTo != null) _ReplyBar(message: _replyTo!, onClose: () => setState(() => _replyTo = null)),
+          if (_voiceOnce && !_recording)
+            Padding(
+              key: const Key('voice_once_note'),
+              padding: const EdgeInsets.fromLTRB(20, 0, 12, 0),
+              child: Row(children: [
+                Icon(Icons.looks_one, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                const SizedBox(width: 8),
+                Expanded(child: Text('Your next voice note can be played once', style: Theme.of(context).textTheme.bodySmall)),
+                TextButton(key: const Key('voice_once_cancel'), onPressed: () => setState(() => _voiceOnce = false), child: const Text('Cancel')),
+              ]),
+            ),
           SafeArea(
             top: false,
             child: Padding(

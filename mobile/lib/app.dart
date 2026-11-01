@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/router/app_router.dart';
+import 'features/app_lock/lock_screen.dart';
 import 'l10n/app_localizations.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/settings/display_settings.dart';
@@ -38,7 +39,7 @@ class ConnectMeApp extends ConsumerWidget {
             textScaler: TextScaler.linear((system * prefs.textScale).clamp(0.8, 2.4)),
             disableAnimations: mq.disableAnimations || prefs.reduceMotion,
           ),
-          child: AmbientFrame(child: child ?? const SizedBox.shrink()),
+          child: AppLockGate(child: AmbientFrame(child: child ?? const SizedBox.shrink())),
         );
       },
       debugShowCheckedModeBanner: false,

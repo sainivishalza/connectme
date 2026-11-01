@@ -53,6 +53,7 @@ import '../../features/games/screens/party_game_screen.dart';
 import '../../features/onboarding/welcome_screen.dart';
 import '../../features/safety/my_reports_screen.dart';
 import '../../features/safety/safety_screen.dart';
+import '../../features/app_lock/app_lock_screen.dart';
 import '../../features/settings/appearance_screen.dart';
 import '../../features/auth/screens/appeal_screen.dart';
 import '../../features/levels/screens/levels_screen.dart';
@@ -138,6 +139,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/forums/:slug', builder: (_, s) => BoardScreen(board: s.extra! as Board)),
       GoRoute(path: '/thread/:id', builder: (_, s) => ThreadScreen(threadId: s.pathParameters['id']!)),
       GoRoute(path: '/settings/appearance', builder: (_, _) => const AppearanceScreen()),
+      GoRoute(path: '/settings/app-lock', builder: (_, _) => const AppLockScreen()),
       GoRoute(path: '/settings/notifications', builder: (_, _) => const NotificationsScreen()),
       GoRoute(path: '/videos', builder: (_, _) => const VideoFeedScreen()),
       GoRoute(path: '/audio', builder: (_, _) => const AudioListScreen()),

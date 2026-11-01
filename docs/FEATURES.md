@@ -97,6 +97,7 @@ Real ID/liveness and CSAM providers, a content-moderation model, Stripe test key
 | Edit a sent message | Built | for 15 minutes, shows "edited". Only the sender can edit, and the other phone ignores a notice that is late or about someone else's message |
 | Pin a message | Built | one pin at a time, shared by both people, bar at the top of the chat that jumps to the message. Disappears if the message is unsent |
 | Forward | Built | text and normal photos to another chat, marked "Forwarded". Not for view-once media, voice notes or cards |
+| App lock | Built | a six-digit PIN (Profile > App lock) asked when the app is opened or after 0, 1, 5 or 15 minutes away; the screen is covered in the app switcher. Stored as a salted PBKDF2 hash in the phone keystore. Five free wrong tries, then waits of 30 s doubling to 15 min, kept across restarts. "Forgot PIN" means signing out, which removes the lock and this phone's chats. Not built: fingerprint / face unlock (needs a new dependency) |
 | Message search | Built | on-device only (chats are encrypted); jumps to the message |
 | Group Truth or Dare / Masked rooms | Built | turn engine for group chats and anonymous rooms |
 | Sounds on short videos | Built | 8 synthesised loops; no licensing |

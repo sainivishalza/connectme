@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/app_lock.dart';
 import '../../core/network/api_client.dart';
 import '../../core/network/token_store.dart';
 import '../../core/providers.dart';
@@ -77,6 +78,7 @@ class AuthController extends Notifier<AuthState> {
   Future<void> logoutEverywhere() async {
     await _api.post('/auth/logout-all'); // also makes the server forget every push device
     await _tokens.clear();
+    await ref.read(appLockProvider.notifier).reset();
     state = const AuthState(AuthStatus.signedOut);
   }
 
@@ -113,6 +115,7 @@ class AuthController extends Notifier<AuthState> {
       }
     }
     await _tokens.clear();
+    await ref.read(appLockProvider.notifier).reset();
     state = const AuthState(AuthStatus.signedOut);
   }
 
@@ -123,6 +126,7 @@ class AuthController extends Notifier<AuthState> {
     await _api.post('/privacy/erase', body: {'password': password, 'confirm': 'DELETE'});
     await _tokens.clear();
     await ref.read(secretStoreProvider).deleteAll();
+    await ref.read(appLockProvider.notifier).reset();
     state = const AuthState(AuthStatus.signedOut);
   }
 

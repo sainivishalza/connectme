@@ -268,6 +268,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   onTap: () => context.push('/settings/notifications'),
                 ),
                 ListTile(
+                  key: const Key('app_lock'),
+                  leading: const Icon(Icons.lock_outline),
+                  title: const Text('App lock'),
+                  subtitle: const Text('Ask for a PIN when you open the app'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/settings/app-lock'),
+                ),
+                ListTile(
                   key: const Key('appearance'),
                   leading: const Icon(Icons.palette_outlined),
                   title: const Text('Appearance'),

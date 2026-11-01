@@ -268,6 +268,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   onTap: () => context.push('/settings/notifications'),
                 ),
                 ListTile(
+                  key: const Key('chat_privacy'),
+                  leading: const Icon(Icons.visibility_off_outlined),
+                  title: const Text('Chat privacy'),
+                  subtitle: const Text('Read receipts and typing indicator'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/settings/chat-privacy'),
+                ),
+                ListTile(
                   key: const Key('app_lock'),
                   leading: const Icon(Icons.lock_outline),
                   title: const Text('App lock'),

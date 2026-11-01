@@ -7,6 +7,7 @@ import 'package:libsignal_protocol_dart/libsignal_protocol_dart.dart' show Untru
 import '../../core/network/api_client.dart';
 import 'chat_providers.dart';
 import 'data/chat_models.dart';
+import 'data/chat_privacy.dart';
 import 'data/chat_repository.dart';
 import 'data/chat_security.dart';
 import 'data/message_cache.dart';
@@ -138,6 +139,7 @@ class ChatController extends AsyncNotifier<ChatState> {
       _typingOff?.cancel();
       rt?.leave(_id);
     });
+    await ref.read(chatPrivacyProvider.notifier).ready;
     await _sec.ensureReady();
     if (key.group) {
       try {
@@ -153,14 +155,15 @@ class ChatController extends AsyncNotifier<ChatState> {
       _subs.addAll([
         rt.messages.listen(_onIncoming),
         rt.typing.listen((e) {
-          if (e['match_id'] == _id) _setTyping(e['is_typing'] == true);
+          // Two-way: if I do not share when I type, I do not see theirs either.
+          if (e['match_id'] == _id && ref.read(chatPrivacyProvider).typing) _setTyping(e['is_typing'] == true);
         }),
         rt.receipts.listen((e) {
           if (e['match_id'] == _id) _markMineRead(DateTime.now());
         }),
       ]);
     }
-    unawaited(_markRead());
+    unawaited(_markRead(msgs));
     return ChatState(messages: msgs, identityChanged: _identityChanged);
   }
 
@@ -328,8 +331,14 @@ class ChatController extends AsyncNotifier<ChatState> {
     );
   }
 
-  Future<void> _markRead() async {
+  Future<void> _markRead([List<ChatMessage>? msgs]) async {
     try {
+      if (!ref.read(chatPrivacyProvider).receipts) {
+        // Receipts are off. The one exception: a disappearing timer starts when a
+        // message is read, so those still have to be marked or they would never go.
+        final unreadTimed = (msgs ?? state.value?.messages)?.any((m) => !m.fromMe && m.readAt == null && m.burnAfterS > 0) ?? false;
+        if (!unreadTimed) return;
+      }
       final rt = _rt;
       if (rt != null && rt.connected && await rt.readReceipt(_id)) return;
       await _repo.markRead(_id);
@@ -338,7 +347,10 @@ class ChatController extends AsyncNotifier<ChatState> {
     }
   }
 
-  void typing(bool v) => _rt?.setTyping(_id, v);
+  void typing(bool v) {
+    if (!ref.read(chatPrivacyProvider).typing) return;
+    _rt?.setTyping(_id, v);
+  }
 
   void setBurn(int seconds) {
     final cur = state.value;

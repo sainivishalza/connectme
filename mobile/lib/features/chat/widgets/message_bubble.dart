@@ -10,7 +10,10 @@ import 'card_bubble.dart';
 /// One chat message. Image attachments are loaded lazily through
 /// [loadImage], which downloads and decrypts them.
 class MessageBubble extends StatelessWidget {
-  const MessageBubble({super.key, required this.message, this.loadImage, this.onLongPress, this.onDoubleTap, this.onOpenMedia, this.onAnswer});
+  const MessageBubble({super.key, required this.message, this.loadImage, this.onLongPress, this.onDoubleTap, this.onOpenMedia, this.onAnswer, this.showReadTicks = true});
+
+  /// Whether to show the double tick for "read" (off when the member turned read receipts off).
+  final bool showReadTicks;
 
   /// Answers a card: true/false for an invite, the option number as text for a poll.
   final void Function(ChatMessage, String)? onAnswer;
@@ -168,7 +171,7 @@ class MessageBubble extends StatelessWidget {
                   Icon(
                     message.pending
                         ? Icons.schedule
-                        : (message.readAt != null
+                        : (message.readAt != null && showReadTicks
                               ? Icons.done_all
                               : Icons.done),
                     size: 12,

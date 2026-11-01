@@ -37,6 +37,7 @@ import '../widgets/attach_sheet.dart';
 import '../widgets/card_sheets.dart';
 import '../widgets/forward_sheet.dart';
 import '../widgets/pin_bar.dart';
+import '../data/chat_privacy.dart';
 import '../widgets/emoji_panel.dart';
 import 'media_viewer.dart';
 import '../../../core/network/api_client.dart';
@@ -813,6 +814,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         loadImage: ctrl.openAttachment,
                         onOpenMedia: _openMedia,
                         onAnswer: _answer,
+                        showReadTicks: ref.watch(chatPrivacyProvider).receipts,
                         onLongPress: () => _messageMenu(m),
                         onDoubleTap: m.kind == MsgKind.locked || m.pending ? null : () => guarded(context, () => ctrl.react(m, '❤️')),
                       );

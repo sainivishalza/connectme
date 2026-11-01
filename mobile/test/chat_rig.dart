@@ -37,8 +37,9 @@ class FakeServer extends ChatRepository {
   Future<Map<String, dynamic>> peerBundle(String matchId) => bobBundle();
   @override
   Future<List<WireMessage>> messages(String convId, {String? before}) async => List.of(stored);
+  int reads = 0;
   @override
-  Future<void> markRead(String convId) async {}
+  Future<void> markRead(String convId) async => reads++;
   @override
   Future<void> deleteConversation(String convId) async => stored.clear();
   @override
@@ -86,8 +87,8 @@ class FakeServer extends ChatRepository {
       );
 
   /// Delivers a message from Bob as the server would store it.
-  WireMessage fromBob(String ciphertextB64, {String? mediaId, String type = 'text', bool viewOnce = false, DateTime? openedAt, DateTime? at}) {
-    final w = _wire('b${(++_n).toString().padLeft(3, '0')}', type, ciphertextB64, fromMe: false, mediaId: mediaId, viewOnce: viewOnce, openedAt: openedAt, at: at);
+  WireMessage fromBob(String ciphertextB64, {String? mediaId, String type = 'text', bool viewOnce = false, DateTime? openedAt, DateTime? at, int burn = 0}) {
+    final w = _wire('b${(++_n).toString().padLeft(3, '0')}', type, ciphertextB64, fromMe: false, mediaId: mediaId, viewOnce: viewOnce, openedAt: openedAt, at: at, burn: burn);
     stored.add(w);
     return w;
   }
@@ -128,8 +129,9 @@ class FakeRealtime implements RealtimeClient {
   void leave(String matchId) {}
   @override
   Future<Map<String, dynamic>?> sendMessage(String matchId, Map<String, dynamic> body) async => null;
+  final List<bool> typingSent = [];
   @override
-  void setTyping(String matchId, bool typing) {}
+  void setTyping(String matchId, bool typing) => typingSent.add(typing);
   @override
   Future<bool> readReceipt(String matchId) async => false;
   @override
@@ -182,6 +184,7 @@ class Rig {
       chatRepositoryProvider.overrideWithValue(server),
       chatSecurityProvider.overrideWithValue(ChatSecurity(crypto: alice, repo: server, secrets: secrets, ns: 'alice')),
       messageCacheProvider.overrideWithValue(cache),
+      secretStoreProvider.overrideWithValue(secrets),
       realtimeProvider.overrideWithValue(rt),
     ]);
     // autoDispose providers die between reads unless something listens.

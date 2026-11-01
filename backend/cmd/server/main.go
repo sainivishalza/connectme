@@ -4,6 +4,7 @@ import (
 	"connectme/pkg/logredact"
 	"context"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
@@ -19,7 +20,7 @@ import (
 )
 
 func main() {
-	slog.SetDefault(slog.New(logredact.Wrap(slog.Default().Handler())))
+	setupLogging(os.Stderr)
 	if err := run(); err != nil {
 		slog.Error("fatal", "err", err)
 		os.Exit(1)
@@ -77,4 +78,13 @@ func run() error {
 		return err
 	}
 	return nil
+}
+
+// setupLogging installs the process logger: secrets are redacted before
+// anything is written. It builds an explicit handler and does NOT wrap
+// slog.Default().Handler(): the default handler writes through the log package,
+// which SetDefault points back at the new logger, so wrapping it loops forever
+// (the server hung at its first log line).
+func setupLogging(w io.Writer) {
+	slog.SetDefault(slog.New(logredact.Wrap(slog.NewTextHandler(w, nil))))
 }

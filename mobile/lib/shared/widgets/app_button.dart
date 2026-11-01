@@ -19,21 +19,34 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final child = busy
-        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-        : Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[Icon(icon, size: 18), const SizedBox(width: 8)],
-              Text(label),
-            ],
-          );
+    final s = Theme.of(context).colorScheme;
+    final ink = outlined ? s.onSurface : s.onPrimary;
+    final child = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (busy) ...[
+          SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: ink)),
+          const SizedBox(width: 10),
+        ] else if (icon != null) ...[
+          Icon(icon, size: 18),
+          const SizedBox(width: 8),
+        ],
+        Flexible(child: Text(label, textAlign: TextAlign.center)),
+      ],
+    );
     final cb = busy ? null : onPressed;
+    // Busy is not disabled: keep the button's own colours so it reads as "working".
     return outlined
         ? OutlinedButton(
             onPressed: cb,
-            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+              disabledForegroundColor: busy ? s.onSurface : null,
+            ),
             child: child)
-        : FilledButton(onPressed: cb, child: child);
+        : FilledButton(
+            onPressed: cb,
+            style: busy ? FilledButton.styleFrom(disabledBackgroundColor: s.primary, disabledForegroundColor: s.onPrimary) : null,
+            child: child);
   }
 }

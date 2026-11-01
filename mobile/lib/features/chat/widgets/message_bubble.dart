@@ -264,14 +264,15 @@ class _ViewOnceTile extends StatelessWidget {
       children: [
         Icon(opened ? Icons.check_circle_outline : Icons.looks_one_outlined, color: fg, size: 26),
         const SizedBox(width: 10),
-        Column(
+        Flexible(
+            child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(label, style: TextStyle(color: fg, fontWeight: FontWeight.w600)),
             Text(status, key: const Key('view_once_status'), style: TextStyle(color: fg.withValues(alpha: 0.8), fontSize: 12)),
           ],
-        ),
+        )),
       ],
     );
     if (!canOpen) return tile;

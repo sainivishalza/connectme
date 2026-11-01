@@ -176,7 +176,7 @@ class AppTheme {
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
           shape: WidgetStatePropertyAll(stadium),
-          side: WidgetStatePropertyAll(BorderSide.none),
+          side: WidgetStatePropertyAll(BorderSide(color: light ? const Color(0xFFC9CCD8) : Palette.nightLine, width: 1.2)),
           textStyle: WidgetStatePropertyAll(t.labelLarge),
           minimumSize: const WidgetStatePropertyAll(Size(0, 46)),
           backgroundColor: WidgetStateProperty.resolveWith(

@@ -21,6 +21,17 @@ These are rules, not suggestions. Each one exists because of a real finding in `
 12. **Never weaken a control to make a test pass.** No skipped tests, no `//nolint`, no loosened assertions, no commented-out code. Every fix gets a test that fails before the fix and passes after.
 13. **Before you say a task is finished**, run `make check` (build, vet, `go test -race`, `flutter analyze`, `flutter test`, `pytest`, realtime tests, `govulncheck`) and state the results. If a check cannot run on your machine (for example `-race` needs a C compiler), say so plainly and do not claim it passed.
 
+## UI rules
+
+Read `DESIGN.md` before any UI change. In short:
+
+- All colours, type, radii, spacing and motion come from `mobile/lib/core/theme/` (`Palette`, `ModeLight`, `Radii`, `Space`, `Motion`, `AppTheme`). No hard-coded values in screens.
+- Build from the shared widgets (`mobile/lib/shared/widgets/`); add a new shared widget before hand-building the same thing twice, and show it in the component gallery (`/design`).
+- Every screen has loading, empty, error and content states. Prefer `Skeleton` to a spinner when the shape is known.
+- Motion is calm and always stops for reduced motion. No bounce, no confetti.
+- Fonts are bundled. Never add `google_fonts` or any CDN font/icon/image for chrome (privacy).
+- Check a UI change in the gallery and on the real screen, light and dark, before calling it done.
+
 ## Working rules
 
 - Install the git hooks once: `make hooks` (secret scan, gofmt, go vet before every commit).

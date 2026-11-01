@@ -36,7 +36,7 @@ class InviteCard extends StatelessWidget {
           Row(children: [
             Icon(Icons.event_available_outlined, size: 18, color: fg),
             const SizedBox(width: 6),
-            Text('Date invite', style: TextStyle(color: fg.withValues(alpha: 0.8), fontSize: 12)),
+            Flexible(child: Text('Date invite', overflow: TextOverflow.ellipsis, style: TextStyle(color: fg.withValues(alpha: 0.8), fontSize: 12))),
           ]),
           const SizedBox(height: 6),
           Text(c['t'] as String? ?? 'Date', style: TextStyle(color: fg, fontSize: 18, fontWeight: FontWeight.w700)),
@@ -54,14 +54,27 @@ class InviteCard extends StatelessWidget {
           if (label != null)
             Text(label, key: const Key('invite_status'), style: TextStyle(color: fg, fontWeight: FontWeight.w600))
           else
-            Row(children: [
-              Expanded(child: FilledButton(key: const Key('invite_accept'), onPressed: onAnswer == null ? null : () => onAnswer!(true), child: const Text('Accept'))),
-              const SizedBox(width: 8),
-              Expanded(child: OutlinedButton(key: const Key('invite_decline'), onPressed: onAnswer == null ? null : () => onAnswer!(false), child: const Text('Decline'))),
-            ]),
+            _Answers(onAnswer: onAnswer),
         ],
       ),
     );
+  }
+}
+
+/// Accept and Decline: side by side, or one above the other when the text is
+/// large enough that they would not fit.
+class _Answers extends StatelessWidget {
+  const _Answers({required this.onAnswer});
+  final void Function(bool yes)? onAnswer;
+
+  @override
+  Widget build(BuildContext context) {
+    final accept = FilledButton(key: const Key('invite_accept'), onPressed: onAnswer == null ? null : () => onAnswer!(true), child: const Text('Accept'));
+    final decline = OutlinedButton(key: const Key('invite_decline'), onPressed: onAnswer == null ? null : () => onAnswer!(false), child: const Text('Decline'));
+    if (MediaQuery.textScalerOf(context).scale(14) > 20) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [accept, const SizedBox(height: 8), decline]);
+    }
+    return Row(children: [Expanded(child: accept), const SizedBox(width: 8), Expanded(child: decline)]);
   }
 }
 

@@ -56,6 +56,7 @@ import '../../features/onboarding/welcome_screen.dart';
 import '../../features/safety/my_reports_screen.dart';
 import '../../features/safety/safety_screen.dart';
 import '../../features/app_lock/app_lock_screen.dart';
+import '../../features/design/design_gallery_screen.dart';
 import '../../features/settings/appearance_screen.dart';
 import '../../features/settings/chat_privacy_screen.dart';
 import '../../features/auth/screens/appeal_screen.dart';
@@ -69,7 +70,7 @@ import 'app_shell.dart';
 const _authPaths = {'/login', '/register', '/verify', '/forgot', '/reset'};
 
 /// Pages anyone can open without an account.
-const _publicPaths = {'/invest', '/safety/confirm', '/digest/unsubscribe', '/appeal'};
+const _publicPaths = {'/invest', '/safety/confirm', '/digest/unsubscribe', '/appeal', if (designGalleryEnabled) '/design'};
 
 /// Pure redirect rule, separated so it can be unit-tested.
 String? redirectFor(AuthStatus status, String location) {
@@ -145,6 +146,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/thread/:id', builder: (_, s) => ThreadScreen(threadId: s.pathParameters['id']!)),
       GoRoute(path: '/settings/appearance', builder: (_, _) => const AppearanceScreen()),
       GoRoute(path: '/settings/app-lock', builder: (_, _) => const AppLockScreen()),
+      if (designGalleryEnabled) GoRoute(path: '/design', builder: (_, _) => const DesignGalleryScreen()),
       GoRoute(path: '/settings/chat-privacy', builder: (_, _) => const ChatPrivacyScreen()),
       GoRoute(path: '/settings/notifications', builder: (_, _) => const NotificationsScreen()),
       GoRoute(path: '/videos', builder: (_, _) => const VideoFeedScreen()),

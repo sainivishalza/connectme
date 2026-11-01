@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/calls/incoming_call_watcher.dart';
 import '../../features/push/push_registrar.dart';
 import '../../l10n/app_localizations.dart';
+import '../../shared/widgets/glass.dart';
 import '../theme/tokens.dart';
 
 /// The five main tabs. Each tab keeps its own navigation stack. The bar is a
@@ -65,16 +66,14 @@ class _PillNav extends StatelessWidget {
       l?.navProfile ?? AppShell._items[4].$3,
     ];
     final bar = dark ? Palette.nightRaised : Palette.midnight;
-    return Container(
-      height: 68,
-      decoration: BoxDecoration(
-        color: bar,
-        borderRadius: BorderRadius.circular(Radii.pill),
-        border: dark ? Border.all(color: Palette.nightLine) : null,
-        boxShadow: [BoxShadow(color: Palette.midnight.withValues(alpha: 0.28), blurRadius: 28, offset: const Offset(0, 10))],
-      ),
+    return GlassPanel(
+      key: const Key('nav_glass'),
+      tint: bar,
+      opacity: 0.8,
       padding: const EdgeInsets.all(6),
-      child: Row(
+      child: SizedBox(
+        height: 56,
+        child: Row(
         children: [
           for (var i = 0; i < AppShell._items.length; i++)
             Expanded(
@@ -91,6 +90,7 @@ class _PillNav extends StatelessWidget {
               ),
             ),
         ],
+        ),
       ),
     );
   }

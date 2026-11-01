@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/features.dart';
+import '../../../shared/widgets/reveal.dart';
 import '../../../core/models.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_snack.dart';
@@ -176,9 +177,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
-              _Header(p: p),
+              Reveal(child: _Header(p: p)),
               const SizedBox(height: 16),
-              CompletenessCard(completeness: p.completeness),
+              Reveal(index: 1, child: CompletenessCard(completeness: p.completeness)),
               const SizedBox(height: 8),
               const _SectionTitle('Your profile'),
               _Group(children: [
@@ -355,7 +356,16 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    return Row(
+    final light = ModeLight.of(p.mode);
+    return Container(
+      key: const Key('profile_header'),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: light.wash(t.brightness),
+        borderRadius: BorderRadius.circular(Radii.hero),
+        border: Border.all(color: light.solid.withValues(alpha: 0.18)),
+      ),
+      child: Row(
       children: [
         Avatar(name: p.displayName, photoPath: p.photos.isEmpty ? null : p.photos.first.path, radius: 40, mode: p.mode),
         const SizedBox(width: 18),
@@ -367,7 +377,12 @@ class _Header extends StatelessWidget {
               const SizedBox(height: 8),
               Wrap(spacing: 8, runSpacing: 6, children: [
                 Chip(label: Text('${p.age} years'), visualDensity: VisualDensity.compact),
-                Chip(label: Text(ModeLight.of(p.mode).label), visualDensity: VisualDensity.compact),
+                Chip(
+                  key: const Key('mode_chip'),
+                  avatar: Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, gradient: light.gradient)),
+                  label: Text(light.label),
+                  visualDensity: VisualDensity.compact,
+                ),
               ]),
               if (!p.emailVerified)
                 Padding(
@@ -378,6 +393,7 @@ class _Header extends StatelessWidget {
           ),
         ),
       ],
+    ),
     );
   }
 }

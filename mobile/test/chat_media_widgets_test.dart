@@ -12,6 +12,7 @@ Future<void> _pump(WidgetTester t, ChatMessage m, {void Function(ChatMessage)? o
     t.pumpWidget(MaterialApp(home: Scaffold(body: MessageBubble(message: m, onOpenMedia: onOpen))));
 
 void main() {
+  voiceTileTests();
   group('view-once bubbles', () {
     testWidgets('the recipient sees a tile they can tap, and it opens the media', (t) async {
       ChatMessage? opened;
@@ -134,5 +135,16 @@ void main() {
         await t.tap(find.byKey(const Key('attach_video')));
       });
     });
+  });
+}
+
+void voiceTileTests() {
+  testWidgets('a view-once voice note is a tile that opens, not a player', (t) async {
+    ChatMessage? opened;
+    final m = ChatMessage(id: 'v1', fromMe: false, kind: MsgKind.voice, createdAt: DateTime(2026), viewOnce: true, mediaKey: 'k', text: '5');
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: MessageBubble(message: m, onOpenMedia: (x) => opened = x))));
+    expect(find.text('Voice note'), findsOneWidget);
+    await t.tap(find.byKey(const Key('view_once_tile')));
+    expect(opened?.id, 'v1');
   });
 }

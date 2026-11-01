@@ -6,15 +6,20 @@ import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../core/screen_security.dart';
+import '../voice/voice_bubble.dart';
 
 /// Full-screen photo or video. For a view-once message the window is marked
 /// secure while it is open (screenshots and screen recording are blocked on
 /// Android) and the decrypted bytes are dropped when it closes.
 class MediaViewer extends StatefulWidget {
-  const MediaViewer({super.key, required this.bytes, required this.video, this.viewOnce = false});
+  const MediaViewer({super.key, required this.bytes, required this.video, this.viewOnce = false, this.voiceMime, this.voiceSeconds = 0});
   final Uint8List bytes;
   final bool video;
   final bool viewOnce;
+
+  /// Set for a voice note: it is played instead of shown.
+  final String? voiceMime;
+  final int voiceSeconds;
 
   @override
   State<MediaViewer> createState() => _MediaViewerState();
@@ -79,6 +84,11 @@ class _MediaViewerState extends State<MediaViewer> {
       content = Padding(
         padding: const EdgeInsets.all(24),
         child: Text(_problem!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
+      );
+    } else if (widget.voiceMime != null) {
+      content = Padding(
+        padding: const EdgeInsets.all(24),
+        child: VoicePlayback(seconds: widget.voiceSeconds, mime: widget.voiceMime!, color: Colors.white, load: () async => widget.bytes),
       );
     } else if (widget.video) {
       content = v == null

@@ -77,6 +77,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _composerFocus = FocusNode();
   bool _emoji = false;
   bool _recording = false;
+  bool _voiceOnce = false; // the next voice note can be opened only once
   bool _hasText = false;
   ChatMessage? _replyTo; // the message the next text replies to
   final _scroll = ScrollController();
@@ -329,7 +330,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       if (!mounted) return;
       await Navigator.of(context).push(MaterialPageRoute<void>(
         fullscreenDialog: true,
-        builder: (_) => MediaViewer(bytes: bytes, video: m.kind == MsgKind.video, viewOnce: m.viewOnce),
+        builder: (_) => MediaViewer(
+          bytes: bytes,
+          video: m.kind == MsgKind.video,
+          viewOnce: m.viewOnce,
+          voiceMime: m.kind == MsgKind.voice ? (m.mime ?? 'audio/mp4') : null,
+          voiceSeconds: int.tryParse(m.text) ?? 0,
+        ),
       ));
     } on ApiException catch (e) {
       if (mounted) showMessage(context, e.status == 404 ? 'This has already been opened.' : e.message);
@@ -844,9 +851,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               padding: const EdgeInsets.fromLTRB(8, 4, 12, 10),
               child: _recording
                   ? VoiceComposer(
-                      onSend: (clip) => ref
-                          .read(chatControllerProvider(_key).notifier)
-                          .sendVoice(clip),
+                      onSend: (clip) {
+                        final once = _voiceOnce;
+                        if (mounted) setState(() => _voiceOnce = false);
+                        return ref.read(chatControllerProvider(_key).notifier).sendVoice(clip, viewOnce: once);
+                      },
                       onClose: () {
                         if (mounted) setState(() => _recording = false);
                       },
@@ -901,7 +910,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             onPressed: _send,
                             icon: const Icon(Icons.arrow_upward_rounded),
                           )
-                        else
+                        else ...[
+                          if (!widget.isGroup)
+                            IconButton(
+                              key: const Key('once_toggle'),
+                              tooltip: _voiceOnce ? 'Next voice note: view once' : 'Voice note: keep',
+                              isSelected: _voiceOnce,
+                              onPressed: () => setState(() => _voiceOnce = !_voiceOnce),
+                              icon: const Icon(Icons.looks_one_outlined),
+                              selectedIcon: const Icon(Icons.looks_one),
+                            ),
                           IconButton.filled(
                             key: const Key('voice'),
                             tooltip: 'Record a voice note',
@@ -909,6 +927,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             onPressed: () => setState(() => _recording = true),
                             icon: const Icon(Icons.mic),
                           ),
+                        ],
                       ],
                     ),
             ),

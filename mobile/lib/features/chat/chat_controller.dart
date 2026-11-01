@@ -523,7 +523,7 @@ class ChatController extends AsyncNotifier<ChatState> {
 
   /// Encrypts a recorded clip like any attachment and sends it as a voice
   /// note; the duration travels inside the encrypted payload.
-  Future<void> sendVoice(VoiceClip clip) async {
+  Future<void> sendVoice(VoiceClip clip, {bool viewOnce = false}) async {
     _requireTrustedKey();
     final enc = await ChatSecurity.encryptAttachment(clip.bytes);
     final mediaId = await _repo.uploadMedia(_id, enc.blob);
@@ -536,6 +536,7 @@ class ChatController extends AsyncNotifier<ChatState> {
       ),
       'voice',
       mediaId,
+      viewOnce: viewOnce,
     );
   }
 

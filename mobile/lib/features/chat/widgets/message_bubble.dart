@@ -54,7 +54,9 @@ class MessageBubble extends StatelessWidget {
             ? _ViewOnceTile(message: message, fg: fg, label: 'Video', onOpen: onOpenMedia)
             : _VideoTile(message: message, onOpen: onOpenMedia);
       case MsgKind.voice:
-        body = VoiceBubbleBody(message: message, load: loadImage, color: fg);
+        body = message.viewOnce
+            ? _ViewOnceTile(message: message, fg: fg, label: 'Voice note', onOpen: onOpenMedia)
+            : VoiceBubbleBody(message: message, load: loadImage, color: fg);
       case MsgKind.card:
         final answer = onAnswer;
         body = message.card?['k'] == 'poll'

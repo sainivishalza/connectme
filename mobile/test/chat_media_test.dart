@@ -5,6 +5,7 @@ import 'package:connectme/core/network/api_client.dart';
 import 'package:connectme/features/chat/chat_controller.dart';
 import 'package:connectme/features/chat/data/chat_models.dart';
 import 'package:connectme/features/chat/data/chat_security.dart';
+import 'package:connectme/features/chat/voice/voice_io.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'chat_rig.dart';
@@ -22,6 +23,7 @@ Future<void> _bobSendsMedia(Rig rig, String type, Uint8List data, {bool viewOnce
 
 void main() {
   openedNoticeTests();
+  voiceOnceTests();
 
   test('a view-once photo is sent flagged, and the sender keeps no way to open it again', () async {
     final rig = await Rig.create();
@@ -171,5 +173,32 @@ void openedNoticeTests() {
     }
     await rig.ctrl.refresh();
     expect(rig.state.visible(DateTime.now()).every((m) => m.openedAt == null), isTrue);
+  });
+}
+
+void voiceOnceTests() {
+  test('a view-once voice note is flagged, and the sender keeps no way to play it again', () async {
+    final rig = await Rig.create();
+    addTearDown(rig.container.dispose);
+    await rig.load();
+    await rig.ctrl.sendVoice(VoiceClip(bytes: _bytes(1500), mime: 'audio/mp4', seconds: 9), viewOnce: true);
+    expect(rig.server.stored.single.viewOnce, isTrue);
+    expect(rig.server.stored.single.type, 'voice');
+    final mine = rig.state.messages.single;
+    expect(mine.kind, MsgKind.voice);
+    expect(mine.viewOnce, isTrue);
+    expect(mine.mediaKey, isNull);
+    expect(mine.text, '9');
+  });
+
+  test('a received view-once voice note plays once', () async {
+    final rig = await Rig.create();
+    addTearDown(rig.container.dispose);
+    final clip = _bytes(1200);
+    await _bobSendsMedia(rig, 'voice', clip, viewOnce: true, text: '4');
+    final m = (await rig.load()).messages.single;
+    expect(m.kind, MsgKind.voice);
+    expect(await rig.ctrl.openViewOnce(m), clip);
+    await expectLater(rig.ctrl.openViewOnce(rig.state.messages.firstWhere((x) => x.kind == MsgKind.voice)), throwsA(isA<ApiException>()));
   });
 }

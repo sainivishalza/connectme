@@ -11,7 +11,10 @@ import (
 
 const (
 	MaxCiphertextBytes = 16 << 10
-	MaxMediaBytes      = 8 << 20
+	MaxMediaBytes      = 8 << 20  // photos and voice notes
+	MaxVideoBytes      = 24 << 20 // short clips (about 30 seconds from a phone)
+	viewOnceRetry      = 90 * time.Second
+	viewOnceTTL        = 14 * 24 * time.Hour
 	maxOneTimePrekeys  = 200
 	messagesPerPage    = 50
 )
@@ -22,6 +25,7 @@ const (
 	TypeText  MessageType = "text"
 	TypeImage MessageType = "image"
 	TypeVoice MessageType = "voice"
+	TypeVideo MessageType = "video"
 	// "gift" is added with payments (Step 7): it must debit coins first.
 )
 
@@ -49,6 +53,8 @@ type messageDoc struct {
 	BurnAfterS int           `bson:"burn_after_s"`
 	BurnAt     *time.Time    `bson:"burn_at,omitempty"`
 	ReadAt     *time.Time    `bson:"read_at,omitempty"`
+	ViewOnce   bool          `bson:"view_once,omitempty"`
+	OpenedAt   *time.Time    `bson:"opened_at,omitempty"`
 	CreatedAt  time.Time     `bson:"created_at"`
 }
 
@@ -71,7 +77,12 @@ type Message struct {
 	BurnAfterS int         `json:"burn_after_s"`
 	CreatedAt  time.Time   `json:"created_at"`
 	ReadAt     *time.Time  `json:"read_at,omitempty"`
-	FromMe     bool        `json:"from_me"`
+	// ViewOnce media can be opened once by the person it was sent to. OpenedAt
+	// is set when they did (or when it expired unopened); after that the media
+	// and its key are gone and only this fact remains.
+	ViewOnce bool       `json:"view_once,omitempty"`
+	OpenedAt *time.Time `json:"opened_at,omitempty"`
+	FromMe   bool       `json:"from_me"`
 	// SenderToken is a pseudonym for the sender that is stable within this
 	// conversation only (see token()). Group clients use it to pick the right
 	// sender key; it identifies nobody outside the conversation.
@@ -83,6 +94,7 @@ type SendRequest struct {
 	Ciphertext string      `json:"ciphertext"` // base64 Signal message
 	MediaID    string      `json:"media_id"`
 	BurnAfterS int         `json:"burn_after_s"`
+	ViewOnce   bool        `json:"view_once"`
 }
 
 // KeyBundle is a user's public Signal keys, as uploaded and as fetched.

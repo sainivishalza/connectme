@@ -34,6 +34,8 @@ type msg struct {
 	MediaID    string     `json:"media_id"`
 	FromMe     bool       `json:"from_me"`
 	ReadAt     *time.Time `json:"read_at"`
+	ViewOnce   bool       `json:"view_once"`
+	OpenedAt   *time.Time `json:"opened_at"`
 }
 
 func (e *env) send(uid, matchID string, body map[string]any) (int, msg) {

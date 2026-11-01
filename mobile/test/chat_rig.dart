@@ -48,17 +48,19 @@ class FakeServer extends ChatRepository {
   }
 
   final List<String> unsent = [];
+  final List<String> uploads = [];
 
   @override
-  Future<WireMessage> send(String convId, {required String type, required String ciphertextB64, String? mediaId, int burnAfterS = 0}) async {
+  Future<WireMessage> send(String convId, {required String type, required String ciphertextB64, String? mediaId, int burnAfterS = 0, bool viewOnce = false}) async {
     sends++;
-    final w = _wire('s${(++_n).toString().padLeft(3, '0')}', type, ciphertextB64, fromMe: true, mediaId: mediaId, burn: burnAfterS);
+    final w = _wire('s${(++_n).toString().padLeft(3, '0')}', type, ciphertextB64, fromMe: true, mediaId: mediaId, burn: burnAfterS, viewOnce: viewOnce);
     stored.add(w);
     return w;
   }
 
   @override
-  Future<String> uploadMedia(String convId, Uint8List encrypted) async {
+  Future<String> uploadMedia(String convId, Uint8List encrypted, {bool video = false}) async {
+    uploads.add(video ? 'video' : 'photo');
     final id = 'media-${blobs.length + 1}';
     blobs[id] = encrypted;
     return id;
@@ -67,7 +69,9 @@ class FakeServer extends ChatRepository {
   @override
   Future<Uint8List> downloadMedia(String mediaId) async => blobs[mediaId]!;
 
-  WireMessage _wire(String id, String type, String ct, {required bool fromMe, String? mediaId, int burn = 0}) => WireMessage(
+  WireMessage _wire(String id, String type, String ct, {required bool fromMe, String? mediaId, int burn = 0, bool viewOnce = false, DateTime? openedAt}) => WireMessage(
+        viewOnce: viewOnce,
+        openedAt: openedAt,
         id: id,
         type: type,
         ciphertext: ct,
@@ -79,8 +83,8 @@ class FakeServer extends ChatRepository {
       );
 
   /// Delivers a message from Bob as the server would store it.
-  WireMessage fromBob(String ciphertextB64, {String? mediaId}) {
-    final w = _wire('b${(++_n).toString().padLeft(3, '0')}', 'text', ciphertextB64, fromMe: false, mediaId: mediaId);
+  WireMessage fromBob(String ciphertextB64, {String? mediaId, String type = 'text', bool viewOnce = false, DateTime? openedAt}) {
+    final w = _wire('b${(++_n).toString().padLeft(3, '0')}', type, ciphertextB64, fromMe: false, mediaId: mediaId, viewOnce: viewOnce, openedAt: openedAt);
     stored.add(w);
     return w;
   }

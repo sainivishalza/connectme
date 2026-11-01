@@ -136,6 +136,10 @@ class ChatController extends AsyncNotifier<ChatState> {
     final keep = <String, ChatMessage>{};
     for (final w in wire) {
       var m = cached[w.id];
+      if (w.viewOnce && w.openedAt != null) {
+        // Opened (or expired): the server kept no file and no key, and neither do we.
+        m = (m ?? _tombstone(w)).opened(w.openedAt!);
+      }
       m ??= await _decrypt(w);
       if (m.kind != MsgKind.locked) {
         keep[w.id] = m; // only successes are cached (locked ones may be retried)
@@ -155,6 +159,22 @@ class ChatController extends AsyncNotifier<ChatState> {
     await _cache.save(_id, keep);
     return out;
   }
+
+  static MsgKind _kindOf(String type) => switch (type) {
+        'image' => MsgKind.image,
+        'voice' => MsgKind.voice,
+        'video' => MsgKind.video,
+        _ => MsgKind.text,
+      };
+
+  ChatMessage _tombstone(WireMessage w) => ChatMessage(
+        id: w.id,
+        fromMe: w.fromMe,
+        kind: _kindOf(w.type),
+        createdAt: w.createdAt,
+        viewOnce: true,
+        openedAt: w.openedAt,
+      );
 
   Future<ChatMessage> _decrypt(WireMessage w) async {
     ChatMessage locked(String why) => ChatMessage(
@@ -190,9 +210,9 @@ class ChatController extends AsyncNotifier<ChatState> {
         replyQuote: p.quote,
         id: w.id,
         fromMe: false,
-        kind: p.type == 'image'
-            ? MsgKind.image
-            : (p.type == 'voice' ? MsgKind.voice : MsgKind.text),
+        kind: _kindOf(p.type),
+        viewOnce: w.viewOnce,
+        openedAt: w.openedAt,
         text: p.text,
         mediaId: w.mediaId,
         mediaKey: p.key,
@@ -329,6 +349,8 @@ class ChatController extends AsyncNotifier<ChatState> {
         return 'Photo';
       case MsgKind.voice:
         return 'Voice note';
+      case MsgKind.video:
+        return 'Video';
       case MsgKind.text:
         final t = m.text.replaceAll('\n', ' ').trim();
         return t.length > 80 ? '${t.substring(0, 80)}…' : t;
@@ -362,7 +384,8 @@ class ChatController extends AsyncNotifier<ChatState> {
     }
   }
 
-  Future<void> sendImage(Uint8List bytes, {String mime = 'image/jpeg'}) async {
+  /// [viewOnce]: the other person can open it once; it is then gone.
+  Future<void> sendImage(Uint8List bytes, {String mime = 'image/jpeg', bool viewOnce = false}) async {
     _requireTrustedKey();
     final enc = await ChatSecurity.encryptAttachment(bytes);
     final mediaId = await _repo.uploadMedia(_id, enc.blob);
@@ -370,6 +393,21 @@ class ChatController extends AsyncNotifier<ChatState> {
       MessagePayload.media(type: 'image', key: enc.key, mime: mime),
       'image',
       mediaId,
+      viewOnce: viewOnce,
+    );
+  }
+
+  /// Sends a short clip, encrypted like every attachment. The length in whole
+  /// seconds travels inside the encrypted payload.
+  Future<void> sendVideo(Uint8List bytes, {required int seconds, String mime = 'video/mp4', bool viewOnce = false}) async {
+    _requireTrustedKey();
+    final enc = await ChatSecurity.encryptAttachment(bytes);
+    final mediaId = await _repo.uploadMedia(_id, enc.blob, video: true);
+    await _send(
+      MessagePayload.media(type: 'video', key: enc.key, mime: mime, text: '$seconds'),
+      'video',
+      mediaId,
+      viewOnce: viewOnce,
     );
   }
 
@@ -391,16 +429,16 @@ class ChatController extends AsyncNotifier<ChatState> {
     );
   }
 
-  Future<void> _send(MessagePayload p, String type, String? mediaId) async {
+  Future<void> _send(MessagePayload p, String type, String? mediaId, {bool viewOnce = false}) async {
     final cur = state.value ?? const ChatState();
-    final burn = cur.burnAfterS;
+    // A view-once message already disappears; a timer on top would only confuse.
+    final burn = viewOnce ? 0 : cur.burnAfterS;
     final tmpId = 'tmp-${DateTime.now().microsecondsSinceEpoch}';
     final pending = ChatMessage(
       id: tmpId,
       fromMe: true,
-      kind: p.ctl != null
-          ? MsgKind.control
-          : (type == 'image' ? MsgKind.image : (type == 'voice' ? MsgKind.voice : MsgKind.text)),
+      kind: p.ctl != null ? MsgKind.control : _kindOf(type),
+      viewOnce: viewOnce,
       text: p.text,
       mediaId: mediaId,
       mediaKey: p.key,
@@ -425,6 +463,7 @@ class ChatController extends AsyncNotifier<ChatState> {
         'ciphertext': ct,
         'media_id': ?mediaId,
         'burn_after_s': burn,
+        if (viewOnce) 'view_once': true,
       };
       final viaSocket = await _rt?.sendMessage(_id, body);
       final stored = viaSocket != null
@@ -435,9 +474,13 @@ class ChatController extends AsyncNotifier<ChatState> {
               ciphertextB64: ct,
               mediaId: mediaId,
               burnAfterS: burn,
+              viewOnce: viewOnce,
             );
 
-      final sent = pending.copyWith(id: stored.id, pending: false);
+      // The sender keeps no way to open their own view-once file again.
+      final sent = viewOnce
+          ? pending.copyWith(id: stored.id, pending: false).withoutMedia()
+          : pending.copyWith(id: stored.id, pending: false);
       final c = await _cache.load(_id);
       c[stored.id] = sent;
       await _cache.save(_id, c);
@@ -465,6 +508,39 @@ class ChatController extends AsyncNotifier<ChatState> {
     }
     final blob = await _repo.downloadMedia(m.mediaId!);
     return ChatSecurity.decryptAttachment(blob, m.mediaKey!);
+  }
+
+  /// Opens a view-once photo, video or voice note for the one time allowed.
+  /// It is marked opened (and the key dropped) as soon as it is decrypted, so
+  /// even if the app is closed while looking, it cannot be opened again.
+  Future<Uint8List> openViewOnce(ChatMessage m) async {
+    if (!m.viewOnce || m.fromMe || m.openedAt != null) throw ApiException(404, 'Already opened');
+    if (m.mediaId == null || m.mediaKey == null) throw ApiException(404, 'Already opened');
+    final Uint8List bytes;
+    try {
+      bytes = await ChatSecurity.decryptAttachment(await _repo.downloadMedia(m.mediaId!), m.mediaKey!);
+    } on ApiException catch (e) {
+      if (e.status == 404) await _markOpened(m.id);
+      rethrow;
+    }
+    await _markOpened(m.id);
+    return bytes;
+  }
+
+  Future<void> _markOpened(String id) async {
+    final now = DateTime.now();
+    final cur = state.value;
+    if (cur != null) {
+      state = AsyncData(cur.copyWith(messages: [
+        for (final x in cur.messages) x.id == id ? x.opened(now) : x,
+      ]));
+    }
+    final c = await _cache.load(_id);
+    final m = c[id];
+    if (m != null) {
+      c[id] = m.opened(now);
+      await _cache.save(_id, c);
+    }
   }
 
   Future<void> deleteConversation() async {

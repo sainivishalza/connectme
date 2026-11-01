@@ -128,6 +128,17 @@ test('only whitelisted fields reach the API (no sender spoofing)', async (t) => 
   assert.equal(post.user, 'alice');
 });
 
+test('view_once is passed on only when it is the boolean true', async (t) => {
+  const h = await harness(t);
+  const a = h.client(sign('alice'));
+  await h.ready(a);
+  await h.emit(a, 'join_match', { match_id: MATCH });
+  await h.emit(a, 'message', { match_id: MATCH, type: 'image', ciphertext: 'eA==', media_id: 'm1', view_once: true });
+  assert.equal(h.api.state.posts.at(-1).body.view_once, true);
+  await h.emit(a, 'message', { match_id: MATCH, type: 'image', ciphertext: 'eA==', media_id: 'm2', view_once: 'yes' });
+  assert.equal('view_once' in h.api.state.posts.at(-1).body, false);
+});
+
 test('invalid payloads get an error ack, not a crash', async (t) => {
   const h = await harness(t);
   const a = h.client(sign('alice'));

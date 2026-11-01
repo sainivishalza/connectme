@@ -166,7 +166,7 @@ void main() {
 class FailingServer extends FakeServer {
   FailingServer(FakeServer base) : super(base.bobBundle);
   @override
-  Future<WireMessage> send(String convId, {required String type, required String ciphertextB64, String? mediaId, int burnAfterS = 0}) =>
+  Future<WireMessage> send(String convId, {required String type, required String ciphertextB64, String? mediaId, int burnAfterS = 0, bool viewOnce = false}) =>
       throw ApiException(429, 'rate limit exceeded');
 }
 

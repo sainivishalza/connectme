@@ -18,19 +18,23 @@ import (
 // id, to be referenced by a later image/voice message. Because the blob is
 // ciphertext the server cannot inspect or CSAM-scan it; that check must
 // happen on the sender's device before encryption (see docs/DECISIONS.md).
-func (s *Service) UploadMedia(ctx context.Context, userID, matchID string, body io.Reader) (string, error) {
+func (s *Service) UploadMedia(ctx context.Context, userID, matchID string, body io.Reader, video bool) (string, error) {
 	checkinID, err := s.participant(ctx, userID, matchID)
 	if err != nil {
 		return "", err
 	}
-	data, err := io.ReadAll(io.LimitReader(body, MaxMediaBytes+1))
+	limit := int64(MaxMediaBytes)
+	if video {
+		limit = MaxVideoBytes
+	}
+	data, err := io.ReadAll(io.LimitReader(body, limit+1))
 	if err != nil {
 		return "", err
 	}
 	if len(data) == 0 {
 		return "", ValidationError{"empty attachment"}
 	}
-	if len(data) > MaxMediaBytes {
+	if int64(len(data)) > limit {
 		return "", ErrTooLarge
 	}
 	id := uuid.NewString()
@@ -61,6 +65,12 @@ func (s *Service) OpenMedia(ctx context.Context, userID, mediaID string) ([]byte
 	}
 	if _, err := s.participant(ctx, userID, m.MatchID); err != nil {
 		return nil, err
+	}
+	var msg messageDoc
+	if err := s.messages.FindOne(ctx, bson.M{"media_id": mediaID}).Decode(&msg); err == nil && msg.ViewOnce {
+		if err := s.claimViewOnce(ctx, userID, msg); err != nil {
+			return nil, err
+		}
 	}
 	b, err := s.blobs.Get(ctx, mediaID)
 	if errors.Is(err, users.ErrNotFound) {
@@ -96,6 +106,10 @@ func (s *Service) RunJob(ctx context.Context) (burned int64, err error) {
 			return burned, err
 		}
 		burned++
+	}
+
+	if err := s.sweepViewOnce(ctx); err != nil {
+		return burned, err
 	}
 
 	stale, err := s.media.Find(ctx, bson.M{"attached": false, "created_at": bson.M{"$lte": now.Add(-time.Hour)}})

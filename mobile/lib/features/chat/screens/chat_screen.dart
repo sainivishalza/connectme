@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:video_player/video_player.dart';
 import '../../../l10n/app_localizations.dart';
 
 import '../../random_chat/widgets/random_banner.dart';
@@ -30,6 +33,10 @@ import '../widgets/chat_sheets.dart';
 import '../widgets/wingman_reply_sheet.dart';
 import '../data/scam_check.dart';
 import '../widgets/gif_picker.dart';
+import '../widgets/attach_sheet.dart';
+import '../widgets/emoji_panel.dart';
+import 'media_viewer.dart';
+import '../../../core/network/api_client.dart';
 import '../widgets/message_bubble.dart';
 import '../widgets/message_menu.dart';
 
@@ -64,6 +71,8 @@ class ChatScreen extends ConsumerStatefulWidget {
 
 class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _text = TextEditingController();
+  final _composerFocus = FocusNode();
+  bool _emoji = false;
   bool _recording = false;
   bool _hasText = false;
   ChatMessage? _replyTo; // the message the next text replies to
@@ -111,6 +120,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     _tick?.cancel();
     _typingDebounce?.cancel();
     _text.dispose();
+    _composerFocus.dispose();
     super.dispose();
   }
 
@@ -198,21 +208,85 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     });
   }
 
+  /// Largest clip the server accepts (see chat.MaxVideoBytes).
+  static const _maxClipBytes = 24 << 20;
+
   Future<void> _attach() async {
-    final x = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 1600,
-      imageQuality: 85,
-    );
-    if (x == null || !mounted) return;
-    final bytes = await x.readAsBytes();
-    if (!mounted) return;
-    await guarded(
-      context,
-      () => ref
-          .read(chatControllerProvider(_key).notifier)
-          .sendImage(bytes, mime: x.mimeType ?? 'image/jpeg'),
-    );
+    final choice = await showAttachSheet(context, canViewOnce: !widget.isGroup);
+    if (choice == null || !mounted) return;
+    final picker = ImagePicker();
+    final ctrl = ref.read(chatControllerProvider(_key).notifier);
+    switch (choice.kind) {
+      case AttachKind.photo:
+      case AttachKind.camera:
+        final x = await picker.pickImage(
+          source: choice.kind == AttachKind.camera ? ImageSource.camera : ImageSource.gallery,
+          maxWidth: 1600,
+          imageQuality: 85,
+        );
+        if (x == null || !mounted) return;
+        final bytes = await x.readAsBytes();
+        if (!mounted) return;
+        await guarded(context, () => ctrl.sendImage(bytes, mime: x.mimeType ?? 'image/jpeg', viewOnce: choice.viewOnce));
+      case AttachKind.video:
+      case AttachKind.recordVideo:
+        final x = await picker.pickVideo(
+          source: choice.kind == AttachKind.recordVideo ? ImageSource.camera : ImageSource.gallery,
+          maxDuration: const Duration(seconds: 30),
+        );
+        if (x == null || !mounted) return;
+        final bytes = await x.readAsBytes();
+        if (!mounted) return;
+        if (bytes.length > _maxClipBytes) {
+          showMessage(context, 'That clip is too large. Keep it under 24 MB (about 30 seconds).');
+          return;
+        }
+        final seconds = await _clipSeconds(x.path);
+        if (!mounted) return;
+        await guarded(context, () => ctrl.sendVideo(bytes, seconds: seconds, mime: x.mimeType ?? 'video/mp4', viewOnce: choice.viewOnce));
+    }
+  }
+
+  /// The clip's length in whole seconds, or 0 if the device cannot say.
+  Future<int> _clipSeconds(String path) async {
+    if (kIsWeb) return 0;
+    final c = VideoPlayerController.file(File(path));
+    try {
+      await c.initialize();
+      return c.value.duration.inSeconds;
+    } catch (_) {
+      return 0;
+    } finally {
+      await c.dispose();
+    }
+  }
+
+  /// Opens a video, or a view-once photo or video. A view-once file is
+  /// marked opened as soon as it is decrypted, so it cannot be opened twice.
+  Future<void> _openMedia(ChatMessage m) async {
+    final ctrl = ref.read(chatControllerProvider(_key).notifier);
+    try {
+      final bytes = m.viewOnce ? await ctrl.openViewOnce(m) : await ctrl.openAttachment(m);
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => MediaViewer(bytes: bytes, video: m.kind == MsgKind.video, viewOnce: m.viewOnce),
+      ));
+    } on ApiException catch (e) {
+      if (mounted) showMessage(context, e.status == 404 ? 'This has already been opened.' : e.message);
+    } catch (_) {
+      if (mounted) showMessage(context, "Couldn't open it. Check your connection and try again.");
+    }
+  }
+
+  void _toggleEmoji() {
+    if (_emoji) {
+      setState(() => _emoji = false);
+      _composerFocus.requestFocus();
+    } else {
+      _composerFocus.unfocus();
+      setState(() => _emoji = true);
+    }
   }
 
   Future<void> _gif() async {
@@ -670,6 +744,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         key: ValueKey(m.id),
                         message: m,
                         loadImage: ctrl.openAttachment,
+                        onOpenMedia: _openMedia,
                         onLongPress: () => _messageMenu(m),
                         onDoubleTap: m.kind == MsgKind.locked || m.pending ? null : () => guarded(context, () => ctrl.react(m, '❤️')),
                       );
@@ -719,9 +794,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       children: [
                         IconButton(
                           key: const Key('attach'),
-                          tooltip: 'Photo',
+                          tooltip: 'Photo or video',
                           onPressed: _attach,
-                          icon: const Icon(Icons.image_outlined),
+                          icon: const Icon(Icons.add_photo_alternate_outlined),
                         ),
                         IconButton(
                           key: const Key('gif'),
@@ -729,10 +804,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           onPressed: _gif,
                           icon: const Icon(Icons.gif_box_outlined),
                         ),
+                        IconButton(
+                          key: const Key('emoji'),
+                          tooltip: _emoji ? 'Keyboard' : 'Emoji',
+                          onPressed: _toggleEmoji,
+                          icon: Icon(_emoji ? Icons.keyboard_outlined : Icons.emoji_emotions_outlined),
+                        ),
                         Expanded(
                           child: TextField(
                             key: const Key('composer'),
                             controller: _text,
+                            focusNode: _composerFocus,
+                            onTap: () {
+                              if (_emoji) setState(() => _emoji = false);
+                            },
                             minLines: 1,
                             maxLines: 5,
                             textCapitalization: TextCapitalization.sentences,
@@ -767,6 +852,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     ),
             ),
           ),
+          if (_emoji && !_recording)
+            EmojiPanel(
+              onPick: (e) {
+                insertAtCursor(_text, e);
+                _onChanged(_text.text);
+              },
+              onBackspace: () {
+                backspaceAtCursor(_text);
+                _onChanged(_text.text);
+              },
+            ),
         ],
       ),
     );

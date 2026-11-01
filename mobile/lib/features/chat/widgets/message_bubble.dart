@@ -9,7 +9,10 @@ import '../voice/voice_bubble.dart';
 /// One chat message. Image attachments are loaded lazily through
 /// [loadImage], which downloads and decrypts them.
 class MessageBubble extends StatelessWidget {
-  const MessageBubble({super.key, required this.message, this.loadImage, this.onLongPress, this.onDoubleTap});
+  const MessageBubble({super.key, required this.message, this.loadImage, this.onLongPress, this.onDoubleTap, this.onOpenMedia});
+
+  /// Opens a video, or a view-once photo or video, full screen.
+  final void Function(ChatMessage)? onOpenMedia;
 
   /// Long-press opens the message menu (react, reply, copy, unsend).
   final VoidCallback? onLongPress;
@@ -39,7 +42,13 @@ class MessageBubble extends StatelessWidget {
           style: t.textTheme.bodyLarge?.copyWith(color: fg),
         );
       case MsgKind.image:
-        body = _Image(message: message, load: loadImage, fg: fg);
+        body = message.viewOnce
+            ? _ViewOnceTile(message: message, fg: fg, label: 'Photo', onOpen: onOpenMedia)
+            : _Image(message: message, load: loadImage, fg: fg);
+      case MsgKind.video:
+        body = message.viewOnce
+            ? _ViewOnceTile(message: message, fg: fg, label: 'Video', onOpen: onOpenMedia)
+            : _VideoTile(message: message, onOpen: onOpenMedia);
       case MsgKind.voice:
         body = VoiceBubbleBody(message: message, load: loadImage, color: fg);
       case MsgKind.control:
@@ -196,6 +205,81 @@ class _ImageState extends State<_Image> {
           child: Image.memory(s.data!, width: 220, fit: BoxFit.cover),
         );
       },
+    );
+  }
+}
+
+/// A photo or video that can be opened once. Before that it is a button for
+/// the person it was sent to and a status for the sender; afterwards only the
+/// fact that it was opened remains.
+class _ViewOnceTile extends StatelessWidget {
+  const _ViewOnceTile({required this.message, required this.fg, required this.label, required this.onOpen});
+  final ChatMessage message;
+  final Color fg;
+  final String label;
+  final void Function(ChatMessage)? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final opened = message.openedAt != null;
+    final canOpen = !message.fromMe && !opened && !message.pending && onOpen != null;
+    final status = opened ? 'Opened' : (message.fromMe ? 'Not opened yet' : 'Tap to view');
+    final tile = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(opened ? Icons.check_circle_outline : Icons.looks_one_outlined, color: fg, size: 26),
+        const SizedBox(width: 10),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(label, style: TextStyle(color: fg, fontWeight: FontWeight.w600)),
+            Text(status, key: const Key('view_once_status'), style: TextStyle(color: fg.withValues(alpha: 0.8), fontSize: 12)),
+          ],
+        ),
+      ],
+    );
+    if (!canOpen) return tile;
+    return InkWell(
+      key: const Key('view_once_tile'),
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => onOpen!(message),
+      child: Padding(padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2), child: tile),
+    );
+  }
+}
+
+/// A short clip: a play button and its length. The file is downloaded and
+/// decrypted only when it is opened.
+class _VideoTile extends StatelessWidget {
+  const _VideoTile({required this.message, required this.onOpen});
+  final ChatMessage message;
+  final void Function(ChatMessage)? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = int.tryParse(message.text) ?? 0;
+    return InkWell(
+      key: const Key('video_tile'),
+      borderRadius: BorderRadius.circular(12),
+      onTap: message.pending || onOpen == null ? null : () => onOpen!(message),
+      child: Container(
+        width: 200,
+        height: 120,
+        decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(12)),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            const Icon(Icons.play_circle_fill, size: 52, color: Colors.white),
+            if (s > 0)
+              Positioned(
+                right: 8,
+                bottom: 6,
+                child: Text('${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}', style: const TextStyle(color: Colors.white, fontSize: 12)),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

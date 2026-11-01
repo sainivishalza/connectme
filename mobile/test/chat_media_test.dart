@@ -1,0 +1,117 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:connectme/core/network/api_client.dart';
+import 'package:connectme/features/chat/chat_controller.dart';
+import 'package:connectme/features/chat/data/chat_models.dart';
+import 'package:connectme/features/chat/data/chat_security.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'chat_rig.dart';
+
+Uint8List _bytes(int n) => Uint8List.fromList(List.generate(n, (i) => (i * 13) % 251));
+
+/// Bob sends Alice an encrypted attachment the way his app would.
+Future<void> _bobSendsMedia(Rig rig, String type, Uint8List data, {bool viewOnce = false, DateTime? openedAt, String text = ''}) async {
+  final enc = await ChatSecurity.encryptAttachment(data);
+  final id = 'bob-media-${rig.server.blobs.length + 1}';
+  rig.server.blobs[id] = enc.blob;
+  final ct = await rig.bobSendsPayload(MessagePayload.media(type: type, key: enc.key, mime: type == 'video' ? 'video/mp4' : 'image/jpeg', text: text));
+  rig.server.fromBob(ct, mediaId: id, type: type, viewOnce: viewOnce, openedAt: openedAt);
+}
+
+void main() {
+  test('a view-once photo is sent flagged, and the sender keeps no way to open it again', () async {
+    final rig = await Rig.create();
+    addTearDown(rig.container.dispose);
+    await rig.load();
+    rig.ctrl.setBurn(60); // a disappearing timer must not stack on top
+    await rig.ctrl.sendImage(_bytes(3000), viewOnce: true);
+
+    expect(rig.server.stored.single.viewOnce, isTrue);
+    expect(rig.server.stored.single.burnAfterS, 0);
+    final mine = rig.state.messages.single;
+    expect(mine.viewOnce, isTrue);
+    expect(mine.mediaKey, isNull);
+    expect(mine.mediaId, isNull);
+    await expectLater(rig.ctrl.openViewOnce(mine), throwsA(isA<ApiException>()));
+
+    // Still true after a restart: the cache must not hold the key either.
+    rig.container.invalidate(chatControllerProvider((id: conv, group: false)));
+    final again = (await rig.load()).messages.single;
+    expect(again.mediaKey, isNull);
+    expect(again.viewOnce, isTrue);
+  });
+
+  test('a view-once photo opens once for the person it was sent to', () async {
+    final rig = await Rig.create();
+    addTearDown(rig.container.dispose);
+    final photo = _bytes(4000);
+    await _bobSendsMedia(rig, 'image', photo, viewOnce: true);
+    final m = (await rig.load()).messages.single;
+    expect(m.viewOnce, isTrue);
+    expect(m.openedAt, isNull);
+    expect(m.mediaKey, isNotNull);
+
+    expect(await rig.ctrl.openViewOnce(m), photo);
+    final after = rig.state.messages.single;
+    expect(after.openedAt, isNotNull);
+    expect(after.mediaKey, isNull, reason: 'the key is dropped the moment it is opened');
+    expect(after.mediaId, isNull);
+    await expectLater(rig.ctrl.openViewOnce(after), throwsA(isA<ApiException>()));
+
+    // The cache lost the key too, so a restart cannot open it again.
+    rig.container.invalidate(chatControllerProvider((id: conv, group: false)));
+    final reloaded = (await rig.load()).messages.single;
+    expect(reloaded.openedAt, isNotNull);
+    expect(reloaded.mediaKey, isNull);
+  });
+
+  test('a message the server reports as opened shows as opened and is never decrypted', () async {
+    final rig = await Rig.create();
+    addTearDown(rig.container.dispose);
+    // What the server keeps of an opened view-once message: no ciphertext, no media.
+    rig.server.fromBob('', type: 'image', viewOnce: true, openedAt: DateTime.now());
+    final m = (await rig.load()).messages.single;
+    expect(m.kind, MsgKind.image);
+    expect(m.viewOnce, isTrue);
+    expect(m.openedAt, isNotNull);
+    expect(m.mediaKey, isNull);
+  });
+
+  test('a video is encrypted, uploaded as a video, and carries its length inside the encryption', () async {
+    final rig = await Rig.create();
+    addTearDown(rig.container.dispose);
+    await rig.load();
+    final clip = _bytes(5000);
+    await rig.ctrl.sendVideo(clip, seconds: 12);
+
+    expect(rig.server.uploads.single, 'video');
+    final w = rig.server.stored.single;
+    expect(w.type, 'video');
+    expect(w.viewOnce, isFalse);
+    final blob = rig.server.blobs.values.single;
+    expect(blob.length, greaterThan(clip.length));
+    final plain = await rig.bob.decryptDirect(conv, Uint8List.fromList(base64.decode(w.ciphertext)));
+    final p = MessagePayload.decode(plain)!;
+    expect(p.type, 'video');
+    expect(p.text, '12');
+    expect(await ChatSecurity.decryptAttachment(blob, p.key!), clip);
+
+    final mine = rig.state.messages.single;
+    expect(mine.kind, MsgKind.video);
+    expect(await rig.ctrl.openAttachment(mine), clip, reason: 'a normal video can be watched again');
+  });
+
+  test('a received video is a video message with its length', () async {
+    final rig = await Rig.create();
+    addTearDown(rig.container.dispose);
+    final clip = _bytes(2500);
+    await _bobSendsMedia(rig, 'video', clip, text: '7');
+    final m = (await rig.load()).messages.single;
+    expect(m.kind, MsgKind.video);
+    expect(m.text, '7');
+    expect(m.viewOnce, isFalse);
+    expect(await rig.ctrl.openAttachment(m), clip);
+  });
+}

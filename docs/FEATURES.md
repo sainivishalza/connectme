@@ -89,6 +89,9 @@ Real ID/liveness and CSAM providers, a content-moderation model, Stripe test key
 | Like with a note | Built | 140 characters, shown in Likes you and the chat opening card; never from an anonymous sender |
 | Top picks | Built | best 3 (Gold 10) with the reason in one sentence |
 | Chat replies, reactions, unsend | Built | all inside the end-to-end encrypted payload; unsend deletes on the server |
+| View-once photos and videos | Built | one-to-one chats only. The recipient can open it once (a 90-second retry covers a dropped connection), then the file and its key are deleted from the server and both phones; the sender can never re-open it. Unopened ones expire after 14 days. Android blocks screenshots and screen recording while it is open; iPhone cannot be blocked and the viewer says so. Enforced on the server, not only in the app |
+| Video messages | Built | clips up to 30 s / 24 MB, end-to-end encrypted like photos, played from a temporary file that is deleted afterwards. Phone only for now (the web build asks you to use the phone app) |
+| Emoji panel in chat | Built | categories, recently used first, inserts at the cursor, backspace removes a whole emoji |
 | Message search | Built | on-device only (chats are encrypted); jumps to the message |
 | Group Truth or Dare / Masked rooms | Built | turn engine for group chats and anonymous rooms |
 | Sounds on short videos | Built | 8 synthesised loops; no licensing |

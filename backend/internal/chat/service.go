@@ -40,6 +40,7 @@ func (s *Service) EnsureIndexes(ctx context.Context) error {
 		{Keys: bson.D{{Key: "match_id", Value: 1}, {Key: "_id", Value: 1}}},
 		{Keys: bson.D{{Key: "burn_at", Value: 1}}, Options: options.Index().SetSparse(true)},
 		{Keys: bson.D{{Key: "checkin_id", Value: 1}}, Options: options.Index().SetSparse(true)},
+		{Keys: bson.D{{Key: "media_id", Value: 1}}, Options: options.Index().SetSparse(true)},
 	})
 	if err != nil {
 		return err
@@ -103,8 +104,11 @@ func (s *Service) Access(ctx context.Context, userID, matchID string) error {
 // Send stores an already-encrypted message. Content is never inspected: only
 // its envelope (size, encoding, type, burn timer) is validated.
 func (s *Service) Send(ctx context.Context, userID, matchID string, req SendRequest) (*Message, error) {
-	if req.Type != TypeText && req.Type != TypeImage && req.Type != TypeVoice {
-		return nil, ValidationError{"type must be text, image or voice"}
+	if req.Type != TypeText && req.Type != TypeImage && req.Type != TypeVoice && req.Type != TypeVideo {
+		return nil, ValidationError{"type must be text, image, voice or video"}
+	}
+	if req.ViewOnce && (req.Type == TypeText || req.BurnAfterS != 0) {
+		return nil, ValidationError{"only a photo, video or voice note can be view once, and it needs no disappearing timer"}
 	}
 	raw, err := base64.StdEncoding.DecodeString(req.Ciphertext)
 	if err != nil || len(raw) == 0 {
@@ -123,6 +127,9 @@ func (s *Service) Send(ctx context.Context, userID, matchID string, req SendRequ
 	if err != nil {
 		return nil, err
 	}
+	if req.ViewOnce && !s.isDirect(ctx, matchID) {
+		return nil, ValidationError{"view once works in one-to-one chats only"}
+	}
 	if req.MediaID != "" {
 		res, err := s.media.UpdateOne(ctx,
 			bson.M{"_id": req.MediaID, "match_id": matchID, "uploader_id": userID, "attached": false},
@@ -136,7 +143,7 @@ func (s *Service) Send(ctx context.Context, userID, matchID string, req SendRequ
 	}
 	doc := messageDoc{
 		MatchID: matchID, CheckinID: checkinID, SenderID: userID, Type: string(req.Type),
-		Ciphertext: req.Ciphertext, MediaID: req.MediaID, BurnAfterS: req.BurnAfterS,
+		Ciphertext: req.Ciphertext, MediaID: req.MediaID, BurnAfterS: req.BurnAfterS, ViewOnce: req.ViewOnce,
 		CreatedAt: s.now().UTC().Truncate(time.Millisecond),
 	}
 	res, err := s.messages.InsertOne(ctx, doc)
@@ -251,6 +258,7 @@ func toMessage(d messageDoc, viewerID string) Message {
 	return Message{
 		ID: d.ID.Hex(), MatchID: d.MatchID, Type: MessageType(d.Type), Ciphertext: d.Ciphertext,
 		MediaID: d.MediaID, BurnAfterS: d.BurnAfterS, CreatedAt: d.CreatedAt, ReadAt: d.ReadAt,
+		ViewOnce: d.ViewOnce, OpenedAt: d.OpenedAt,
 		FromMe: d.SenderID == viewerID, SenderToken: token(d.SenderID, d.MatchID),
 	}
 }

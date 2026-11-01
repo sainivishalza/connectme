@@ -289,6 +289,7 @@ async function createRealtime(opts) {
       const body = { type: p.type, ciphertext: p.ciphertext };
       if (p.media_id !== undefined) body.media_id = p.media_id;
       if (p.burn_after_s !== undefined) body.burn_after_s = p.burn_after_s;
+      if (p.view_once === true) body.view_once = true; // only a real boolean, never a truthy string
       const r = await api('POST', `/chat/matches/${p.match_id}/messages`, socket.data.token, body);
       if (r.status !== 201 || !isObject(r.json)) {
         if (r.status === 404) { socket.leave(roomOf(p.match_id)); socket.data.checked.delete(p.match_id); }

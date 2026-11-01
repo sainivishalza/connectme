@@ -40,7 +40,7 @@ func Routes(svc *Service, rdb *redis.Client, secret []byte) http.Handler {
 	r.With(small, lim("envelope", 120, time.Hour)).Post("/groups/{id}/envelopes", h.sendEnvelope)
 	r.With(lim("read", 300, 15*time.Minute)).Get("/groups/{id}/envelopes", h.fetchEnvelopes)
 
-	r.With(middleware.MaxBody(MaxMediaBytes+4096), lim("media", 30, time.Hour)).Post("/matches/{id}/media", h.upload)
+	r.With(middleware.MaxBody(MaxVideoBytes+4096), lim("media", 30, time.Hour)).Post("/matches/{id}/media", h.upload)
 	r.With(lim("read", 600, 15*time.Minute)).Get("/media/{id}", h.download)
 	return r
 }
@@ -159,7 +159,7 @@ func (h *Handler) unsend(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
-	id, err := h.svc.UploadMedia(r.Context(), uid(r), chi.URLParam(r, "id"), r.Body)
+	id, err := h.svc.UploadMedia(r.Context(), uid(r), chi.URLParam(r, "id"), r.Body, r.URL.Query().Get("kind") == "video")
 	if err != nil {
 		fail(w, err)
 		return

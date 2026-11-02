@@ -61,13 +61,16 @@ class BrandHero extends StatelessWidget {
 
 /// Soft light behind a screen's top area (sign-in, onboarding).
 class LightWash extends StatelessWidget {
-  const LightWash({super.key, required this.child});
+  const LightWash({super.key, required this.child, this.strength = 1});
   final Widget child;
+
+  /// 1 is the sign-in strength; lower is quieter (screens people stay on).
+  final double strength;
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final a = dark ? 0.32 : 0.45;
+    final a = (dark ? 0.32 : 0.45) * strength;
     RadialGradient pool(Alignment at, Color c, double r) =>
         RadialGradient(center: at, radius: r, colors: [c.withValues(alpha: a), c.withValues(alpha: 0)]);
     return Stack(

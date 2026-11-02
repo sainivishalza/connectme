@@ -51,11 +51,26 @@ class DeckCard extends StatelessWidget {
           light: light,
           onCenterTap: onOpen,
           child: Stack(fit: StackFit.expand, children: [
-            // Fade for legible text over any photo.
+            // A long, soft fade so text is legible over any photo, light or dark.
             const IgnorePointer(
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(begin: Alignment.center, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0xCC000000)]),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: [0.0, 0.42, 0.68, 1.0],
+                    colors: [Color(0x00000000), Color(0x00000000), Color(0x59000000), Color(0xE6000000)],
+                  ),
+                ),
+              ),
+            ),
+            // A hairline in the person's own light: it says which mode they are in.
+            IgnorePointer(
+              child: DecoratedBox(
+                key: const Key('deck_edge'),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(Radii.hero),
+                  border: Border.all(color: light.start.withValues(alpha: 0.7), width: 1.5),
                 ),
               ),
             ),
@@ -67,10 +82,15 @@ class DeckCard extends StatelessWidget {
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     Flexible(
-                      child: Text(
-                        p.age == null ? p.title : '${p.title}, ${p.age}',
+                      child: Text.rich(
+                        TextSpan(children: [
+                          TextSpan(text: p.title),
+                          if (p.age != null)
+                            TextSpan(text: ', ${p.age}', style: TextStyle(fontFamily: Fonts.ui, fontSize: 26, fontWeight: FontWeight.w400, color: white.withValues(alpha: 0.86))),
+                        ]),
                         key: const Key('deck_name'),
-                        style: t.textTheme.headlineMedium?.copyWith(color: white, fontWeight: FontWeight.w700),
+                        style: t.textTheme.displaySmall?.copyWith(color: white, shadows: const [Shadow(color: Color(0x66000000), blurRadius: 12)]),
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -84,8 +104,12 @@ class DeckCard extends StatelessWidget {
                     Wrap(spacing: 8, runSpacing: 6, children: [
                       for (final f in facts)
                         DecoratedBox(
-                          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(20)),
-                          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), child: Text(f, style: t.textTheme.labelMedium?.copyWith(color: white))),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+                          ),
+                          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5), child: Text(f, style: t.textTheme.labelMedium?.copyWith(color: white))),
                         ),
                     ]),
                   ],

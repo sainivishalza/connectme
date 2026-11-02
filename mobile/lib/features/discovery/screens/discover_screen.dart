@@ -7,6 +7,9 @@ import '../../../l10n/app_localizations.dart';
 import '../../../core/network/api_client.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_snack.dart';
+import '../../../shared/widgets/brand_hero.dart';
+import '../../../shared/widgets/skeleton.dart';
+import '../../../core/theme/tokens.dart';
 import '../../../shared/widgets/states.dart';
 import '../../payments/payments_repository.dart';
 import '../../profile/profile_repository.dart';
@@ -24,19 +27,33 @@ class DiscoverScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    // Round, hairline-edged buttons: the header reads as one calm row.
+    final round = IconButton.styleFrom(
+      backgroundColor: scheme.surfaceContainerLow.withValues(alpha: 0.85),
+      side: BorderSide(color: scheme.outlineVariant),
+      minimumSize: const Size(44, 44),
+    );
     return DefaultTabController(
       length: 4,
-      child: Scaffold(
+      child: LightWash(
+        strength: 0.4,
+        child: Scaffold(
+        backgroundColor: Colors.transparent,
         appBar: AppBar(
+          backgroundColor: Colors.transparent,
           title: Text(AppLocalizations.of(context)?.discoverTitle ?? 'Discover'),
           actions: [
             IconButton(
               key: const Key('open_explore'),
+              style: round,
               tooltip: 'Explore',
               icon: const Icon(Icons.explore_outlined),
               onPressed: () => context.push('/explore'),
             ),
+            const SizedBox(width: 6),
             IconButton(
+              style: round,
               tooltip: 'Filters',
               icon: Badge(
                 isLabelVisible: ref.watch(nearbyFilterProvider).activeCount > 0,
@@ -50,13 +67,28 @@ class DiscoverScreen extends ConsumerWidget {
                 builder: (_) => const FilterSheet(),
               ),
             ),
+            const SizedBox(width: 6),
             IconButton(
+              style: round,
               tooltip: 'Boost',
               icon: const Icon(Icons.bolt),
               onPressed: () => _boost(context, ref),
             ),
+            const SizedBox(width: 14),
           ],
-          bottom: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [
+          bottom: TabBar(
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
+              // A filled pill for the open tab instead of a thin underline.
+              indicatorSize: TabBarIndicatorSize.tab,
+              indicator: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(Radii.pill)),
+              indicatorPadding: const EdgeInsets.symmetric(vertical: 6),
+              labelColor: scheme.onPrimary,
+              unselectedLabelColor: scheme.onSurfaceVariant,
+              dividerColor: Colors.transparent,
+              labelPadding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              tabs: [
             Tab(text: AppLocalizations.of(context)?.tabSwipe ?? 'Swipe'),
             Tab(text: AppLocalizations.of(context)?.tabTopPicks ?? 'Top picks'),
             Tab(text: AppLocalizations.of(context)?.tabNearby ?? 'Nearby'),
@@ -64,6 +96,7 @@ class DiscoverScreen extends ConsumerWidget {
           ]),
         ),
         body: const TabBarView(children: [SwipeDeck(), TopPicksList(), NearbyList(), LikesYouList()]),
+      ),
       ),
     );
   }
@@ -205,7 +238,8 @@ class _SwipeDeckState extends ConsumerState<SwipeDeck> {
   Widget build(BuildContext context) {
     final nearby = ref.watch(nearbyProvider);
     return nearby.when(
-      loading: () => const Loader(),
+      // The deck keeps its shape while it loads.
+      loading: () => const Padding(padding: EdgeInsets.fromLTRB(14, 8, 14, 12), child: Center(child: SkeletonCard())),
       error: (e, _) => _NeedsSetup(error: e, onRetry: () => ref.invalidate(nearbyProvider)),
       data: (all) {
         final deck = all.where((p) => !_done.contains(p.ref)).toList();

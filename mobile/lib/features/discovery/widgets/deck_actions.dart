@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/theme/tokens.dart';
 
@@ -18,19 +19,22 @@ class DeckActions extends StatelessWidget {
       _Round(key: const Key('rewind'), tooltip: 'Rewind', icon: Icons.replay, size: 52, color: t.colorScheme.onSurfaceVariant, onPressed: onRewind),
       _Round(key: const Key('pass'), tooltip: 'Pass', icon: Icons.close, size: 62, color: t.colorScheme.error, onPressed: onPass),
       _Round(key: const Key('superlike'), tooltip: 'Super Like', icon: Icons.star_rounded, size: 54, color: t.colorScheme.onSurface, onPressed: onSuperLike),
-      _Round(key: const Key('like'), tooltip: 'Like', icon: Icons.favorite, size: 62, color: t.colorScheme.primary, filled: true, onPressed: onLike),
+      _Round(key: const Key('like'), tooltip: 'Like', icon: Icons.favorite, size: 70, color: t.colorScheme.primary, filled: true, strong: true, onPressed: onLike),
     ]);
   }
 }
 
 class _Round extends StatelessWidget {
-  const _Round({super.key, required this.tooltip, required this.icon, required this.size, required this.color, required this.onPressed, this.filled = false});
+  const _Round({super.key, required this.tooltip, required this.icon, required this.size, required this.color, required this.onPressed, this.filled = false, this.strong = false});
   final String tooltip;
   final IconData icon;
   final double size;
   final Color color;
   final VoidCallback? onPressed;
   final bool filled;
+
+  /// The main action: a firmer buzz when pressed.
+  final bool strong;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +51,12 @@ class _Round extends StatelessWidget {
       ),
       child: IconButton(
         tooltip: tooltip,
-        onPressed: onPressed,
+        onPressed: onPressed == null
+            ? null
+            : () {
+                strong ? HapticFeedback.mediumImpact() : HapticFeedback.selectionClick();
+                onPressed!();
+              },
         iconSize: size * 0.46,
         color: filled ? ModeLight.daylight.ink : color,
         icon: Icon(icon),

@@ -4,6 +4,7 @@ import 'package:connectme/features/discovery/widgets/profile_card.dart';
 import 'package:connectme/features/payments/widgets/tier_card.dart';
 import 'package:connectme/features/profile/widgets/mode_switch.dart';
 import 'package:connectme/shared/widgets/app_button.dart';
+import 'package:connectme/shared/widgets/skeleton.dart';
 import 'package:connectme/shared/widgets/states.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -51,9 +52,11 @@ void main() {
           itemBuilder: (_, s) => ListTile(title: Text(s)),
         ));
 
-    testWidgets('loading', (t) async {
+    testWidgets('loading keeps the list\'s shape with skeleton rows, not a spinner', (t) async {
       await t.pumpWidget(view(const AsyncLoading()));
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(SkeletonRow), findsWidgets);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      await t.pumpWidget(const SizedBox()); // stop the shimmer before the test ends
     });
 
     testWidgets('empty', (t) async {

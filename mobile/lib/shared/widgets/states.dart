@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_client.dart';
 import '../../core/theme/tokens.dart';
+import 'skeleton.dart';
 
 /// Centered progress indicator.
 class Loader extends StatelessWidget {
@@ -152,7 +153,7 @@ class AsyncListView<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!value.hasValue && value.isLoading) return const Loader();
+    if (!value.hasValue && value.isLoading) return const SkeletonList();
     if (!value.hasValue && value.hasError) {
       return ErrorView(error: value.error!, onRetry: () => onRefresh());
     }

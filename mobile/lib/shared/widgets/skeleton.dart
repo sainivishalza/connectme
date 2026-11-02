@@ -89,6 +89,19 @@ class SkeletonRow extends StatelessWidget {
       );
 }
 
+/// A screenful of row placeholders, for a list that is on its way.
+class SkeletonList extends StatelessWidget {
+  const SkeletonList({super.key, this.count = 6});
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(top: Space.x2),
+        children: [for (var i = 0; i < count; i++) const SkeletonRow()],
+      );
+}
+
 /// A profile card placeholder, in the same 4:5 shape as the real card.
 class SkeletonCard extends StatelessWidget {
   const SkeletonCard({super.key});

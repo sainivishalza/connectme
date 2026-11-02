@@ -51,10 +51,9 @@ class GroupCard extends StatelessWidget {
                       children: [
                         Text(g.name, style: t.textTheme.titleMedium),
                         const SizedBox(height: 4),
-                        Wrap(spacing: 12, runSpacing: 2, children: [
-                          _Fact(g.type == 'double' ? 'Double date' : 'Group date'),
+                        Wrap(spacing: 6, runSpacing: 6, children: [
+                          _Fact(g.type == 'double' ? 'Double date' : 'Group date', strong: true),
                           _Fact(g.activityName),
-                          _Fact('${g.memberCount} of ${g.targetSize}'),
                           if (g.distance.isNotEmpty) _Fact(g.distance),
                         ]),
                       ],
@@ -79,10 +78,8 @@ class GroupCard extends StatelessWidget {
                   ],
                 ),
               ],
-              if (!g.ready) ...[
-                const SizedBox(height: 8),
-                Text('Waiting for ${g.targetSize - g.memberCount} more', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.primary)),
-              ],
+              const SizedBox(height: 14),
+              _Seats(filled: g.memberCount, total: g.targetSize, ready: g.ready),
             ],
           ),
         ),
@@ -91,12 +88,61 @@ class GroupCard extends StatelessWidget {
   }
 }
 
+/// A small hairline pill for one fact about a group.
 class _Fact extends StatelessWidget {
-  const _Fact(this.text);
+  const _Fact(this.text, {this.strong = false});
   final String text;
+  final bool strong;
+
   @override
-  Widget build(BuildContext context) =>
-      Text(text, style: Theme.of(context).textTheme.bodySmall);
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(
+        color: strong ? t.colorScheme.surfaceContainerHigh : Colors.transparent,
+        borderRadius: BorderRadius.circular(Radii.pill),
+        border: strong ? null : Border.all(color: t.colorScheme.outlineVariant),
+      ),
+      child: Text(text, style: t.textTheme.labelSmall?.copyWith(color: t.colorScheme.onSurface)),
+    );
+  }
+}
+
+/// One dot per place in the group: filled for people who are in, hollow for the
+/// places still open, with a line saying which.
+class _Seats extends StatelessWidget {
+  const _Seats({required this.filled, required this.total, required this.ready});
+  final int filled;
+  final int total;
+  final bool ready;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final ink = t.colorScheme.onSurface;
+    final open = total - filled;
+    return Row(key: const Key('group_seats'), children: [
+      for (var i = 0; i < total; i++)
+        Container(
+          width: 11,
+          height: 11,
+          margin: const EdgeInsets.only(right: 6),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: i < filled ? ink : Colors.transparent,
+            border: Border.all(color: i < filled ? ink : t.colorScheme.outline, width: 1.4),
+          ),
+        ),
+      const SizedBox(width: 4),
+      Expanded(
+        child: Text(
+          ready || open <= 0 ? 'Complete' : 'Waiting for $open more',
+          style: t.textTheme.bodySmall?.copyWith(color: ready || open <= 0 ? t.colorScheme.onSurface : t.colorScheme.onSurfaceVariant, fontWeight: ready ? FontWeight.w600 : FontWeight.w400),
+        ),
+      ),
+    ]);
+  }
 }
 
 /// Activity chips used by the create form and browse filter.

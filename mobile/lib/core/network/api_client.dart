@@ -45,6 +45,7 @@ class ApiClient {
     required String baseUrl,
     required this.tokens,
     this.onSessionExpired,
+    this.onReachability,
     Dio? dio,
     Dio? refreshDio,
   })  : dio = dio ?? Dio(BaseOptions(baseUrl: baseUrl)),
@@ -64,6 +65,10 @@ class ApiClient {
   late final Dio _retryDio = Dio(dio.options.copyWith())..httpClientAdapter = dio.httpClientAdapter;
   final TokenStore tokens;
   final void Function()? onSessionExpired;
+
+  /// Told after each call whether the server could be reached at all (any reply,
+  /// even an error, counts). The app shows an offline notice from this.
+  final void Function(bool reachable)? onReachability;
   Future<bool>? _refreshing;
 
   /// Single-flight refresh. Returns true when a new token pair is stored.
@@ -106,12 +111,31 @@ class ApiClient {
         queryParameters: query,
         options: (options ?? Options()).copyWith(method: method),
       );
+      onReachability?.call(true);
       final code = r.statusCode ?? 0;
       if (code >= 200 && code < 300) return r.data;
       throw _fromResponse(r);
     } on DioException catch (e) {
-      if (e.response != null) throw _fromResponse(e.response!);
+      if (e.response != null) {
+        onReachability?.call(true);
+        throw _fromResponse(e.response!);
+      }
+      onReachability?.call(false);
       throw ApiException(0, 'No connection. Check your internet and try again.');
+    }
+  }
+
+  /// Asks the server whether it can be reached, without a session. Used to find
+  /// out when the connection is back.
+  Future<bool> ping() async {
+    try {
+      await _refreshDio.get<dynamic>('/healthz', options: Options(receiveTimeout: const Duration(seconds: 5), sendTimeout: const Duration(seconds: 5)));
+      onReachability?.call(true);
+      return true;
+    } on DioException catch (e) {
+      final reached = e.response != null;
+      onReachability?.call(reached);
+      return reached;
     }
   }
 

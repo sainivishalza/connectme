@@ -66,6 +66,7 @@ import '../../features/quiz/screens/compat_quiz_screen.dart';
 import '../../features/profile/screens/profile_screen.dart';
 import '../../shared/widgets/states.dart';
 import 'app_shell.dart';
+import 'deep_links.dart';
 
 const _authPaths = {'/login', '/register', '/verify', '/forgot', '/reset'};
 
@@ -97,11 +98,12 @@ final routerProvider = Provider<GoRouter>((ref) {
   final refresh = _AuthRefresh();
   ref.listen(authControllerProvider.select((s) => s.status), (_, _) => refresh.poke());
   ref.onDispose(refresh.dispose);
+  final links = LinkRedirector();
 
   return GoRouter(
     initialLocation: '/',
     refreshListenable: refresh,
-    redirect: (context, state) => redirectFor(ref.read(authControllerProvider).status, state.uri.path),
+    redirect: (context, state) => links(ref.read(authControllerProvider).status, state.uri, redirectFor),
     routes: [
       GoRoute(path: '/', builder: (_, _) => const Scaffold(body: Loader())),
       GoRoute(path: '/digest/unsubscribe', builder: (_, s) => DigestUnsubscribeScreen(token: s.uri.queryParameters['token'] ?? '')),

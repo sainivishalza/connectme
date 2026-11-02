@@ -160,4 +160,7 @@ Real ID/liveness and CSAM providers, a content-moderation model, Stripe test key
 | Live stage: ask to join, invites, up to 7 guests | Removed from the MVP | needs two real phones to check camera and sound; LiveKit media path never run on a device |
 | Status | Built | a 50-character line everyone who sees your profile can read; one-tap presets; shown under your name on Discover cards and on your profile; same field and server checks as before (moderated, anonymous-safe) |
 
+| Deep links | Built (Android; iOS scheme declared, not run) | `connectme://app/chats/<id>`, `/groups/<id>`, `/discover`, `/hotel`, `/groups`, `/chats`, `/profile`, `/safety`, `/profile/premium`, `/profile/coins`. Only these open; ids must look like ids; a link opened while signed out is followed after sign-in. Links carry no secret and do nothing by themselves. Web links (https, verified App Links) need a domain first |
+| Offline notice | Built | a quiet banner above the whole app when the server cannot be reached; checks again every 8 seconds and goes away by itself; "Try now" checks at once. Works from the app's own calls, so it needs no extra package |
+
 > Rows marked "Removed from the MVP" are cut for the first launch. The code is kept at the git tag `archive/full-scope` (see `docs/PURGE.md`).

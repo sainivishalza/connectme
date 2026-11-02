@@ -8,6 +8,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/settings/display_settings.dart';
 import 'core/theme/app_theme.dart';
 import 'shared/widgets/ambient_frame.dart';
+import 'shared/widgets/offline_banner.dart';
 
 class ConnectMeApp extends ConsumerWidget {
   const ConnectMeApp({super.key});
@@ -39,7 +40,7 @@ class ConnectMeApp extends ConsumerWidget {
             textScaler: TextScaler.linear((system * prefs.textScale).clamp(0.8, 2.4)),
             disableAnimations: mq.disableAnimations || prefs.reduceMotion,
           ),
-          child: AppLockGate(child: AmbientFrame(child: child ?? const SizedBox.shrink())),
+          child: AppLockGate(child: AmbientFrame(child: OfflineFrame(child: child ?? const SizedBox.shrink()))),
         );
       },
       debugShowCheckedModeBanner: false,

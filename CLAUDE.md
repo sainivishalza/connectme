@@ -12,7 +12,9 @@ Tests that touch the databases need the compose stack and these variables (other
 
 ## Claude Code setup
 
-`.claude/settings.json` denies reading or editing secrets and force-pushing, and `.claude/hooks/guard.py` hard-blocks `rm -rf`, force-push, `reset --hard`, skipping git hooks, secret files and edits to existing migrations. Test it with `python .claude/hooks/guard.py --selftest`. Project skills: `connectme-debug`, `connectme-screen`, `connectme-release` (`.claude/skills/`).
+`.claude/settings.json` denies reading or editing secrets and force-pushing, and `.claude/hooks/guard.py` hard-blocks `rm -rf`, force-push, `reset --hard`, skipping git hooks, secret files and edits to existing migrations. Test it with `python .claude/hooks/guard.py --selftest`. Project skills: `connectme-debug`, `connectme-screen`, `connectme-release` (`.claude/skills/`). The official Dart MCP server (`dart mcp-server`) is registered locally (`claude mcp add dart -- dart mcp-server`); it runs on this machine only.
+
+Deep links are `connectme://app/<screen>` and only the screens listed in `mobile/lib/core/router/deep_links.dart` open from outside. Add a screen there (with a test) before linking to it, and never put a token or other secret in a link.
 
 ## Security rules for every change
 

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../features/auth/auth_controller.dart';
 import 'config.dart';
 import 'network/api_client.dart';
+import 'network/connection.dart';
 import 'network/token_store.dart';
 
 final tokenStoreProvider = Provider<TokenStore>((ref) => SecureTokenStore());
@@ -14,6 +15,7 @@ final apiClientProvider = Provider<ApiClient>((ref) {
     baseUrl: AppConfig.apiBase,
     tokens: ref.watch(tokenStoreProvider),
     onSessionExpired: () => ref.read(authControllerProvider.notifier).sessionExpired(),
+    onReachability: (ok) => ref.read(connectionProvider.notifier).report(ok),
   );
 });
 

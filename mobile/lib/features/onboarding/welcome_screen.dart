@@ -3,7 +3,12 @@ import '../../l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/spacing.dart';
+import '../../core/theme/tokens.dart';
+import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_snack.dart';
+import '../../shared/widgets/brand_hero.dart';
+import '../../shared/widgets/reveal.dart';
 import '../profile/profile_repository.dart';
 
 class _Step {
@@ -66,6 +71,9 @@ const _steps = [
   ),
 ];
 
+/// Each step wears one of the three lights, in turn.
+const _lights = [ModeLight.daylight, ModeLight.dusk, ModeLight.lamplight];
+
 /// A short guided start for new members. Every step is optional and opens the
 /// real screen for it; finishing or skipping marks the welcome as seen.
 class WelcomeScreen extends ConsumerStatefulWidget {
@@ -108,85 +116,113 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     final t = Theme.of(context);
     final s = _steps[_i];
     final me = ref.watch(meProvider).asData?.value;
-    return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: Text(AppLocalizations.of(context)?.sWelcome ?? 'Welcome'),
-        actions: [
-          TextButton(
-            key: const Key('skip_all'),
-            onPressed: _busy ? null : _finish,
-            child: Text(AppLocalizations.of(context)?.sSkipForNow ?? 'Skip for now'),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        // Scrolls when the text is large, so nothing is ever cut off.
-        child: LayoutBuilder(
-          builder: (context, box) => SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: box.maxHeight - 48),
-              child: IntrinsicHeight(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        for (var k = 0; k < _steps.length; k++)
-                          Expanded(
-                            child: Container(
-                              key: Key('dot_$k'),
-                              height: 6,
-                              margin: const EdgeInsets.only(right: 6),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(3),
-                                color: k <= _i
-                                    ? t.colorScheme.primary
-                                    : t.colorScheme.surfaceContainerHighest,
+    final light = _lights[_i % _lights.length];
+    return LightWash(
+      strength: 0.6,
+      tone: light,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          automaticallyImplyLeading: false,
+          title: Text(AppLocalizations.of(context)?.sWelcome ?? 'Welcome'),
+          actions: [
+            // Capped, so it cannot push the title out at the largest text size.
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 150),
+              child: TextButton(
+                key: const Key('skip_all'),
+                onPressed: _busy ? null : _finish,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(AppLocalizations.of(context)?.sSkipForNow ?? 'Skip for now'),
+                ),
+              ),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          // Scrolls when the text is large, so nothing is ever cut off.
+          child: LayoutBuilder(
+            builder: (context, box) => SingleChildScrollView(
+              padding: const EdgeInsets.all(Space.screen + 4),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: box.maxHeight - 2 * (Space.screen + 4)),
+                child: IntrinsicHeight(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          for (var k = 0; k < _steps.length; k++)
+                            Expanded(
+                              child: AnimatedContainer(
+                                key: Key('dot_$k'),
+                                duration: MediaQuery.of(context).disableAnimations ? Duration.zero : Motion.base,
+                                height: 5,
+                                margin: const EdgeInsets.only(right: 6),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(Radii.pill),
+                                  gradient: k <= _i ? light.gradient : null,
+                                  color: k <= _i ? null : t.colorScheme.surfaceContainerHighest,
+                                ),
                               ),
                             ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Step ${_i + 1} of ${_steps.length}',
-                      style: t.textTheme.labelLarge,
-                    ),
-                    const Spacer(),
-                    Icon(s.icon, size: 56, color: t.colorScheme.primary),
-                    const SizedBox(height: 20),
-                    Text(
-                      s.title,
-                      key: const Key('welcome_title'),
-                      style: t.textTheme.headlineMedium,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(s.body, style: t.textTheme.bodyLarge),
-                    if (me != null && me.completeness.percent > 0) ...[
-                      const SizedBox(height: 16),
+                        ],
+                      ),
+                      const SizedBox(height: Space.x2),
                       Text(
-                        'Your profile is ${me.completeness.percent}% complete',
-                        key: const Key('welcome_percent'),
-                        style: t.textTheme.bodySmall,
+                        'Step ${_i + 1} of ${_steps.length}',
+                        style: t.textTheme.labelLarge?.copyWith(color: t.colorScheme.onSurfaceVariant),
+                      ),
+                      const Spacer(),
+                      Reveal(
+                        key: ValueKey('step_$_i'),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              key: const Key('welcome_emblem'),
+                              width: 88,
+                              height: 88,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: light.wash(t.brightness),
+                                border: Border.all(color: light.start.withValues(alpha: 0.5), width: 1.2),
+                              ),
+                              child: Icon(s.icon, size: 40, color: t.colorScheme.onSurface),
+                            ),
+                            const SizedBox(height: Space.x5),
+                            Text(s.title, key: const Key('welcome_title'), style: t.textTheme.headlineMedium),
+                            const SizedBox(height: Space.x3),
+                            Text(s.body, style: t.textTheme.bodyLarge?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+                            if (me != null && me.completeness.percent > 0) ...[
+                              const SizedBox(height: Space.x4),
+                              Text(
+                                'Your profile is ${me.completeness.percent}% complete',
+                                key: const Key('welcome_percent'),
+                                style: t.textTheme.bodySmall,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const Spacer(),
+                      AppButton(
+                        key: const Key('welcome_do'),
+                        label: s.action,
+                        light: light,
+                        onPressed: _busy ? null : () => _open(s),
+                      ),
+                      const SizedBox(height: Space.x2),
+                      AppButton(
+                        key: const Key('welcome_next'),
+                        label: _i == _steps.length - 1 ? 'Start exploring' : 'Not now',
+                        outlined: true,
+                        onPressed: _busy ? null : _next,
                       ),
                     ],
-                    const Spacer(),
-                    FilledButton(
-                      key: const Key('welcome_do'),
-                      onPressed: _busy ? null : () => _open(s),
-                      child: Text(s.action),
-                    ),
-                    const SizedBox(height: 8),
-                    OutlinedButton(
-                      key: const Key('welcome_next'),
-                      onPressed: _busy ? null : _next,
-                      child: Text(
-                        _i == _steps.length - 1 ? 'Start exploring' : 'Not now',
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),

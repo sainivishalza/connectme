@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/features.dart';
+import '../../../shared/widgets/brand_hero.dart';
 import '../../../shared/widgets/reveal.dart';
+import '../../../shared/widgets/skeleton.dart';
 import '../../../core/models.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_snack.dart';
@@ -161,16 +163,28 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final me = ref.watch(meProvider);
-    return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context)?.navProfile ?? 'Profile'), actions: [
+    final scheme = Theme.of(context).colorScheme;
+    return LightWash(
+      strength: 0.3,
+      tone: me.asData == null ? null : ModeLight.of(me.asData!.value.mode),
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(backgroundColor: Colors.transparent, title: Text(AppLocalizations.of(context)?.navProfile ?? 'Profile'), actions: [
         IconButton(
+          key: const Key('edit_profile'),
           tooltip: 'Edit',
           icon: const Icon(Icons.edit_outlined),
+          style: IconButton.styleFrom(
+            backgroundColor: scheme.surfaceContainerLow.withValues(alpha: 0.85),
+            side: BorderSide(color: scheme.outlineVariant),
+            minimumSize: const Size(44, 44),
+          ),
           onPressed: () => context.push('/profile/edit'),
         ),
+        const SizedBox(width: 14),
       ]),
       body: me.when(
-        loading: () => const Loader(),
+        loading: () => const _ProfileSkeleton(),
         error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(meProvider)),
         data: (p) => RefreshIndicator(
           onRefresh: () async => ref.refresh(meProvider.future),
@@ -178,8 +192,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
               Reveal(child: _Header(p: p)),
-              const SizedBox(height: 16),
-              Reveal(index: 1, child: CompletenessCard(completeness: p.completeness)),
+              const SizedBox(height: 12),
+              const Reveal(index: 1, child: _QuickFacts()),
+              const SizedBox(height: 12),
+              Reveal(index: 2, child: CompletenessCard(completeness: p.completeness)),
               const SizedBox(height: 8),
               const _SectionTitle('Your profile'),
               _Group(children: [
@@ -345,8 +361,96 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ),
         ),
       ),
+    ));
+  }
+}
+
+/// Plan and coins at a glance, each a tap away from its screen.
+class _QuickFacts extends ConsumerWidget {
+  const _QuickFacts();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final acct = ref.watch(accountProvider).asData?.value;
+    final tier = acct == null || acct.tier.isEmpty ? 'Free' : '${acct.tier[0].toUpperCase()}${acct.tier.substring(1)}';
+    return Row(children: [
+      Expanded(child: _Fact(key: const Key('quick_plan'), icon: Icons.workspace_premium_outlined, label: 'Plan', value: tier, onTap: () => context.push('/profile/premium'))),
+      const SizedBox(width: 10),
+      Expanded(child: _Fact(key: const Key('quick_coins'), icon: Icons.monetization_on_outlined, label: 'Coins', value: acct == null ? '-' : '${acct.coins}', onTap: () => context.push('/profile/coins'))),
+    ]);
+  }
+}
+
+class _Fact extends StatelessWidget {
+  const _Fact({super.key, required this.icon, required this.label, required this.value, required this.onTap});
+  final IconData icon;
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return Semantics(
+      button: true,
+      label: '$label, $value',
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(Radii.card),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: t.colorScheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(Radii.card),
+            border: Border.all(color: t.colorScheme.outlineVariant),
+          ),
+          child: Row(children: [
+            Icon(icon, size: 22, color: t.colorScheme.onSurfaceVariant),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.textTheme.labelMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+                Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              ]),
+            ),
+          ]),
+        ),
+      ),
     );
   }
+}
+
+/// What the page looks like while it loads: the header and a few rows.
+class _ProfileSkeleton extends StatelessWidget {
+  const _ProfileSkeleton();
+
+  @override
+  Widget build(BuildContext context) => ListView(
+        key: const Key('profile_skeleton'),
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          const Row(children: [
+            Skeleton(circle: true, height: 80),
+            SizedBox(width: 18),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Skeleton(width: 160, height: 24),
+                SizedBox(height: 10),
+                Skeleton(width: 110, height: 14),
+              ]),
+            ),
+          ]),
+          const SizedBox(height: 20),
+          const Row(children: [
+            Expanded(child: Skeleton(height: 56, radius: 16)),
+            SizedBox(width: 10),
+            Expanded(child: Skeleton(height: 56, radius: 16)),
+          ]),
+          for (var i = 0; i < 3; i++) const SkeletonRow(),
+        ],
+      );
 }
 
 class _Header extends StatelessWidget {
@@ -367,7 +471,7 @@ class _Header extends StatelessWidget {
       ),
       child: Row(
       children: [
-        Avatar(name: p.displayName, photoPath: p.photos.isEmpty ? null : p.photos.first.path, radius: 40, mode: p.mode),
+        Avatar(name: p.displayName, photoPath: p.photos.isEmpty ? null : p.photos.first.path, radius: 44, mode: p.mode),
         const SizedBox(width: 18),
         Expanded(
           child: Column(
@@ -456,16 +560,23 @@ class _Group extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Theme.of(context).colorScheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(Radii.card),
-      clipBehavior: Clip.antiAlias,
-      child: Column(children: [
-        for (var i = 0; i < children.length; i++) ...[
-          if (i > 0) _hairline(context),
-          children[i],
-        ],
-      ]),
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(Radii.card), border: Border.all(color: cs.outlineVariant)),
+      child: Material(
+        color: cs.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(Radii.card),
+        clipBehavior: Clip.antiAlias,
+        child: ListTileTheme(
+          iconColor: cs.onSurfaceVariant,
+          child: Column(children: [
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0) _hairline(context),
+              children[i],
+            ],
+          ]),
+        ),
+      ),
     );
   }
 }

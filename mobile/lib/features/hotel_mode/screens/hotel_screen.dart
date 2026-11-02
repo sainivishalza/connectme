@@ -6,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/models.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_snack.dart';
+import '../../../shared/widgets/brand_hero.dart';
+import '../../../shared/widgets/pill_tabs.dart';
+import '../../../shared/widgets/reveal.dart';
 import '../../../shared/widgets/states.dart';
 import '../../discovery/discovery_repository.dart';
 import '../../discovery/widgets/profile_card.dart';
@@ -81,52 +84,61 @@ class _CheckInViewState extends ConsumerState<_CheckInView> {
   @override
   Widget build(BuildContext context) {
     final hotels = ref.watch(detectedHotelsProvider);
-    return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context)?.sHotelMode ?? 'Hotel mode')),
+    return LightWash(
+      tone: ModeLight.lamplight,
+      strength: 0.55,
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(backgroundColor: Colors.transparent, title: Text(AppLocalizations.of(context)?.sHotelMode ?? 'Hotel mode')),
       body: hotels.when(
         loading: () => const Loader(),
         error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(detectedHotelsProvider)),
         data: (list) => RefreshIndicator(
           onRefresh: () async => ref.refresh(detectedHotelsProvider.future),
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
             children: [
-              const _HotelIntro(),
-              const SizedBox(height: 12),
-              AppButton(
-                key: const Key('detect'),
-                label: 'Find my venue',
-                icon: Icons.my_location,
-                busy: _locating,
-                onPressed: _locate,
-                outlined: true,
-              ),
-              const SizedBox(height: 16),
+              const Reveal(child: _HotelIntro()),
+              const SizedBox(height: 24),
               if (list.isEmpty)
-                const EmptyState(
-                  icon: Icons.location_searching,
-                  title: 'No venue detected',
-                  message: 'Tap "Find my venue" when you are at a hotel, resort, festival or conference.',
+                Reveal(
+                  index: 1,
+                  child: _NoVenue(
+                    onFind: _locate,
+                    busy: _locating,
+                  ),
                 )
-              else
-                for (final h in list)
-                  Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.apartment),
-                      title: Text(h.name),
-                      trailing: FilledButton(
-                        key: Key('checkin_${h.id}'),
-                        onPressed: _busyHotel == null ? () => _checkIn(h) : null,
-                        style: FilledButton.styleFrom(minimumSize: const Size(90, 40)),
-                        child: _busyHotel == h.id
-                            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                            : Text(AppLocalizations.of(context)?.sCheckIn ?? 'Check in'),
-                      ),
+              else ...[
+                Reveal(
+                  index: 1,
+                  child: Row(children: [
+                    Expanded(child: Text(list.length == 1 ? 'A venue near you' : 'Venues near you', style: Theme.of(context).textTheme.titleLarge)),
+                    TextButton.icon(
+                      key: const Key('detect'),
+                      onPressed: _locating ? null : _locate,
+                      icon: const Icon(Icons.my_location, size: 18),
+                      label: const Text('Search again'),
+                    ),
+                  ]),
+                ),
+                const SizedBox(height: 8),
+                for (final (i, h) in list.indexed)
+                  Reveal(
+                    index: i + 2,
+                    child: _VenueCard(
+                      hotel: h,
+                      busy: _busyHotel == h.id,
+                      disabled: _busyHotel != null,
+                      onCheckIn: () => _checkIn(h),
                     ),
                   ),
+              ],
+              const SizedBox(height: 28),
+              const Reveal(index: 3, child: _Promises()),
             ],
           ),
         ),
+      ),
       ),
     );
   }
@@ -141,8 +153,13 @@ class _StayView extends ConsumerWidget {
     final id = stay.hotel.id;
     return DefaultTabController(
       length: 3,
-      child: Scaffold(
+      child: LightWash(
+        tone: ModeLight.lamplight,
+        strength: 0.45,
+        child: Scaffold(
+        backgroundColor: Colors.transparent,
         appBar: AppBar(
+          backgroundColor: Colors.transparent,
           title: Text(stay.hotel.name),
           actions: [
             TextButton(
@@ -158,9 +175,13 @@ class _StayView extends ConsumerWidget {
               child: Text(AppLocalizations.of(context)?.sCheckOut ?? 'Check out'),
             ),
           ],
-          bottom: const TabBar(tabs: [Tab(text: 'Guests'), Tab(text: 'Board'), Tab(text: 'Drinks')]),
+          bottom: const PillTabBar(tabs: [Tab(text: 'Guests'), Tab(text: 'Board'), Tab(text: 'Drinks')]),
         ),
-        body: TabBarView(children: [_Guests(hotelId: id, myMood: stay.mood), _Board(hotelId: id), _Drinks(hotelId: id)]),
+        body: Column(children: [
+          const _StayStatus(),
+          Expanded(child: TabBarView(children: [_Guests(hotelId: id, myMood: stay.mood), _Board(hotelId: id), _Drinks(hotelId: id)])),
+        ]),
+      ),
       ),
     );
   }
@@ -174,10 +195,17 @@ class _Guests extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final feed = ref.watch(hotelFeedProvider(hotelId));
-    return Column(children: [
-      _MoodBar(myMood: myMood),
-      Expanded(child: _list(context, ref, feed)),
-    ]);
+    // The mood chips can grow tall at large text sizes: they scroll within a
+    // share of the page instead of pushing the guest list off it.
+    return LayoutBuilder(
+      builder: (context, box) => Column(children: [
+        ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: box.maxHeight * 0.45),
+          child: SingleChildScrollView(child: _MoodBar(myMood: myMood)),
+        ),
+        Expanded(child: _list(context, ref, feed)),
+      ]),
+    );
   }
 
   Widget _list(BuildContext context, WidgetRef ref, AsyncValue<List<PublicProfile>> feed) {
@@ -292,6 +320,142 @@ class _Drinks extends ConsumerWidget {
       itemBuilder: (_, from) => const Card(
         child: ListTile(leading: Icon(Icons.local_bar), title: Text('Someone bought you a drink'), subtitle: Text('Anonymous guest')),
       ),
+    );
+  }
+}
+
+/// The empty page: one picture, one line, and the one thing to do.
+class _NoVenue extends StatelessWidget {
+  const _NoVenue({required this.onFind, required this.busy});
+  final VoidCallback onFind;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return Column(children: [
+      const EmptyEmblem(icon: Icons.location_searching, light: ModeLight.lamplight),
+      const SizedBox(height: 24),
+      Text('No venue detected', style: t.textTheme.headlineSmall, textAlign: TextAlign.center),
+      const SizedBox(height: 8),
+      Text(
+        'Tap \'Find my venue\' when you are at a hotel, resort, festival or conference.',
+        style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant),
+        textAlign: TextAlign.center,
+      ),
+      const SizedBox(height: 22),
+      AppButton(key: const Key('detect'), label: 'Find my venue', icon: Icons.my_location, busy: busy, onPressed: onFind, light: ModeLight.lamplight),
+    ]);
+  }
+}
+
+/// A venue found near you, with the one thing to do about it.
+class _VenueCard extends StatelessWidget {
+  const _VenueCard({required this.hotel, required this.busy, required this.disabled, required this.onCheckIn});
+  final Hotel hotel;
+  final bool busy;
+  final bool disabled;
+  final VoidCallback onCheckIn;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    const light = ModeLight.lamplight;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+      decoration: BoxDecoration(
+        color: t.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(Radii.card),
+        border: Border.all(color: t.colorScheme.outlineVariant),
+      ),
+      child: Row(children: [
+        Container(
+          width: 46,
+          height: 46,
+          decoration: BoxDecoration(shape: BoxShape.circle, gradient: light.gradient),
+          child: Icon(Icons.apartment, color: light.ink, size: 22),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(hotel.name, style: t.textTheme.titleMedium),
+            const SizedBox(height: 2),
+            Text('Check in to meet guests here', style: t.textTheme.bodySmall),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        FilledButton(
+          key: Key('checkin_${hotel.id}'),
+          onPressed: disabled ? null : onCheckIn,
+          style: FilledButton.styleFrom(minimumSize: const Size(92, 44), backgroundColor: light.solid, foregroundColor: Colors.white),
+          child: busy
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+              : Text(AppLocalizations.of(context)?.sCheckIn ?? 'Check in'),
+        ),
+      ]),
+    );
+  }
+}
+
+/// What Hotel mode promises, in three lines. People are about to share where
+/// they are, so the promises sit on the page, not behind a link.
+class _Promises extends StatelessWidget {
+  const _Promises();
+
+  static const items = [
+    (Icons.visibility_off_outlined, 'Anonymous by default', 'Nobody sees your name or photos until you both choose to reveal.'),
+    (Icons.apartment_outlined, 'Only people at your venue', 'You see guests who checked in where you are, and no one else.'),
+    (Icons.auto_delete_outlined, 'Gone 24 hours after checkout', 'Chats, matches, gifts and posts from your stay are deleted.'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    const light = ModeLight.lamplight;
+    return Column(key: const Key('hotel_promises'), crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('How it protects you', style: t.textTheme.titleLarge),
+      const SizedBox(height: 14),
+      for (final (icon, title, text) in items)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(shape: BoxShape.circle, gradient: light.wash(t.brightness), border: Border.all(color: light.solid.withValues(alpha: 0.28))),
+              child: Icon(icon, size: 20, color: t.brightness == Brightness.dark ? light.start : light.solid),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: t.textTheme.titleSmall),
+                const SizedBox(height: 2),
+                Text(text, style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+              ]),
+            ),
+          ]),
+        ),
+    ]);
+  }
+}
+
+/// While checked in, one quiet line that says you are still anonymous.
+class _StayStatus extends StatelessWidget {
+  const _StayStatus();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    const light = ModeLight.lamplight;
+    return Padding(
+      key: const Key('stay_status'),
+      padding: const EdgeInsets.fromLTRB(20, 2, 20, 4),
+      child: Row(children: [
+        Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, gradient: light.gradient)),
+        const SizedBox(width: 10),
+        Expanded(child: Text("You're checked in and anonymous to other guests", style: t.textTheme.bodySmall)),
+      ]),
     );
   }
 }

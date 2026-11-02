@@ -14,8 +14,11 @@ class Loader extends StatelessWidget {
 
 /// Friendly empty state with an optional action.
 class EmptyState extends StatelessWidget {
-  const EmptyState({super.key, required this.title, this.message, this.icon = Icons.inbox_outlined, this.action});
+  const EmptyState({super.key, required this.title, this.message, this.icon = Icons.inbox_outlined, this.action, this.light = ModeLight.daylight});
   final String title;
+
+  /// The light the picture wears: the screen's own mode where it has one.
+  final ModeLight light;
   final String? message;
   final IconData icon;
   final Widget? action;
@@ -29,7 +32,7 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _Emblem(icon: icon),
+            EmptyEmblem(icon: icon, light: light),
             const SizedBox(height: 26),
             Text(title, style: t.textTheme.headlineSmall, textAlign: TextAlign.center),
             if (message != null) ...[
@@ -47,9 +50,10 @@ class EmptyState extends StatelessWidget {
 /// The picture above an empty state: two tilted cards in the mode colours fan
 /// out behind a gradient disc, so a blank screen still feels like part of the
 /// app. It settles in once when the screen opens (not at all with reduced motion).
-class _Emblem extends StatelessWidget {
-  const _Emblem({required this.icon});
+class EmptyEmblem extends StatelessWidget {
+  const EmptyEmblem({super.key, required this.icon, this.light = ModeLight.daylight});
   final IconData icon;
+  final ModeLight light;
 
   @override
   Widget build(BuildContext context) {
@@ -71,21 +75,23 @@ class _Emblem extends StatelessWidget {
             ),
           ),
         );
+    // The two lights that are not the page's own sit behind it.
+    final others = [ModeLight.daylight, ModeLight.dusk, ModeLight.lamplight].where((m) => m.id != light.id).toList();
     final art = SizedBox(
       width: 168,
       height: 128,
       child: Stack(alignment: Alignment.center, children: [
-        tile(ModeLight.dusk, 0.24, const Offset(46, 6)),
-        tile(ModeLight.lamplight, -0.24, const Offset(-46, 6)),
+        tile(others[0], 0.24, const Offset(46, 6)),
+        tile(others[1], -0.24, const Offset(-46, 6)),
         Container(
           width: 94,
           height: 94,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: ModeLight.daylight.gradient,
-            boxShadow: [BoxShadow(color: ModeLight.daylight.solid.withValues(alpha: 0.35), blurRadius: 28, offset: const Offset(0, 10))],
+            gradient: light.gradient,
+            boxShadow: [BoxShadow(color: light.solid.withValues(alpha: 0.35), blurRadius: 28, offset: const Offset(0, 10))],
           ),
-          child: Icon(icon, size: 42, color: ModeLight.daylight.ink),
+          child: Icon(icon, size: 42, color: light.ink),
         ),
       ]),
     );

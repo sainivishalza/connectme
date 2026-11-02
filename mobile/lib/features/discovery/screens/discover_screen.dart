@@ -8,8 +8,8 @@ import '../../../core/network/api_client.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_snack.dart';
 import '../../../shared/widgets/brand_hero.dart';
+import '../../../shared/widgets/pill_tabs.dart';
 import '../../../shared/widgets/skeleton.dart';
-import '../../../core/theme/tokens.dart';
 import '../../../shared/widgets/states.dart';
 import '../../payments/payments_repository.dart';
 import '../../profile/profile_repository.dart';
@@ -76,18 +76,8 @@ class DiscoverScreen extends ConsumerWidget {
             ),
             const SizedBox(width: 14),
           ],
-          bottom: TabBar(
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              // A filled pill for the open tab instead of a thin underline.
-              indicatorSize: TabBarIndicatorSize.tab,
-              indicator: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(Radii.pill)),
-              indicatorPadding: const EdgeInsets.symmetric(vertical: 6),
-              labelColor: scheme.onPrimary,
-              unselectedLabelColor: scheme.onSurfaceVariant,
-              dividerColor: Colors.transparent,
-              labelPadding: const EdgeInsets.symmetric(horizontal: 16),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+          bottom: PillTabBar(
+              scrollable: true,
               tabs: [
             Tab(text: AppLocalizations.of(context)?.tabSwipe ?? 'Swipe'),
             Tab(text: AppLocalizations.of(context)?.tabTopPicks ?? 'Top picks'),

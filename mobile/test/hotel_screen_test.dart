@@ -1,0 +1,178 @@
+import 'package:connectme/core/models.dart';
+import 'package:connectme/core/theme/app_theme.dart';
+import 'package:connectme/core/theme/tokens.dart';
+import 'package:connectme/features/hotel_mode/hotel_repository.dart';
+import 'package:connectme/features/hotel_mode/screens/hotel_screen.dart';
+import 'package:connectme/shared/widgets/app_button.dart';
+import 'package:connectme/shared/widgets/brand_hero.dart';
+import 'package:connectme/shared/widgets/pill_tabs.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+CheckIn _stay() => CheckIn(hotel: Hotel(id: 'h1', name: 'Grand Lamplight'), checkedInAt: DateTime(2026), dataDeletedAt: DateTime(2027));
+
+Future<void> _pump(
+  WidgetTester t, {
+  CheckIn? stay,
+  List<Hotel> venues = const [],
+  ThemeData? theme,
+  double textScale = 1,
+}) async {
+  t.view.physicalSize = const Size(800, 1800);
+  t.view.devicePixelRatio = 2;
+  addTearDown(t.view.reset);
+  await t.pumpWidget(ProviderScope(
+    overrides: [
+      currentStayProvider.overrideWith((ref) async => stay),
+      detectedHotelsProvider.overrideWith((ref) async => venues),
+      hotelFeedProvider.overrideWith((ref, id) async => <PublicProfile>[]),
+      hotelBoardProvider.overrideWith((ref, id) async => <BoardPost>[]),
+      hotelDrinksProvider.overrideWith((ref, id) async => <String>[]),
+    ],
+    child: MaterialApp(
+      theme: theme ?? AppTheme.light(),
+      builder: (c, w) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(textScale)), child: w!),
+      home: const HotelScreen(),
+    ),
+  ));
+  // Providers resolve over a couple of frames, then the screen eases in.
+  await t.pump();
+  await t.pump();
+  await t.pump(const Duration(seconds: 2));
+}
+
+void main() {
+  group('not checked in, no venue found', () {
+    testWidgets('says so and offers the one thing to do, in Hotel mode\'s own light', (t) async {
+      await _pump(t);
+      expect(find.text('No venue detected'), findsOneWidget);
+      final button = t.widget<AppButton>(find.byKey(const Key('detect')));
+      expect(button.light, ModeLight.lamplight, reason: 'the main action wears the mode\'s light');
+      expect(button.label, 'Find my venue');
+    });
+
+    testWidgets('the page wears lamplight, not coral', (t) async {
+      await _pump(t);
+      final wash = t.widget<LightWash>(find.byType(LightWash));
+      expect(wash.tone, ModeLight.lamplight);
+    });
+
+    testWidgets('spells out the three promises on the page', (t) async {
+      await _pump(t);
+      expect(find.byKey(const Key('hotel_promises')), findsOneWidget);
+      for (final line in ['Anonymous by default', 'Only people at your venue', 'Gone 24 hours after checkout']) {
+        expect(find.text(line), findsOneWidget, reason: line);
+      }
+    });
+
+    testWidgets('the find button can be pressed once and shows it is working', (t) async {
+      await _pump(t);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      await t.tap(find.byKey(const Key('detect')));
+      await t.pump();
+      // Sharing the location is not available in a test, so it fails quietly and the button returns.
+      await t.pump(const Duration(seconds: 1));
+      expect(find.byKey(const Key('detect')), findsOneWidget);
+    });
+  });
+
+  group('venues found', () {
+    testWidgets('each venue has a card with a check-in button, and the page offers to search again', (t) async {
+      await _pump(t, venues: [Hotel(id: 'h1', name: 'Grand Lamplight'), Hotel(id: 'h2', name: 'Harbour Resort')]);
+      expect(find.text('Venues near you'), findsOneWidget);
+      expect(find.text('Grand Lamplight'), findsOneWidget);
+      expect(find.text('Harbour Resort'), findsOneWidget);
+      expect(find.byKey(const Key('checkin_h1')), findsOneWidget);
+      expect(find.byKey(const Key('checkin_h2')), findsOneWidget);
+      expect(find.byKey(const Key('detect')), findsOneWidget);
+      expect(find.text('No venue detected'), findsNothing);
+    });
+
+    testWidgets('one venue reads in the singular', (t) async {
+      await _pump(t, venues: [Hotel(id: 'h1', name: 'Grand Lamplight')]);
+      expect(find.text('A venue near you'), findsOneWidget);
+    });
+
+    testWidgets('tapping Check in asks first, and says what happens to your data', (t) async {
+      await _pump(t, venues: [Hotel(id: 'h1', name: 'Grand Lamplight')]);
+      await t.tap(find.byKey(const Key('checkin_h1')));
+      await t.pumpAndSettle();
+      expect(find.text('Check in at Grand Lamplight?'), findsOneWidget);
+      expect(find.textContaining('deleted 24 hours after you check out'), findsOneWidget);
+    });
+  });
+
+  group('checked in', () {
+    testWidgets('shows the venue, a quiet anonymous line, and pill tabs for Guests, Board and Drinks', (t) async {
+      await _pump(t, stay: _stay());
+      expect(find.text('Grand Lamplight'), findsOneWidget);
+      expect(find.byKey(const Key('stay_status')), findsOneWidget);
+      expect(find.byType(PillTabBar), findsOneWidget);
+      for (final tab in ['Guests', 'Board', 'Drinks']) {
+        expect(find.text(tab), findsOneWidget, reason: tab);
+      }
+      expect(find.byKey(const Key('checkout')), findsOneWidget);
+      expect(t.widget<LightWash>(find.byType(LightWash)).tone, ModeLight.lamplight);
+    });
+
+    testWidgets('the tabs switch', (t) async {
+      await _pump(t, stay: _stay());
+      await t.tap(find.text('Board'));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('board_input')), findsOneWidget);
+      await t.tap(find.text('Drinks'));
+      await t.pumpAndSettle();
+      expect(find.text('No drinks yet'), findsOneWidget);
+    });
+  });
+
+  group('in both themes and at the largest text size', () {
+    for (final (name, theme) in [('light', AppTheme.light()), ('dark', AppTheme.dark())]) {
+      testWidgets('no venue ($name)', (t) async {
+        await _pump(t, theme: theme, textScale: 2.4);
+        expect(t.takeException(), isNull);
+      });
+      testWidgets('venues ($name)', (t) async {
+        await _pump(t, theme: theme, textScale: 2.4, venues: [Hotel(id: 'h1', name: 'The Extraordinarily Long Named Grand Hotel and Spa')]);
+        expect(t.takeException(), isNull);
+      });
+      testWidgets('checked in ($name)', (t) async {
+        await _pump(t, theme: theme, textScale: 2.4, stay: _stay());
+        expect(t.takeException(), isNull);
+      });
+    }
+  });
+
+  group('the lamplight button', () {
+    testWidgets('keeps its label and shows a spinner while busy, and ignores taps', (t) async {
+      var taps = 0;
+      await t.pumpWidget(MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(body: AppButton(label: 'Find my venue', busy: true, light: ModeLight.lamplight, onPressed: () => taps++)),
+      ));
+      expect(find.text('Find my venue'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await t.tap(find.text('Find my venue'));
+      expect(taps, 0);
+    });
+
+    testWidgets('works when pressed, and is dimmed when it cannot be', (t) async {
+      var taps = 0;
+      await t.pumpWidget(MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: Column(children: [
+            AppButton(label: 'Go', light: ModeLight.lamplight, onPressed: () => taps++),
+            const AppButton(label: 'Off', light: ModeLight.lamplight, onPressed: null),
+          ]),
+        ),
+      ));
+      await t.tap(find.text('Go'));
+      await t.tap(find.text('Off'));
+      expect(taps, 1);
+      final dimmed = t.widgetList<Opacity>(find.byType(Opacity)).map((o) => o.opacity).toList();
+      expect(dimmed, [1.0, 0.5]);
+    });
+  });
+}

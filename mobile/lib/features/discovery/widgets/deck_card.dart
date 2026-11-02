@@ -1,3 +1,4 @@
+import '../../profile/widgets/status.dart';
 import '../../profile/widgets/detail_widgets.dart';
 import 'package:flutter/material.dart';
 
@@ -16,6 +17,7 @@ String describeProfile(PublicProfile p) => [
       if (p.quizMatch > 0) '${p.quizMatch}% quiz match',
       if (p.charmLevel >= 2) 'Charm level ${p.charmLevel}',
       if (p.distance.isNotEmpty) p.distance,
+      if (p.mood.isNotEmpty) 'Status: ${p.mood}',
       if (p.intro.isNotEmpty) p.intro,
     ].join('. ');
 
@@ -98,6 +100,7 @@ class DeckCard extends StatelessWidget {
                     if (p.charmLevel >= 2) ...[const SizedBox(width: 8), CharmBadge(level: p.charmLevel, onDark: true)],
                     if (p.vip) ...[const SizedBox(width: 6), Icon(Icons.workspace_premium, color: t.colorScheme.tertiary, size: 24)],
                   ]),
+                  if (p.mood.isNotEmpty) ...[const SizedBox(height: 8), Align(alignment: Alignment.centerLeft, child: StatusPill(text: p.mood, onDark: true))],
                   if (p.quizMatch > 0) ...[const SizedBox(height: 8), QuizMatchBadge(percent: p.quizMatch, onDark: true)],
                   if (facts.isNotEmpty) ...[
                     const SizedBox(height: 8),

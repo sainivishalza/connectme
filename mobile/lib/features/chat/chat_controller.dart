@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:libsignal_protocol_dart/libsignal_protocol_dart.dart' show UntrustedIdentityException;
 
@@ -552,6 +553,24 @@ class ChatController extends AsyncNotifier<ChatState> {
     );
   }
 
+  /// Encrypts for this chat, and says in plain words why it could not.
+  Future<String> _encrypt(MessagePayload p) async {
+    try {
+      return key.group ? await _sec.encryptGroup(_id, p.encode()) : await _sec.encryptDirect(_id, p.encode());
+    } on UntrustedIdentityException {
+      rethrow;
+    } on ApiException catch (e) {
+      // The other person has never opened the app, so they have no key to encrypt to.
+      if (e.status == 404) {
+        throw ApiException(409, "They haven't opened ConnectMe yet, so this chat can't be encrypted. Try again once they have.");
+      }
+      rethrow;
+    } catch (e, st) {
+      debugPrint('chat: could not encrypt (${e.runtimeType}): $e $st');
+      throw ApiException(0, "This message couldn't be encrypted. Close the chat and open it again.");
+    }
+  }
+
   Future<void> _send(MessagePayload p, String type, String? mediaId, {bool viewOnce = false}) async {
     final cur = state.value ?? const ChatState();
     // A view-once message already disappears; a timer on top would only confuse.
@@ -580,9 +599,7 @@ class ChatController extends AsyncNotifier<ChatState> {
     state = AsyncData(cur.copyWith(messages: [...cur.messages, pending]));
 
     try {
-      final ct = key.group
-          ? await _sec.encryptGroup(_id, p.encode())
-          : await _sec.encryptDirect(_id, p.encode());
+      final ct = await _encrypt(p);
       final body = {
         'type': type,
         'ciphertext': ct,
@@ -624,6 +641,7 @@ class ChatController extends AsyncNotifier<ChatState> {
           .toList();
       state = AsyncData(now.copyWith(messages: [...without, sent]));
     } catch (e) {
+      debugPrint('chat: send failed (${e.runtimeType}): $e');
       final now = state.value ?? cur;
       state = AsyncData(
         now.copyWith(

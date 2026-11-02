@@ -1,3 +1,4 @@
+import '../../profile/widgets/status.dart';
 import 'package:flutter/material.dart';
 import '../../../l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -83,7 +84,7 @@ class ProfileCard extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(p.bio, maxLines: 3, overflow: TextOverflow.ellipsis, style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
                   ],
-                  if (p.mood.isNotEmpty) ...[const SizedBox(height: 8), Text('Mood: ${p.mood}', style: t.textTheme.bodySmall)],
+                  if (p.mood.isNotEmpty) ...[const SizedBox(height: 10), Align(alignment: Alignment.centerLeft, child: StatusPill(text: p.mood))],
                   if (p.tags.isNotEmpty) ...[
                     const SizedBox(height: 16),
                     Wrap(spacing: 8, runSpacing: 8, children: [for (final tag in p.tags) Chip(label: Text(tag), visualDensity: VisualDensity.compact)]),

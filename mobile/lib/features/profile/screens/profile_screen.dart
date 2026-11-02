@@ -18,6 +18,7 @@ import '../../payments/payments_repository.dart';
 import '../profile_repository.dart';
 import '../widgets/completeness_card.dart';
 import '../widgets/mode_switch.dart';
+import '../widgets/status.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -35,6 +36,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ref.invalidate(meProvider);
     });
     if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _editStatus(OwnProfile p) async {
+    final next = await showStatusSheet(context, current: p.mood);
+    if (next == null || next == p.mood || !mounted) return;
+    await guarded(context, () async {
+      await ref.read(profileRepositoryProvider).update({'mood': next});
+      ref.invalidate(meProvider);
+    });
   }
 
   Future<void> _setInvisible(bool on) async {
@@ -191,7 +201,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
-              Reveal(child: _Header(p: p)),
+              Reveal(child: _Header(p: p, onStatus: () => _editStatus(p))),
               const SizedBox(height: 12),
               const Reveal(index: 1, child: _QuickFacts()),
               const SizedBox(height: 12),
@@ -454,8 +464,9 @@ class _ProfileSkeleton extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.p});
+  const _Header({required this.p, required this.onStatus});
   final OwnProfile p;
+  final VoidCallback onStatus;
 
   @override
   Widget build(BuildContext context) {
@@ -488,6 +499,8 @@ class _Header extends StatelessWidget {
                   visualDensity: VisualDensity.compact,
                 ),
               ]),
+              const SizedBox(height: 10),
+              _StatusLine(status: p.mood, onTap: onStatus),
               if (!p.emailVerified)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
@@ -498,6 +511,46 @@ class _Header extends StatelessWidget {
         ),
       ],
     ),
+    );
+  }
+}
+
+/// Your status on your own profile: tap it to change it. Empty, it invites you to set one.
+class _StatusLine extends StatelessWidget {
+  const _StatusLine({required this.status, required this.onTap});
+  final String status;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final empty = status.isEmpty;
+    return Semantics(
+      button: true,
+      label: empty ? 'Set a status' : 'Your status: $status. Tap to change',
+      excludeSemantics: true,
+      child: InkWell(
+        key: const Key('status_chip'),
+        borderRadius: BorderRadius.circular(Radii.pill),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: empty
+                ? Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.add_circle_outline, size: 18, color: t.colorScheme.onSurfaceVariant),
+                    const SizedBox(width: 6),
+                    Flexible(child: Text('Set a status', maxLines: 1, overflow: TextOverflow.ellipsis, style: t.textTheme.labelLarge?.copyWith(color: t.colorScheme.onSurfaceVariant))),
+                  ])
+                : Row(mainAxisSize: MainAxisSize.min, children: [
+                    Flexible(child: StatusPill(text: status)),
+                    const SizedBox(width: 6),
+                    Icon(Icons.edit_outlined, size: 14, color: t.colorScheme.onSurfaceVariant),
+                  ]),
+          ),
+        ),
+      ),
     );
   }
 }

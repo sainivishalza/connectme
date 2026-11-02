@@ -275,6 +275,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final picker = ImagePicker();
     final ctrl = ref.read(chatControllerProvider(_key).notifier);
     switch (choice.kind) {
+      case AttachKind.gif:
+        await _gif();
       case AttachKind.invite:
         final d = await showInviteSheet(context);
         if (d == null || !mounted) return;
@@ -360,6 +362,27 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       setState(() => _emoji = true);
     }
   }
+
+  /// A small tool inside the message field.
+  Widget _pillButton({
+    required Key key,
+    required String tooltip,
+    required VoidCallback onPressed,
+    required IconData icon,
+    IconData? selectedIcon,
+    bool selected = false,
+  }) =>
+      IconButton(
+        key: key,
+        tooltip: tooltip,
+        isSelected: selected,
+        onPressed: onPressed,
+        visualDensity: VisualDensity.compact,
+        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+        padding: EdgeInsets.zero,
+        icon: Icon(icon),
+        selectedIcon: selectedIcon == null ? null : Icon(selectedIcon),
+      );
 
   Future<void> _gif() async {
     final bytes = await showGifPicker(context);
@@ -677,16 +700,26 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: 0,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(conv?.title ?? peer),
-            Text(
-              chat.value?.peerTyping == true
-                  ? 'typing…'
-                  : 'End-to-end encrypted',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+            Text(conv?.title ?? peer, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge),
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              if (chat.value?.peerTyping != true)
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: Icon(Icons.lock_outline, size: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                ),
+              Flexible(
+                child: Text(
+                  chat.value?.peerTyping == true ? 'typing…' : 'End-to-end encrypted',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                ),
+              ),
+            ]),
           ],
         ),
         actions: [
@@ -896,47 +929,71 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       },
                     )
                   : Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        IconButton(
-                          key: const Key('attach'),
-                          tooltip: 'Photo or video',
-                          onPressed: _attach,
-                          icon: const Icon(Icons.add_photo_alternate_outlined),
-                        ),
-                        IconButton(
-                          key: const Key('gif'),
-                          tooltip: 'GIF',
-                          onPressed: _gif,
-                          icon: const Icon(Icons.gif_box_outlined),
-                        ),
-                        IconButton(
-                          key: const Key('emoji'),
-                          tooltip: _emoji ? 'Keyboard' : 'Emoji',
-                          onPressed: _toggleEmoji,
-                          icon: Icon(_emoji ? Icons.keyboard_outlined : Icons.emoji_emotions_outlined),
-                        ),
+                        // One rounded field with its tools inside, and one round button outside:
+                        // the field keeps its room however narrow the screen or large the text.
                         Expanded(
-                          child: TextField(
-                            key: const Key('composer'),
-                            controller: _text,
-                            focusNode: _composerFocus,
-                            onTap: () {
-                              if (_emoji) setState(() => _emoji = false);
-                            },
-                            minLines: 1,
-                            maxLines: 5,
-                            textCapitalization: TextCapitalization.sentences,
-                            decoration: const InputDecoration(
-                              hintText: 'Message',
-                              contentPadding: EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 10,
-                              ),
+                          child: Container(
+                            key: const Key('composer_pill'),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.surfaceContainerLow,
+                              borderRadius: BorderRadius.circular(Radii.hero),
+                              border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
                             ),
-                            onChanged: _onChanged,
-                            onSubmitted: (_) => _send(),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                _pillButton(
+                                  key: const Key('emoji'),
+                                  tooltip: _emoji ? 'Keyboard' : 'Emoji',
+                                  onPressed: _toggleEmoji,
+                                  icon: _emoji ? Icons.keyboard_outlined : Icons.emoji_emotions_outlined,
+                                ),
+                                Expanded(
+                                  child: TextField(
+                                    key: const Key('composer'),
+                                    controller: _text,
+                                    focusNode: _composerFocus,
+                                    onTap: () {
+                                      if (_emoji) setState(() => _emoji = false);
+                                    },
+                                    minLines: 1,
+                                    maxLines: 5,
+                                    textCapitalization: TextCapitalization.sentences,
+                                    decoration: const InputDecoration(
+                                      hintText: 'Message',
+                                      filled: false,
+                                      border: InputBorder.none,
+                                      enabledBorder: InputBorder.none,
+                                      focusedBorder: InputBorder.none,
+                                      isDense: true,
+                                      contentPadding: EdgeInsets.symmetric(vertical: 12),
+                                    ),
+                                    onChanged: _onChanged,
+                                    onSubmitted: (_) => _send(),
+                                  ),
+                                ),
+                                if (!_hasText && !widget.isGroup)
+                                  _pillButton(
+                                    key: const Key('once_toggle'),
+                                    tooltip: _voiceOnce ? 'Next voice note: view once' : 'Voice note: keep',
+                                    selected: _voiceOnce,
+                                    onPressed: () => setState(() => _voiceOnce = !_voiceOnce),
+                                    icon: Icons.looks_one_outlined,
+                                    selectedIcon: Icons.looks_one,
+                                  ),
+                                _pillButton(
+                                  key: const Key('attach'),
+                                  tooltip: 'Photo, video, GIF and more',
+                                  onPressed: _attach,
+                                  icon: Icons.attach_file,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
+                        const SizedBox(width: 8),
                         if (_hasText)
                           IconButton.filled(
                             key: const Key('send'),
@@ -945,16 +1002,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             onPressed: _send,
                             icon: const Icon(Icons.arrow_upward_rounded),
                           )
-                        else ...[
-                          if (!widget.isGroup)
-                            IconButton(
-                              key: const Key('once_toggle'),
-                              tooltip: _voiceOnce ? 'Next voice note: view once' : 'Voice note: keep',
-                              isSelected: _voiceOnce,
-                              onPressed: () => setState(() => _voiceOnce = !_voiceOnce),
-                              icon: const Icon(Icons.looks_one_outlined),
-                              selectedIcon: const Icon(Icons.looks_one),
-                            ),
+                        else
                           IconButton.filled(
                             key: const Key('voice'),
                             tooltip: 'Record a voice note',
@@ -962,7 +1010,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             onPressed: () => setState(() => _recording = true),
                             icon: const Icon(Icons.mic),
                           ),
-                        ],
                       ],
                     ),
             ),

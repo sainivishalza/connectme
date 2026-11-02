@@ -158,7 +158,8 @@ class Rig {
   final CryptoService aliceCrypto;
   final MessageCache cache;
 
-  static Future<Rig> create({MemorySecretStore? aliceSecrets}) async {
+  /// [bundle] replaces what the server hands out for the other person's keys.
+  static Future<Rig> create({MemorySecretStore? aliceSecrets, Future<Map<String, dynamic>> Function()? bundle}) async {
     final secrets = aliceSecrets ?? MemorySecretStore();
     final alice = CryptoService(PersistentSignalStore(secrets, 'alice'));
     final bob = CryptoService(PersistentSignalStore(MemorySecretStore(), 'bob'));
@@ -177,7 +178,7 @@ class Rig {
       };
     }
 
-    final server = FakeServer(bobBundle);
+    final server = FakeServer(bundle ?? bobBundle);
     final rt = FakeRealtime();
     final cache = MessageCache(secrets, 'alice');
     final container = ProviderContainer(overrides: [

@@ -126,7 +126,7 @@ class _EditProfileFormState extends ConsumerState<EditProfileForm> {
         TextField(controller: _name, decoration: const InputDecoration(labelText: 'Name'), maxLength: 50),
         TextField(controller: _intro, decoration: const InputDecoration(labelText: 'One-line intro'), maxLength: 140),
         TextField(controller: _bio, decoration: const InputDecoration(labelText: 'Bio'), maxLines: 4, maxLength: 500),
-        TextField(controller: _mood, decoration: const InputDecoration(labelText: 'Mood'), maxLength: 50),
+        TextField(controller: _mood, decoration: const InputDecoration(labelText: 'Status', helperText: 'A short line everyone can see'), maxLength: 50),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
           initialValue: _gender.isEmpty ? null : _gender,

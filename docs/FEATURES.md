@@ -158,5 +158,6 @@ Real ID/liveness and CSAM providers, a content-moderation model, Stripe test key
 | Text alerts to trusted contacts | Built | code read out by the contact first; Twilio; never run against a real provider |
 | My reports | Built | reporter sees waiting / action taken / no action, never who was reported |
 | Live stage: ask to join, invites, up to 7 guests | Removed from the MVP | needs two real phones to check camera and sound; LiveKit media path never run on a device |
+| Status | Built | a 50-character line everyone who sees your profile can read; one-tap presets; shown under your name on Discover cards and on your profile; same field and server checks as before (moderated, anonymous-safe) |
 
 > Rows marked "Removed from the MVP" are cut for the first launch. The code is kept at the git tag `archive/full-scope` (see `docs/PURGE.md`).

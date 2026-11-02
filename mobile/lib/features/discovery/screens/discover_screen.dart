@@ -42,7 +42,12 @@ class DiscoverScreen extends ConsumerWidget {
         backgroundColor: Colors.transparent,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
-          title: Text(AppLocalizations.of(context)?.discoverTitle ?? 'Discover'),
+          // Scales down to the room the buttons leave, so it is never cut to "Disco...".
+          title: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(AppLocalizations.of(context)?.discoverTitle ?? 'Discover', key: const Key('discover_title')),
+          ),
           actions: [
             IconButton(
               key: const Key('open_explore'),

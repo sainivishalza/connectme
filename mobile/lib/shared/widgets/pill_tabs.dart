@@ -16,6 +16,19 @@ class PillTabBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize => const Size.fromHeight(kTextTabBarHeight);
 
+  /// In a row where every tab gets an equal share, a label that is too wide
+  /// shrinks to fit its tab instead of being cut off by the pill.
+  static Widget fit(Widget tab) {
+    if (tab is! Tab || tab.text == null || tab.child != null) return tab;
+    return Tab(
+      key: tab.key,
+      icon: tab.icon,
+      iconMargin: tab.iconMargin,
+      height: tab.height,
+      child: FittedBox(fit: BoxFit.scaleDown, child: Text(tab.text!, maxLines: 1)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
@@ -29,9 +42,9 @@ class PillTabBar extends StatelessWidget implements PreferredSizeWidget {
       labelColor: s.onPrimary,
       unselectedLabelColor: s.onSurfaceVariant,
       dividerColor: Colors.transparent,
-      labelPadding: const EdgeInsets.symmetric(horizontal: 16),
+      labelPadding: EdgeInsets.symmetric(horizontal: scrollable ? 16 : 8),
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      tabs: tabs,
+      tabs: scrollable ? tabs : [for (final t in tabs) fit(t)],
     );
   }
 }

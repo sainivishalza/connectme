@@ -24,6 +24,9 @@ class AppShell extends StatelessWidget {
 
   /// Inside a conversation the bar is hidden, like every messaging app: the
   /// message box needs the room and a stray tap should not leave the chat.
+  /// Side margin of the bar: narrower on a small screen.
+  static double side(BuildContext context) => MediaQuery.sizeOf(context).width < 360 ? 10 : 20;
+
   static bool inConversation(String path) => RegExp(r'^/chats/[^/]+$').hasMatch(path);
 
   @override
@@ -36,8 +39,9 @@ class AppShell extends StatelessWidget {
       bottomNavigationBar: hideBar ? null : SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-          child: _PillNav(
+          // Less margin on a small screen, so each tab keeps room for its word.
+          padding: EdgeInsets.fromLTRB(side(context), 0, side(context), 12),
+          child: PillNav(
             index: shell.currentIndex,
             onSelect: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
           ),
@@ -49,8 +53,8 @@ class AppShell extends StatelessWidget {
   }
 }
 
-class _PillNav extends StatelessWidget {
-  const _PillNav({required this.index, required this.onSelect});
+class PillNav extends StatelessWidget {
+  const PillNav({super.key, required this.index, required this.onSelect});
   final int index;
   final ValueChanged<int> onSelect;
 
@@ -70,7 +74,7 @@ class _PillNav extends StatelessWidget {
       key: const Key('nav_glass'),
       tint: bar,
       opacity: 0.8,
-      padding: const EdgeInsets.all(6),
+      padding: const EdgeInsets.all(4),
       child: SizedBox(
         height: 56,
         child: Row(
@@ -82,6 +86,7 @@ class _PillNav extends StatelessWidget {
                 selected: i == index,
                 label: names[i],
                 child: _NavItem(
+                  key: Key('nav_item_$i'),
                   icon: i == index ? AppShell._items[i].$2 : AppShell._items[i].$1,
                   label: names[i],
                   selected: i == index,
@@ -97,7 +102,7 @@ class _PillNav extends StatelessWidget {
 }
 
 class _NavItem extends StatelessWidget {
-  const _NavItem({required this.icon, required this.label, required this.selected, required this.onTap});
+  const _NavItem({super.key, required this.icon, required this.label, required this.selected, required this.onTap});
   final IconData icon;
   final String label;
   final bool selected;
@@ -118,6 +123,7 @@ class _NavItem extends StatelessWidget {
             borderRadius: BorderRadius.circular(Radii.pill),
           ),
           alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           // Icon and word together: an icon alone is a guess. The word is held
           // to a small size so a large system text setting cannot break the bar.
           child: MediaQuery.withClampedTextScaling(

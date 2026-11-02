@@ -3,6 +3,17 @@
 Go API in `backend/`, Flutter app in `mobile/`, Python FastAPI in `ai-service/`, Node realtime relay in `realtime/`. Postgres/PostGIS, Redis, MongoDB.
 Tests that touch the databases need the compose stack and these variables (otherwise they skip silently): `TEST_POSTGRES_URL`, `TEST_REDIS_URL`, `TEST_MONGO_URL`.
 
+## Commands
+
+- Everything: `make check` (build, vet, `go test -race`, `flutter analyze`, `flutter test`, `pytest`, realtime tests, `govulncheck`).
+- Backend: `cd backend && go test ./...` (run the API from `backend/` with `.env` sourced).
+- App: `cd mobile && flutter analyze && flutter test`.
+- Web preview: `flutter build web --release --dart-define=DESIGN_GALLERY=true --dart-define=API_BASE=http://127.0.0.1:8080`, serve `mobile/build/web` on port 3000 (the only origin the API allows).
+
+## Claude Code setup
+
+`.claude/settings.json` denies reading or editing secrets and force-pushing, and `.claude/hooks/guard.py` hard-blocks `rm -rf`, force-push, `reset --hard`, skipping git hooks, secret files and edits to existing migrations. Test it with `python .claude/hooks/guard.py --selftest`. Project skills: `connectme-debug`, `connectme-screen`, `connectme-release` (`.claude/skills/`).
+
 ## Security rules for every change
 
 These are rules, not suggestions. Each one exists because of a real finding in `docs/SECURITY_AUDIT.md`.

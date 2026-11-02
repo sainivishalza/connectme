@@ -12,7 +12,14 @@ build/
 *.exe
 data/
 coverage/
-.claude/
+.claude/*
+# Shared Claude Code setup: protections, the guard hook and our own skills.
+# (The installed security skills stay out; skills-lock.json restores them.)
+!.claude/settings.json
+!.claude/hooks/
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/connectme-*/
 ops/dev/test_account_2.txt
 
 # Secrets that must never be committed

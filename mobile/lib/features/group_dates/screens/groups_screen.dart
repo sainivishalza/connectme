@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/models.dart';
-import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_snack.dart';
 import '../../../shared/widgets/pill_tabs.dart';
 import '../../../shared/widgets/states.dart';
@@ -45,9 +44,8 @@ class _MyGroups extends ConsumerWidget {
       value: groups,
       onRefresh: () async => ref.refresh(myGroupsProvider.future),
       emptyTitle: 'No groups yet',
-      emptyMessage: 'Create a double date (2 people) or a group date (up to 6) and invite friends.',
+      emptyMessage: 'Tap New group to plan a double date (2 people) or a group date (up to 6) and invite friends.',
       emptyIcon: Icons.groups_outlined,
-      emptyAction: AppButton(key: const Key('empty_new_group'), label: 'Plan a group date', icon: Icons.add, onPressed: () => context.push('/groups/new')),
       // Room under the last card, so the New group button never sits on top of it.
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
       itemBuilder: (c, g) => GroupCard(group: g, onTap: () => c.push('/groups/${g.id}')),

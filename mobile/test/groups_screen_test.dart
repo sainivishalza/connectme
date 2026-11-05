@@ -3,6 +3,7 @@ import 'package:connectme/core/theme/app_theme.dart';
 import 'package:connectme/features/group_dates/groups_repository.dart';
 import 'package:connectme/features/group_dates/screens/groups_screen.dart';
 import 'package:connectme/features/group_dates/widgets/group_card.dart';
+import 'package:connectme/shared/widgets/app_button.dart';
 import 'package:connectme/shared/widgets/pill_tabs.dart';
 import 'package:connectme/shared/widgets/skeleton.dart';
 import 'package:flutter/material.dart';
@@ -66,10 +67,11 @@ void main() {
   });
 
   group('my groups', () {
-    testWidgets('with none, explains and offers to plan one', (t) async {
+    testWidgets('with none, explains and offers one way to plan one', (t) async {
       final went = await _pump(t);
       expect(find.text('No groups yet'), findsOneWidget);
-      await t.tap(find.byKey(const Key('empty_new_group')));
+      expect(find.byType(AppButton), findsNothing, reason: 'the floating button is the only start button');
+      await t.tap(find.byKey(const Key('new_group')));
       await t.pumpAndSettle();
       expect(went, ['new']);
     });

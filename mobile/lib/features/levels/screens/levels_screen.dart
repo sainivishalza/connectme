@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/pill_tabs.dart';
 import '../../../l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -20,7 +21,7 @@ class LevelsScreen extends ConsumerWidget {
       child: Scaffold(
         appBar: AppBar(
           title: Text(AppLocalizations.of(context)?.sLevels ?? 'Levels'),
-          bottom: const TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [Tab(key: Key('tab_mine'), text: 'My levels'), Tab(key: Key('tab_boards'), text: 'Leaderboards')]),
+          bottom: const PillTabBar(tabs: [Tab(key: Key('tab_mine'), text: 'My levels'), Tab(key: Key('tab_boards'), text: 'Leaderboards')]),
         ),
         body: const TabBarView(children: [_Mine(), _Boards()]),
       ),

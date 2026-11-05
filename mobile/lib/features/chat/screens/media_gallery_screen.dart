@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/pill_tabs.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../chat_controller.dart';
@@ -55,7 +56,7 @@ class _MediaGalleryScreenState extends ConsumerState<MediaGalleryScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Photos and videos'),
-          bottom: TabBar(tabs: [Tab(key: const Key('tab_photos'), text: 'Photos (${photos.length})'), Tab(key: const Key('tab_videos'), text: 'Videos (${videos.length})')]),
+          bottom: PillTabBar(tabs: [Tab(key: const Key('tab_photos'), text: 'Photos (${photos.length})'), Tab(key: const Key('tab_videos'), text: 'Videos (${videos.length})')]),
         ),
         body: TabBarView(children: [
           _grid(photos, 'No photos in this chat yet.', video: false),

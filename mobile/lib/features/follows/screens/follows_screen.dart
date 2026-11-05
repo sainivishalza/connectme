@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/pill_tabs.dart';
 import '../../../l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -18,7 +19,7 @@ class FollowsScreen extends ConsumerWidget {
       child: Scaffold(
         appBar: AppBar(
           title: Text(AppLocalizations.of(context)?.profileFollowing ?? 'Following'),
-          bottom: const TabBar(tabs: [Tab(key: Key('tab_following'), text: 'Following'), Tab(key: Key('tab_followers'), text: 'Followers')]),
+          bottom: const PillTabBar(tabs: [Tab(key: Key('tab_following'), text: 'Following'), Tab(key: Key('tab_followers'), text: 'Followers')]),
         ),
         body: const TabBarView(children: [_List('following'), _List('followers')]),
       ),

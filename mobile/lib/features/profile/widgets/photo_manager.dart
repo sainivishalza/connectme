@@ -35,7 +35,8 @@ class PhotoManager extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = Theme.of(context);
     return SizedBox(
-      height: photos.isEmpty ? 96 : 168,
+      // A thumbnail, a gap and two caption lines; the lines grow with the text size.
+      height: photos.isEmpty ? 96 : 100 + MediaQuery.textScalerOf(context).scale(36),
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [

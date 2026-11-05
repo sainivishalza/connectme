@@ -36,6 +36,8 @@ class FakeServer extends ChatRepository {
   @override
   Future<Map<String, dynamic>> peerBundle(String matchId) => bobBundle();
   @override
+  Future<List<Conversation>> conversations() async => [Conversation(id: conv, title: 'Bob', subtitle: '', isGroup: false)];
+  @override
   Future<List<WireMessage>> messages(String convId, {String? before}) async => List.of(stored);
   int reads = 0;
   @override

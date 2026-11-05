@@ -122,6 +122,13 @@ class ChatController extends AsyncNotifier<ChatState> {
   String get _id => key.id;
   ChatSecurity get _sec => ref.read(chatSecurityProvider)!;
   MessageCache get _cache => ref.read(messageCacheProvider)!;
+
+  /// Saves the conversation on this device, and lets the chat list know: a chat
+  /// counts as started once the device holds a message of it.
+  Future<void> _saveCache(String id, Map<String, ChatMessage> messages) async {
+    await _cache.save(id, messages);
+    ref.invalidate(startedChatsProvider);
+  }
   ChatRepository get _repo => ref.read(chatRepositoryProvider);
   RealtimeClient? get _rt => ref.read(realtimeProvider);
 
@@ -197,7 +204,7 @@ class ChatController extends AsyncNotifier<ChatState> {
         keep[e.key] = e.value;
       }
     }
-    await _cache.save(_id, keep);
+    await _saveCache(_id, keep);
     return out;
   }
 
@@ -297,7 +304,7 @@ class ChatController extends AsyncNotifier<ChatState> {
     if (m.kind != MsgKind.locked) {
       final c = await _cache.load(_id);
       c[w.id] = m;
-      await _cache.save(_id, c);
+      await _saveCache(_id, c);
     }
     state = AsyncData(
       cur.copyWith(
@@ -431,7 +438,7 @@ class ChatController extends AsyncNotifier<ChatState> {
     if (cur != null) state = AsyncData(cur.copyWith(messages: cur.messages.where((x) => x.id != m.id).toList()));
     final c = await _cache.load(_id);
     c.remove(m.id);
-    await _cache.save(_id, c);
+    await _saveCache(_id, c);
     try {
       await _send(MessagePayload.unsend(m.id), 'text', null);
     } catch (_) {
@@ -633,7 +640,7 @@ class ChatController extends AsyncNotifier<ChatState> {
           : pending.copyWith(id: stored.id, pending: false);
       final c = await _cache.load(_id);
       c[stored.id] = sent;
-      await _cache.save(_id, c);
+      await _saveCache(_id, c);
       final now = state.value ?? cur;
       // A socket echo may already have added it; keep exactly one copy.
       final without = now.messages
@@ -699,7 +706,7 @@ class ChatController extends AsyncNotifier<ChatState> {
     final m = c[id];
     if (m != null) {
       c[id] = m.opened(now);
-      await _cache.save(_id, c);
+      await _saveCache(_id, c);
     }
   }
 

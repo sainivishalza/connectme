@@ -228,12 +228,29 @@ class _Guests extends ConsumerWidget {
           ref.invalidate(hotelFeedProvider(hotelId));
           if (r?.matched == true && c.mounted) showMessage(c, "It's a match! Find them under Chats.");
         },
-        onTap: () async {
-          final ok = await guarded(c, () => ref.read(hotelRepositoryProvider).sendDrink(hotelId, p.ref));
-          if (ok && c.mounted) showMessage(c, 'Drink sent anonymously 🍹');
-        },
+        onTap: () => _sendDrink(c, ref, p),
       ),
     );
+  }
+
+  /// A tap on a guest sends them an anonymous drink, so it asks first: nobody
+  /// should message a stranger by brushing a card.
+  Future<void> _sendDrink(BuildContext c, WidgetRef ref, PublicProfile p) async {
+    final yes = await showDialog<bool>(
+      context: c,
+      builder: (d) => AlertDialog(
+        key: const Key('drink_confirm'),
+        title: const Text('Send an anonymous drink?'),
+        content: const Text('They will see that a guest at the hotel bought them a drink, not who.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(AppLocalizations.of(c)?.sNotNow ?? 'Not now')),
+          FilledButton(key: const Key('drink_send'), onPressed: () => Navigator.pop(d, true), child: const Text('Send drink')),
+        ],
+      ),
+    );
+    if (yes != true || !c.mounted) return;
+    final ok = await guarded(c, () => ref.read(hotelRepositoryProvider).sendDrink(hotelId, p.ref));
+    if (ok && c.mounted) showMessage(c, 'Drink sent anonymously.');
   }
 }
 
@@ -296,7 +313,7 @@ class _BoardState extends ConsumerState<_Board> {
                   onSubmitted: (_) => _post(),
                 ),
               ),
-              IconButton.filled(key: const Key('board_send'), onPressed: _post, icon: const Icon(Icons.send)),
+              IconButton.filled(key: const Key('board_send'), tooltip: 'Post to the board', onPressed: _post, icon: const Icon(Icons.send)),
             ]),
           ),
         ),

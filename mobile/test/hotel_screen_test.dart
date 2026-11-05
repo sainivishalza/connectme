@@ -1,15 +1,19 @@
 import 'package:connectme/core/models.dart';
 import 'package:connectme/core/theme/app_theme.dart';
 import 'package:connectme/core/theme/tokens.dart';
+import 'package:connectme/features/discovery/widgets/profile_card.dart';
 import 'package:connectme/features/hotel_mode/hotel_repository.dart';
 import 'package:connectme/features/hotel_mode/screens/hotel_screen.dart';
 import 'package:connectme/features/profile/profile_repository.dart';
 import 'package:connectme/shared/widgets/app_button.dart';
 import 'package:connectme/shared/widgets/brand_hero.dart';
 import 'package:connectme/shared/widgets/pill_tabs.dart';
+import 'package:connectme/core/network/api_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'helpers.dart';
 
 class _Refused implements LocationService {
   @override
@@ -26,6 +30,8 @@ Future<void> _pump(
   double textScale = 1,
   Size? size,
   LocationService? location,
+  List<PublicProfile> guests = const [],
+  ApiClient? api,
 }) async {
   t.view.physicalSize = size ?? const Size(800, 1800);
   t.view.devicePixelRatio = size == null ? 2 : 1;
@@ -35,7 +41,8 @@ Future<void> _pump(
       if (location != null) locationServiceProvider.overrideWithValue(location),
       currentStayProvider.overrideWith((ref) async => stay),
       detectedHotelsProvider.overrideWith((ref) async => venues),
-      hotelFeedProvider.overrideWith((ref, id) async => <PublicProfile>[]),
+      hotelFeedProvider.overrideWith((ref, id) async => guests),
+      if (api != null) hotelRepositoryProvider.overrideWithValue(HotelRepository(api)),
       hotelBoardProvider.overrideWith((ref, id) async => <BoardPost>[]),
       hotelDrinksProvider.overrideWith((ref, id) async => <String>[]),
     ],
@@ -211,6 +218,48 @@ void main() {
       expect(taps, 1);
       final dimmed = t.widgetList<Opacity>(find.byType(Opacity)).map((o) => o.opacity).toList();
       expect(dimmed, [1.0, 0.5]);
+    });
+  });
+  group('buying a drink', () {
+    final guest = PublicProfile.fromJson({'ref': 'guest1', 'mode': 'hotel', 'anonymous': true, 'intro': 'Here for the weekend'});
+
+    Future<FakeAdapter> open(WidgetTester t) async {
+      final client = fakeClient((o) async => Reply(204));
+      await _pump(t, stay: _stay(), guests: [guest], api: client, size: const Size(320, 704));
+      return client.dio.httpClientAdapter as FakeAdapter;
+    }
+
+    testWidgets('a tap on a guest asks first, and "Not now" sends nothing', (t) async {
+      final adapter = await open(t);
+      await t.tap(find.byType(ProfileCard).first, warnIfMissed: false);
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('drink_confirm')), findsOneWidget);
+      expect(adapter.requests, isEmpty, reason: 'nothing is sent before they confirm');
+      await t.tap(find.text('Not now'));
+      await t.pumpAndSettle();
+      expect(adapter.requests, isEmpty);
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 2));
+    });
+
+    testWidgets('confirming sends exactly one anonymous drink', (t) async {
+      final adapter = await open(t);
+      await t.tap(find.byType(ProfileCard).first, warnIfMissed: false);
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('drink_send')));
+      await t.pumpAndSettle();
+      expect(adapter.requests.map((r) => r.path), ['/geo/hotels/h1/drink']);
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 6));
+    });
+
+    testWidgets('the board send button is named for screen readers', (t) async {
+      await _pump(t, stay: _stay(), size: const Size(320, 704));
+      await t.tap(find.text('Board'));
+      await t.pumpAndSettle();
+      expect(find.byTooltip('Post to the board'), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 2));
     });
   });
 }

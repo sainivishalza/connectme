@@ -12,6 +12,7 @@ import '../../../shared/widgets/brand_hero.dart';
 import '../../../shared/widgets/reveal.dart';
 import '../../../shared/widgets/states.dart';
 import '../data/chat_models.dart';
+import '../chat_providers.dart';
 import '../data/chat_repository.dart';
 
 /// What the list shows: people you have not written to yet, as a row of faces
@@ -34,10 +35,11 @@ class _Chat extends _Row {
 }
 
 /// Splits conversations into the rows above. A conversation has "started" when
-/// there is something to show beneath the name.
-List<Object> chatRows(List<Conversation> all) {
-  final fresh = [for (final c in all) if (c.subtitle.trim().isEmpty && !c.isGroup) c];
-  final started = [for (final c in all) if (!(c.subtitle.trim().isEmpty && !c.isGroup)) c];
+/// this device holds a message of it ([startedIds]); groups always count as started.
+List<Object> chatRows(List<Conversation> all, Set<String> startedIds) {
+  bool isNew(Conversation c) => !c.isGroup && !startedIds.contains(c.id);
+  final fresh = [for (final c in all) if (isNew(c)) c];
+  final started = [for (final c in all) if (!isNew(c)) c];
   return [
     if (fresh.isNotEmpty) _NewMatches(fresh),
     if (fresh.isNotEmpty && started.isNotEmpty) _Heading('Messages'),
@@ -56,12 +58,19 @@ String? chatEndsIn(Conversation c, DateTime now) {
   return 'Ends in ${left.inHours} h';
 }
 
+/// The rows of the list, ready to show.
+final chatRowsProvider = FutureProvider.autoDispose<List<Object>>((ref) async {
+  final all = await ref.watch(conversationsProvider.future);
+  final started = await ref.watch(startedChatsProvider.future);
+  return chatRows(all, started);
+});
+
 class ChatListScreen extends ConsumerWidget {
   const ChatListScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final convs = ref.watch(conversationsProvider);
+    final rows = ref.watch(chatRowsProvider);
     final scheme = Theme.of(context).colorScheme;
     return LightWash(
       strength: 0.3,
@@ -86,8 +95,8 @@ class ChatListScreen extends ConsumerWidget {
           ],
         ),
         body: AsyncListView<Object>(
-          value: convs.whenData(chatRows),
-          onRefresh: () async => ref.refresh(conversationsProvider.future),
+          value: rows,
+          onRefresh: () async => ref.refresh(chatRowsProvider.future),
           emptyTitle: 'No conversations yet',
           emptyMessage: 'When you match with someone, your chat appears here.',
           emptyIcon: Icons.chat_bubble_outline,

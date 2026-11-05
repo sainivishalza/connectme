@@ -34,6 +34,18 @@ final messageCacheProvider = Provider<MessageCache?>((ref) {
   return uid == null ? null : MessageCache(ref.watch(secretStoreProvider), uid);
 });
 
+/// Ids of the conversations that have messages on this device. The server holds
+/// only ciphertext, so it cannot say which chats have been started; this device can.
+final startedChatsProvider = FutureProvider.autoDispose<Set<String>>((ref) async {
+  final cache = ref.watch(messageCacheProvider);
+  final all = await ref.watch(conversationsProvider.future);
+  if (cache == null) return <String>{};
+  return {
+    for (final c in all)
+      if (!c.isGroup && await cache.has(c.id)) c.id,
+  };
+});
+
 /// One socket per signed-in session; closed on sign-out.
 final realtimeProvider = Provider<RealtimeClient?>((ref) {
   final uid = ref.watch(_userIdProvider);

@@ -1,5 +1,8 @@
 import 'package:connectme/core/theme/app_theme.dart';
+import 'package:connectme/features/chat/chat_providers.dart';
+import 'package:connectme/features/chat/crypto/secret_store.dart';
 import 'package:connectme/features/chat/data/chat_models.dart';
+import 'package:connectme/features/chat/data/message_cache.dart';
 import 'package:connectme/features/chat/data/chat_repository.dart';
 import 'package:connectme/features/chat/screens/chat_list_screen.dart';
 import 'package:connectme/shared/widgets/skeleton.dart';
@@ -11,7 +14,9 @@ import 'package:go_router/go_router.dart';
 Conversation _c(String id, String title, {String subtitle = '', bool group = false, DateTime? ends, bool kept = false}) =>
     Conversation(id: id, title: title, subtitle: subtitle, isGroup: group, randomExpiresAt: ends, randomKeptByMe: kept);
 
-Future<List<String>> _pump(WidgetTester t, List<Conversation> list, {ThemeData? theme, double textScale = 1}) async {
+/// [started] is the set of chats with messages on this device; by default a test's chat
+/// "has been started" when it was given a subtitle.
+Future<List<String>> _pump(WidgetTester t, List<Conversation> list, {ThemeData? theme, double textScale = 1, Set<String>? started}) async {
   final went = <String>[];
   t.view.physicalSize = const Size(800, 1800);
   t.view.devicePixelRatio = 2;
@@ -32,7 +37,10 @@ Future<List<String>> _pump(WidgetTester t, List<Conversation> list, {ThemeData? 
     }),
   ]);
   await t.pumpWidget(ProviderScope(
-    overrides: [conversationsProvider.overrideWith((ref) async => list)],
+    overrides: [
+      conversationsProvider.overrideWith((ref) async => list),
+      startedChatsProvider.overrideWith((ref) async => started ?? {for (final c in list) if (c.subtitle.isNotEmpty) c.id}),
+    ],
     child: MaterialApp.router(
       theme: theme ?? AppTheme.light(),
       builder: (c, w) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(textScale)), child: w!),
@@ -48,23 +56,28 @@ Future<List<String>> _pump(WidgetTester t, List<Conversation> list, {ThemeData? 
 void main() {
   group('how the list is split', () {
     test('people you have not written to go in the strip, the rest below', () {
-      final rows = chatRows([_c('a', 'Ana', subtitle: 'See you at 8'), _c('b', 'Ben'), _c('c', 'Cleo', subtitle: 'ok')]);
+      final rows = chatRows([_c('a', 'Ana'), _c('b', 'Ben'), _c('c', 'Cleo')], {'a', 'c'});
       expect(rows, hasLength(4)); // strip, heading, two chats
     });
 
     test('with only new matches there is a strip and no heading', () {
-      expect(chatRows([_c('a', 'Ana'), _c('b', 'Ben')]), hasLength(1));
+      expect(chatRows([_c('a', 'Ana'), _c('b', 'Ben')], {}), hasLength(1));
     });
 
     test('with only started chats there is no strip', () {
-      expect(chatRows([_c('a', 'Ana', subtitle: 'hi')]), hasLength(1));
+      expect(chatRows([_c('a', 'Ana')], {'a'}), hasLength(1));
     });
 
     test('a group is never a "new match", even with nothing said yet', () {
-      expect(chatRows([_c('g', 'Friday dinner', group: true)]), hasLength(1));
+      expect(chatRows([_c('g', 'Friday dinner', group: true)], {}), hasLength(1));
     });
 
-    test('nothing in, nothing out', () => expect(chatRows([]), isEmpty));
+    test('nothing in, nothing out', () => expect(chatRows([], {}), isEmpty));
+
+    test('a match with a bio line but no messages is still a new match (the line is not a message)', () {
+      final rows = chatRows([_c('a', 'Ana', subtitle: '82% match, Loves jazz')], {});
+      expect(rows.single.runtimeType.toString(), '_NewMatches');
+    });
   });
 
   group('the screen', () {
@@ -133,6 +146,52 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsNothing);
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(hours: 2));
+    });
+  });
+
+  group('which chats have been started', () {
+    test('those with messages on this device', () async {
+      final secrets = MemorySecretStore();
+      final cache = MessageCache(secrets, 'me');
+      expect(await cache.has('a'), isFalse);
+      await cache.save('a', {
+        'm1': ChatMessage(id: 'm1', fromMe: true, kind: MsgKind.text, text: 'hi', createdAt: DateTime(2026, 1, 1)),
+      });
+      expect(await cache.has('a'), isTrue);
+      expect(await cache.has('b'), isFalse);
+      await cache.clear('a');
+      expect(await cache.has('a'), isFalse);
+    });
+
+    test('an emptied conversation counts as not started', () async {
+      final cache = MessageCache(MemorySecretStore(), 'me');
+      await cache.save('a', {});
+      expect(await cache.has('a'), isFalse);
+    });
+
+    test('the list is built from the conversations and what the device holds', () async {
+      final secrets = MemorySecretStore();
+      final cache = MessageCache(secrets, 'me');
+      await cache.save('a', {
+        'm1': ChatMessage(id: 'm1', fromMe: false, kind: MsgKind.text, text: 'hello', createdAt: DateTime(2026, 1, 1)),
+      });
+      final c = ProviderContainer(overrides: [
+        conversationsProvider.overrideWith((ref) async => [_c('a', 'Ana'), _c('b', 'Ben'), _c('g', 'Crew', group: true)]),
+        messageCacheProvider.overrideWithValue(cache),
+      ]);
+      addTearDown(c.dispose);
+      c.listen(startedChatsProvider, (_, _) {});
+      expect(await c.read(startedChatsProvider.future), {'a'});
+    });
+
+    test('with no cache (signed out) nothing counts as started', () async {
+      final c = ProviderContainer(overrides: [
+        conversationsProvider.overrideWith((ref) async => [_c('a', 'Ana')]),
+        messageCacheProvider.overrideWithValue(null),
+      ]);
+      addTearDown(c.dispose);
+      c.listen(startedChatsProvider, (_, _) {});
+      expect(await c.read(startedChatsProvider.future), isEmpty);
     });
   });
 

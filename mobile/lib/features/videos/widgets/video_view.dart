@@ -92,6 +92,7 @@ Future<void> showClipDialog(BuildContext context, WidgetRef ref, String clipId) 
             right: 4,
             child: IconButton(
               key: const Key('close_clip'),
+              tooltip: 'Close',
               color: Colors.white,
               icon: const Icon(Icons.close),
               onPressed: () => Navigator.pop(c),

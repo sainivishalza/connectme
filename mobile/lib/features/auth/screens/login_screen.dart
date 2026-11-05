@@ -77,6 +77,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         decoration: InputDecoration(
                           labelText: l?.loginPassword ?? 'Password',
                           suffixIcon: IconButton(
+                            tooltip: _hide ? 'Show password' : 'Hide password',
                             icon: Icon(
                               _hide ? Icons.visibility : Icons.visibility_off,
                             ),

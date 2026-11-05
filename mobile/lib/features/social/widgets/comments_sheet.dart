@@ -122,8 +122,8 @@ class _CommentsSheetState extends State<CommentsSheet> {
                                 ]),
                                 subtitle: Text(x.body),
                                 trailing: (x.mine || widget.canModerate)
-                                    ? IconButton(key: Key('delete_comment_${x.id}'), icon: const Icon(Icons.delete_outline), onPressed: () => _delete(x))
-                                    : IconButton(key: Key('report_comment_${x.id}'), icon: const Icon(Icons.flag_outlined), onPressed: () => _report(x)),
+                                    ? IconButton(key: Key('delete_comment_${x.id}'), tooltip: 'Delete comment', icon: const Icon(Icons.delete_outline), onPressed: () => _delete(x))
+                                    : IconButton(key: Key('report_comment_${x.id}'), tooltip: 'Report comment', icon: const Icon(Icons.flag_outlined), onPressed: () => _report(x)),
                               );
                             },
                           ),
@@ -144,6 +144,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
               ),
               IconButton.filled(
                 key: const Key('send_comment'),
+                tooltip: 'Send comment',
                 onPressed: _text.text.trim().length < 3 || _sending ? null : _send,
                 icon: const Icon(Icons.send),
               ),

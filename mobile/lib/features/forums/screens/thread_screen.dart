@@ -146,9 +146,9 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
                 Text(timeAgo(r.createdAt), style: t.textTheme.bodySmall),
                 const Spacer(),
                 if (r.mine)
-                  IconButton(key: Key('delete_reply_${r.id}'), visualDensity: VisualDensity.compact, icon: const Icon(Icons.delete_outline, size: 20), onPressed: () => _deleteReply(r))
+                  IconButton(key: Key('delete_reply_${r.id}'), tooltip: 'Delete reply', visualDensity: VisualDensity.compact, icon: const Icon(Icons.delete_outline, size: 20), onPressed: () => _deleteReply(r))
                 else
-                  IconButton(key: Key('report_reply_${r.id}'), visualDensity: VisualDensity.compact, icon: const Icon(Icons.flag_outlined, size: 20), onPressed: () => _report('replies', r.id)),
+                  IconButton(key: Key('report_reply_${r.id}'), tooltip: 'Report reply', visualDensity: VisualDensity.compact, icon: const Icon(Icons.flag_outlined, size: 20), onPressed: () => _report('replies', r.id)),
               ]),
               Text(r.body, style: t.textTheme.bodyMedium),
             ]),
@@ -175,7 +175,7 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  IconButton.filled(key: const Key('reply_send'), onPressed: _sending ? null : _send, icon: const Icon(Icons.send)),
+                  IconButton.filled(key: const Key('reply_send'), tooltip: 'Send reply', onPressed: _sending ? null : _send, icon: const Icon(Icons.send)),
                 ]),
               ),
             ),

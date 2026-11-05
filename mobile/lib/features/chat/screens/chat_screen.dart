@@ -1115,7 +1115,7 @@ class _ReplyBar extends StatelessWidget {
             Text(quote, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.textTheme.bodySmall),
           ]),
         ),
-        IconButton(key: const Key('reply_cancel'), onPressed: onClose, icon: const Icon(Icons.close)),
+        IconButton(key: const Key('reply_cancel'), tooltip: 'Cancel reply', onPressed: onClose, icon: const Icon(Icons.close)),
       ]),
     );
   }

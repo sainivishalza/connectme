@@ -5,9 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/models.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../shared/widgets/app_snack.dart';
+import '../../../shared/widgets/skeleton.dart';
 import '../../../shared/widgets/states.dart';
 import '../payments_repository.dart';
 import '../widgets/tier_card.dart';
+
+/// A calendar day the way the person's device writes it ("Nov 5, 2026"), not
+/// as a raw timestamp.
+String _day(BuildContext context, DateTime d) => MaterialLocalizations.of(context).formatShortDate(d.toLocal());
 
 /// Subscription tiers.
 class SubscriptionScreen extends ConsumerStatefulWidget {
@@ -55,7 +60,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(AppLocalizations.of(context)?.sSubscription ?? 'Subscription')),
       body: acct.when(
-        loading: () => const Loader(),
+        loading: () => const SkeletonList(count: 3),
         error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(accountProvider)),
         data: (a) => RefreshIndicator(
           onRefresh: () async => ref.refresh(accountProvider.future),
@@ -65,9 +70,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
               if (a.tier.isNotEmpty && a.endsAt != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(a.cancelsAtEnd
-                      ? 'Ends on ${a.endsAt!.toLocal().toString().split(' ').first}'
-                      : 'Renews on ${a.endsAt!.toLocal().toString().split(' ').first}'),
+                  child: Text(a.cancelsAtEnd ? 'Ends on ${_day(context, a.endsAt!)}' : 'Renews on ${_day(context, a.endsAt!)}', key: const Key('plan_date')),
                 ),
               for (final t in tiers)
                 Padding(
@@ -91,16 +94,23 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
 }
 
 /// Coin shop.
-class CoinShopScreen extends ConsumerWidget {
+class CoinShopScreen extends ConsumerStatefulWidget {
   const CoinShopScreen({super.key});
+  @override
+  ConsumerState<CoinShopScreen> createState() => _CoinShopScreenState();
+}
+
+class _CoinShopScreenState extends ConsumerState<CoinShopScreen> {
+  /// The pack whose checkout is opening: a second tap must not open a second one.
+  String? _buying;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final acct = ref.watch(accountProvider);
     return Scaffold(
       appBar: AppBar(title: Text(AppLocalizations.of(context)?.sCoins ?? 'Coins')),
       body: acct.when(
-        loading: () => const Loader(),
+        loading: () => const SkeletonList(count: 3),
         error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(accountProvider)),
         data: (a) => RefreshIndicator(
           onRefresh: () async => ref.refresh(accountProvider.future),
@@ -135,9 +145,10 @@ class CoinShopScreen extends ConsumerWidget {
                       leading: Icon(Icons.monetization_on_outlined, color: ModeLight.lamplight.solid),
                       title: Text('${p.coins} coins', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                       trailing: FilledButton(
-                        onPressed: () => _buy(context, ref, p),
+                        key: Key('buy_${p.id}'),
+                        onPressed: _buying == null ? () => _buy(p) : null,
                         style: FilledButton.styleFrom(minimumSize: const Size(84, 42)),
-                        child: Text(p.price),
+                        child: _buying == p.id ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Text(p.price),
                       ),
                     ),
                   ),
@@ -149,11 +160,13 @@ class CoinShopScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _buy(BuildContext context, WidgetRef ref, CoinPack p) async {
+  Future<void> _buy(CoinPack p) async {
+    setState(() => _buying = p.id);
     await guarded(context, () async {
       final url = await ref.read(paymentsRepositoryProvider).buyCoins(p.id);
       await ref.read(urlOpenerProvider).open(url);
     });
+    if (mounted) setState(() => _buying = null);
   }
 }
 
@@ -176,7 +189,7 @@ class GiftsScreen extends ConsumerWidget {
           child: ListTile(
             leading: const Icon(Icons.card_giftcard),
             title: Text(g.name),
-            subtitle: Text('From someone special on ${g.createdAt.toLocal().toString().split('.').first}'),
+            subtitle: Text('From someone special on ${_day(context, g.createdAt)}'),
           ),
         ),
       ),
@@ -188,39 +201,77 @@ class GiftsScreen extends ConsumerWidget {
 Future<void> showGiftShop(BuildContext context, WidgetRef ref, {required String toRef}) {
   return showModalBottomSheet<void>(
     context: context, useRootNavigator: true,
+    isScrollControlled: true,
     showDragHandle: true,
-    builder: (c) => Consumer(
-      builder: (c, ref, _) {
-        final cat = ref.watch(giftCatalogProvider);
-        return cat.when(
-          loading: () => const SizedBox(height: 200, child: Loader()),
-          error: (e, _) => SizedBox(height: 200, child: ErrorView(error: e, onRetry: () => ref.invalidate(giftCatalogProvider))),
-          data: (gifts) => ListView(
-            shrinkWrap: true,
-            children: [
-              for (final g in gifts)
-                ListTile(
-                  key: Key('gift_${g.id}'),
-                  leading: const Icon(Icons.card_giftcard),
-                  title: Text(g.name),
-                  trailing: Text('${g.coins} coins'),
-                  onTap: () async {
-                    final nav = Navigator.of(c);
-                    final ok = await guarded(c, () => ref.read(paymentsRepositoryProvider).sendGift(
-                          toRef: toRef,
-                          giftId: g.id,
-                          requestId: '${DateTime.now().microsecondsSinceEpoch}-${g.id}',
-                        ));
-                    if (ok) {
-                      ref.invalidate(accountProvider);
-                      nav.pop();
-                    }
-                  },
-                ),
-            ],
-          ),
-        );
-      },
-    ),
+    builder: (c) => _GiftSheet(toRef: toRef),
   );
+}
+
+class _GiftSheet extends ConsumerStatefulWidget {
+  const _GiftSheet({required this.toRef});
+  final String toRef;
+  @override
+  ConsumerState<_GiftSheet> createState() => _GiftSheetState();
+}
+
+class _GiftSheetState extends ConsumerState<_GiftSheet> {
+  /// True while a gift is being sent: a second tap must not spend coins twice.
+  bool _sending = false;
+
+  Future<void> _send(Gift g) async {
+    if (_sending) return;
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        key: const Key('gift_confirm'),
+        title: Text('Send ${g.name}?'),
+        content: Text('It costs ${g.coins} coins.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(AppLocalizations.of(context)?.sNotNow ?? 'Not now')),
+          FilledButton(key: const Key('gift_send'), onPressed: () => Navigator.pop(d, true), child: const Text('Send gift')),
+        ],
+      ),
+    );
+    if (yes != true || !mounted || _sending) return;
+    setState(() => _sending = true);
+    final nav = Navigator.of(context);
+    final ok = await guarded(context, () => ref.read(paymentsRepositoryProvider).sendGift(
+          toRef: widget.toRef,
+          giftId: g.id,
+          requestId: '${DateTime.now().microsecondsSinceEpoch}-${g.id}',
+        ));
+    if (ok) {
+      ref.invalidate(accountProvider);
+      nav.pop();
+    } else if (mounted) {
+      setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cat = ref.watch(giftCatalogProvider);
+    final t = Theme.of(context);
+    return SafeArea(
+      child: cat.when(
+        loading: () => const SizedBox(height: 240, child: SkeletonList(count: 3)),
+        error: (e, _) => SizedBox(height: 240, child: ErrorView(error: e, onRetry: () => ref.invalidate(giftCatalogProvider))),
+        data: (gifts) => ListView(
+          shrinkWrap: true,
+          children: [
+            Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 8), child: Text('Send a gift', style: t.textTheme.titleLarge)),
+            for (final g in gifts)
+              ListTile(
+                key: Key('gift_${g.id}'),
+                enabled: !_sending,
+                leading: const Icon(Icons.card_giftcard),
+                title: Text(g.name),
+                trailing: Text('${g.coins} coins'),
+                onTap: () => _send(g),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

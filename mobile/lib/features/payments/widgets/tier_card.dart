@@ -56,19 +56,32 @@ class TierCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(info.name, style: t.textTheme.titleLarge),
-                if (popular) ...[
-                  const SizedBox(width: 10),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                    decoration: BoxDecoration(gradient: ModeLight.lamplight.gradient, borderRadius: BorderRadius.circular(Radii.pill)),
-                    child: Text('Most popular', style: t.textTheme.labelSmall?.copyWith(color: ModeLight.lamplight.ink, fontWeight: FontWeight.w800)),
+                // The badge drops under the name when the two do not fit side by side.
+                Expanded(
+                  flex: 3,
+                  child: Wrap(
+                    spacing: 10,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(info.name, style: t.textTheme.titleLarge),
+                      if (popular)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                          decoration: BoxDecoration(gradient: ModeLight.lamplight.gradient, borderRadius: BorderRadius.circular(Radii.pill)),
+                          child: Text('Most popular', style: t.textTheme.labelSmall?.copyWith(color: ModeLight.lamplight.ink, fontWeight: FontWeight.w800)),
+                        ),
+                    ],
                   ),
-                ],
-                const Spacer(),
-                Text(info.price, style: t.textTheme.titleMedium),
+                ),
+                const SizedBox(width: 12),
+                // The price shrinks before it pushes the name off the card.
+                Flexible(
+                  flex: 2,
+                  child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text(info.price, style: t.textTheme.titleMedium)),
+                ),
               ],
             ),
             const SizedBox(height: 10),

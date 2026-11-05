@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/analytics.dart';
 import '../../../core/models.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../shared/widgets/app_snack.dart';
@@ -27,7 +28,14 @@ class SubscriptionScreen extends ConsumerStatefulWidget {
 class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
   String? _busy;
 
+  @override
+  void initState() {
+    super.initState();
+    ref.read(analyticsProvider).track('paywall_viewed', source: 'plan_screen');
+  }
+
   Future<void> _choose(String tier) async {
+    ref.read(analyticsProvider).track('plan_selected', source: 'plan_screen', item: tier);
     setState(() => _busy = tier);
     await guarded(context, () async {
       final url = await ref.read(paymentsRepositoryProvider).subscribe(tier);
@@ -161,6 +169,12 @@ class _CoinShopScreenState extends ConsumerState<CoinShopScreen> {
   String? _buying;
 
   @override
+  void initState() {
+    super.initState();
+    ref.read(analyticsProvider).track('paywall_viewed', source: 'coin_shop');
+  }
+
+  @override
   Widget build(BuildContext context) {
     final acct = ref.watch(accountProvider);
     return Scaffold(
@@ -219,6 +233,7 @@ class _CoinShopScreenState extends ConsumerState<CoinShopScreen> {
   }
 
   Future<void> _buy(CoinPack p) async {
+    ref.read(analyticsProvider).track('pack_selected', source: 'coin_shop', item: p.id);
     setState(() => _buying = p.id);
     await guarded(context, () async {
       final url = await ref.read(paymentsRepositoryProvider).buyCoins(p.id);

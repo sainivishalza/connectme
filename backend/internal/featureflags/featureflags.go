@@ -80,6 +80,7 @@ func registry() []Feature {
 		{Key: "chapters", Title: "Profile stories", Description: "Short written chapters on a profile.", Group: "Profile", Default: true},
 		{Key: "levels", Title: "Levels and leaderboards", Description: "Charm and supporter levels from gifts.", Group: "Profile", Default: true},
 		{Key: "sponsors", Title: "Sponsored cards", Description: "Sponsored placements in the feed.", Group: "Business", Default: true},
+		{Key: "analytics", Title: "Purchase analytics", Description: "Counts paywall and purchase steps (which offer was shown, which plan was picked) to see what members find worth buying. First-party, no messages or profile content.", Group: "Business", Default: false},
 		{Key: "investors", Title: "Investor board", Description: "Public ownership board and pledges.", Group: "Business", Default: false,
 			needs: func(c config.Config) string {
 				if !c.EnableInvestors {

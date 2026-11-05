@@ -2,6 +2,7 @@
 package server
 
 import (
+	"connectme/internal/analytics"
 	"context"
 	"log/slog"
 	"net/http"
@@ -105,6 +106,7 @@ func New(d Deps) *http.Server {
 	r.Mount("/users", users.Routes(usersSvc, d.Redis.Client, secret))
 	r.Mount("/media", users.MediaRoutes(usersSvc, d.Redis.Client, secret))
 
+	r.With(flags.Gate("analytics")).Mount("/analytics", analytics.Routes(analytics.NewService(d.PG), d.Redis.Client, secret))
 	r.With(flags.Gate("quiz")).Mount("/quiz", quiz.Routes(quiz.NewService(d.PG), d.Redis.Client, secret))
 	followsSvc := follows.NewService(d.PG, usersSvc)
 	r.With(flags.Gate("follows")).Mount("/follows", follows.Routes(followsSvc, d.Redis.Client, secret))

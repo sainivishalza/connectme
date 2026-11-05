@@ -7,6 +7,7 @@ Generated from the running router by `UPDATE_SECURITY_ROUTES=1 go test ./interna
 
 | Method | Path | Auth | Role | Rate limit | Ownership / object check |
 |---|---|---|---|---|---|
+| POST | `/analytics/events` | user | user | 300 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | POST | `/audio/rooms/{id}/hand` | user | user | 60 | spot-checked: host-only actions (roles, end) filter on host_id in SQL; listeners must be verified, not banned and not blocked by the host |
 | POST | `/audio/rooms/{id}/join` | user | user | 120 | spot-checked: host-only actions (roles, end) filter on host_id in SQL; listeners must be verified, not banned and not blocked by the host |
 | POST | `/audio/rooms/{id}/leave` | user | user | 120 | spot-checked: host-only actions (roles, end) filter on host_id in SQL; listeners must be verified, not banned and not blocked by the host |

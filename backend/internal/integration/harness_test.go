@@ -105,7 +105,7 @@ func setup(t *testing.T) *env {
 	}
 	// Live, audio, videos and the investor board ship switched off; the feature tests need them on. The
 	// switches live in the database, so every test starts from the same state.
-	if _, err := db.Exec(ctx, `INSERT INTO feature_flags (key, enabled) VALUES ('live', true), ('audio', true), ('video', true), ('investors', true)
+	if _, err := db.Exec(ctx, `INSERT INTO feature_flags (key, enabled) VALUES ('live', true), ('audio', true), ('video', true), ('investors', true), ('analytics', true)
 		ON CONFLICT (key) DO UPDATE SET enabled = true`); err != nil {
 		t.Fatal(err)
 	}

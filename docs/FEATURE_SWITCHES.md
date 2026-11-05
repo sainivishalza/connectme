@@ -14,7 +14,7 @@ Every optional feature can be turned on or off from the admin dashboard (sign in
 
 | Ships **off** | Ships **on** |
 |---|---|
-| Live streams, Audio rooms, Short videos, Investor board | Calls, Moments / Little Universe / Missed connections, Nearby groups, Forums, Follows, Group dates, Random chat, Games, Compatibility quiz, Profile stories, Levels, Sponsored cards |
+| Live streams, Audio rooms, Short videos, Investor board, Purchase analytics | Calls, Moments / Little Universe / Missed connections, Nearby groups, Forums, Follows, Group dates, Random chat, Games, Compatibility quiz, Profile stories, Levels, Sponsored cards |
 
 Defaults live in `backend/internal/featureflags/featureflags.go`. A row in `feature_flags` overrides the default; deleting the row goes back to it.
 
@@ -28,3 +28,7 @@ Sign-in, profiles, matching, chat, hotel mode and location, safety tools, privac
 2. Mount its routes behind `flags.Gate("<key>")` in `internal/server/server.go`.
 3. In the Flutter app, tag the tile or button with the same key (`ref.features.allows('<key>')`) and add the key to `Features._launchDefaults` only if it ships on.
 4. Add a test that the routes answer `404` while off, and regenerate `docs/SECURITY_ROUTES.md`.
+
+## Purchase analytics (ships off)
+
+Counts which paywall or offer was shown and which plan or coin pack was picked, so the offers can be improved. It is first-party (nothing leaves the server), and only fixed values can be stored: an event name, a screen name and a plan or pack id, never free text, so no message, profile detail or location can be recorded. The member id is dropped if the account is erased. Switch it on only after your privacy notice says it is collected. The funnel queries are in `docs/MONETIZATION_METRICS.md`.

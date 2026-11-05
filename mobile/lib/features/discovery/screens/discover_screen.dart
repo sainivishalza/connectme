@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/analytics.dart';
 import '../../../core/models.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/network/api_client.dart';
@@ -235,13 +236,20 @@ class _SwipeDeckState extends ConsumerState<SwipeDeck> {
   }
 
   void _offerUpgrade(String message) {
+    ref.read(analyticsProvider).track('paywall_viewed', source: 'like_limit');
     showDialog<void>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(AppLocalizations.of(context)?.sGetMore ?? 'Get more'),
         content: Text(message),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: Text(AppLocalizations.of(context)?.sNotNow ?? 'Not now')),
+          TextButton(
+            onPressed: () {
+              ref.read(analyticsProvider).track('upsell_dismissed', source: 'like_limit');
+              Navigator.pop(c);
+            },
+            child: Text(AppLocalizations.of(context)?.sNotNow ?? 'Not now'),
+          ),
           FilledButton(
             onPressed: () {
               Navigator.pop(c);
@@ -409,7 +417,7 @@ class LikesYouList extends ConsumerWidget {
       error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(likesYouProvider)),
       data: (l) {
         if (l.locked) {
-          return EmptyState(
+          final locked = EmptyState(
             icon: Icons.favorite_border,
             title: l.count == 0 ? 'No likes yet' : '${l.count} ${l.count == 1 ? 'person likes' : 'people like'} you',
             message: l.count == 0 ? 'Keep swiping.' : 'Upgrade to Gold to see who.',
@@ -417,6 +425,8 @@ class LikesYouList extends ConsumerWidget {
                 ? null
                 : AppButton(label: 'See plans', onPressed: () => context.push('/profile/premium')),
           );
+          // Only an actual offer counts as a paywall view, not "No likes yet".
+          return l.count == 0 ? locked : TrackView(name: 'paywall_viewed', source: 'likes_you', child: locked);
         }
         return AsyncListView<PublicProfile>(
           value: AsyncValue.data(l.profiles),

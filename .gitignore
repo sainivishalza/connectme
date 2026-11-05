@@ -26,3 +26,6 @@ ops/dev/test_account_2.txt
 backend/firebase-key.json
 **/firebase-key.json
 **/google-services.json
+
+# Demo-data backups of a test account
+ops/dev/demo_data/.state/

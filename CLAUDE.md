@@ -8,7 +8,7 @@ Tests that touch the databases need the compose stack and these variables (other
 - Everything: `make check` (build, vet, `go test -race`, `flutter analyze`, `flutter test`, `pytest`, realtime tests, `govulncheck`).
 - Backend: `cd backend && go test ./...` (run the API from `backend/` with `.env` sourced).
 - App: `cd mobile && flutter analyze && flutter test`.
-- Web preview: `flutter build web --release --dart-define=DESIGN_GALLERY=true --dart-define=API_BASE=http://127.0.0.1:8080`, serve `mobile/build/web` on port 3000 (the only origin the API allows).
+- Web preview: `flutter build web --release --dart-define=DESIGN_GALLERY=true --dart-define=API_BASE=http://127.0.0.1:8080 --dart-define=REALTIME_BASE=http://localhost:3001` (without the relay address the web app tries the page server for its socket), serve `mobile/build/web` on port 3000 (the only origin the API allows).
 
 ## Claude Code setup
 

@@ -81,20 +81,26 @@ class ApiClient {
       final r = await _refreshDio.post('/auth/refresh',
           data: {'refresh_token': t.refresh},
           options: Options(validateStatus: (_) => true));
-      if (r.statusCode == 200 && r.data is Map) {
+      final code = r.statusCode ?? 0;
+      if (code == 200 && r.data is Map) {
         final m = r.data as Map;
         await tokens.write(Tokens(
             access: m['access_token'] as String,
             refresh: m['refresh_token'] as String));
         return true;
       }
+      // Only a clear refusal means the session is over. A rate limit (429), a
+      // server error or an odd reply says nothing about the session: keep it
+      // and let the caller try again later, instead of signing the person out.
+      if (code == 400 || code == 401 || code == 403) {
+        await tokens.clear();
+        onSessionExpired?.call();
+      }
+      return false;
     } on DioException {
       // Offline: keep the session, let the caller see a network error.
       return false;
     }
-    await tokens.clear();
-    onSessionExpired?.call();
-    return false;
   }
 
   Future<dynamic> request(

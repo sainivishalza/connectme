@@ -5,11 +5,12 @@ import 'package:connectme/features/profile/profile_repository.dart';
 import 'package:connectme/features/profile/screens/profile_screen.dart';
 import 'package:connectme/shared/widgets/skeleton.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
-OwnProfile _me({String mode = 'open', String name = 'Maya'}) => OwnProfile(ref: 'r', mode: mode, displayName: name, age: 29);
+OwnProfile _me({String mode = 'open', String name = 'Maya', String mood = ''}) => OwnProfile(ref: 'r', mode: mode, displayName: name, age: 29, mood: mood);
 
 Future<List<String>> _pump(
   WidgetTester t, {
@@ -17,10 +18,11 @@ Future<List<String>> _pump(
   Account? account,
   ThemeData? theme,
   double textScale = 1,
+  Size? size,
 }) async {
   final went = <String>[];
-  t.view.physicalSize = const Size(800, 2400);
-  t.view.devicePixelRatio = 2;
+  t.view.physicalSize = size ?? const Size(800, 2400);
+  t.view.devicePixelRatio = size == null ? 2 : 1;
   addTearDown(t.view.reset);
   GoRoute stub(String path) => GoRoute(path: path, builder: (_, _) {
         went.add(path);
@@ -92,6 +94,30 @@ void main() {
         await t.scrollUntilVisible(find.byKey(Key(k)), 300, scrollable: find.byType(Scrollable).first);
         expect(find.byKey(Key(k)), findsOneWidget, reason: k);
       }
+    });
+  });
+
+  group('the status in the header', () {
+    for (final status in ['Free this weekend', 'Up for a coffee', 'Just here to chat']) {
+      testWidgets('"$status" is shown in full on your phone', (t) async {
+        await _pump(t, me: () async => _me(mood: status), size: const Size(320, 704), textScale: 1.15);
+        final text = find.descendant(of: find.byKey(const Key('status_pill')), matching: find.text(status));
+        expect(text, findsOneWidget);
+        expect(t.renderObject<RenderParagraph>(text).didExceedMaxLines, isFalse, reason: 'a status must not be cut to "Free this..."');
+        await t.pumpWidget(const SizedBox());
+        await t.pump(const Duration(seconds: 2));
+      });
+    }
+
+    testWidgets('it sits under the name and the chips, across the whole card', (t) async {
+      await _pump(t, me: () async => _me(mood: 'Free this weekend'), size: const Size(320, 704));
+      final header = t.getRect(find.byKey(const Key('profile_header')));
+      final pill = t.getRect(find.byKey(const Key('status_pill')));
+      final chip = t.getRect(find.byKey(const Key('mode_chip')));
+      expect(pill.top, greaterThan(chip.bottom));
+      expect(pill.left, lessThan(header.left + 30), reason: 'it starts at the card edge, not beside the avatar');
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 2));
     });
   });
 

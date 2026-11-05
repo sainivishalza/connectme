@@ -481,37 +481,40 @@ class _Header extends StatelessWidget {
         borderRadius: BorderRadius.circular(Radii.hero),
         border: Border.all(color: light.solid.withValues(alpha: 0.18)),
       ),
-      child: Row(
-      children: [
-        Avatar(name: p.displayName, photoPath: p.photos.isEmpty ? null : p.photos.first.path, radius: 44, mode: p.mode),
-        const SizedBox(width: 18),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(p.displayName.isEmpty ? 'Add your name' : p.displayName, style: t.textTheme.headlineMedium),
-              const SizedBox(height: 8),
-              Wrap(spacing: 8, runSpacing: 6, children: [
-                Chip(label: Text('${p.age} years'), visualDensity: VisualDensity.compact),
-                Chip(
-                  key: const Key('mode_chip'),
-                  avatar: Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, gradient: light.gradient)),
-                  label: Text(light.label),
-                  visualDensity: VisualDensity.compact,
-                ),
-              ]),
-              const SizedBox(height: 10),
-              _StatusLine(status: p.mood, onTap: onStatus),
-              if (!p.emailVerified)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text('Email not verified', style: TextStyle(color: t.colorScheme.error)),
-                ),
-            ],
-          ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(
+          children: [
+            Avatar(name: p.displayName, photoPath: p.photos.isEmpty ? null : p.photos.first.path, radius: 44, mode: p.mode),
+            const SizedBox(width: 18),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(p.displayName.isEmpty ? 'Add your name' : p.displayName, style: t.textTheme.headlineMedium),
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 8, runSpacing: 6, children: [
+                    Chip(label: Text('${p.age} years'), visualDensity: VisualDensity.compact),
+                    Chip(
+                      key: const Key('mode_chip'),
+                      avatar: Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, gradient: light.gradient)),
+                      label: Text(light.label),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ]),
+                ],
+              ),
+            ),
+          ],
         ),
-      ],
-    ),
+        // The status gets the whole width of the card, so a full line is not cut short.
+        const SizedBox(height: 10),
+        _StatusLine(status: p.mood, onTap: onStatus),
+        if (!p.emailVerified)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text('Email not verified', style: TextStyle(color: t.colorScheme.error)),
+          ),
+      ]),
     );
   }
 }
@@ -545,7 +548,7 @@ class _StatusLine extends StatelessWidget {
                     Flexible(child: Text('Set a status', maxLines: 1, overflow: TextOverflow.ellipsis, style: t.textTheme.labelLarge?.copyWith(color: t.colorScheme.onSurfaceVariant))),
                   ])
                 : Row(mainAxisSize: MainAxisSize.min, children: [
-                    Flexible(child: StatusPill(text: status)),
+                    Flexible(child: StatusPill(text: status, maxLines: 2)),
                     const SizedBox(width: 6),
                     Icon(Icons.edit_outlined, size: 14, color: t.colorScheme.onSurfaceVariant),
                   ]),

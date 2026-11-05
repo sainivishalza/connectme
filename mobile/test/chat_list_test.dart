@@ -93,6 +93,13 @@ void main() {
       expect(find.byKey(const Key('new_match_a')), findsNothing, reason: 'a started chat is not a new match');
     });
 
+    testWidgets('a long name under a new match shrinks instead of being cut short', (t) async {
+      await _pump(t, [_c('a', 'Anonymous')], started: {});
+      final label = find.descendant(of: find.byKey(const Key('new_match_a')), matching: find.text('Anonymous'));
+      expect(label, findsOneWidget);
+      expect(find.ancestor(of: label, matching: find.byType(FittedBox)), findsOneWidget);
+    });
+
     testWidgets('tapping a new match opens that conversation', (t) async {
       final went = await _pump(t, [_c('a', 'Ana', subtitle: 'hello'), _c('b', 'Ben')]);
       await t.tap(find.byKey(const Key('new_match_b')));

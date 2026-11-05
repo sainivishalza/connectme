@@ -469,36 +469,36 @@ class _HotelIntro extends StatelessWidget {
     final t = Theme.of(context);
     const light = ModeLight.lamplight;
     return Container(
-      padding: const EdgeInsets.all(20),
+      key: const Key('hotel_intro'),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         gradient: light.wash(t.brightness),
         borderRadius: BorderRadius.circular(Radii.hero),
         border: Border.all(color: light.solid.withValues(alpha: 0.3)),
       ),
-      child: Row(
+      // The icon sits beside the title only, so the explanation can use the card's
+      // full width instead of a narrow column (it took a third of a small screen).
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: light.gradient,
-              boxShadow: [BoxShadow(color: light.solid.withValues(alpha: 0.4), blurRadius: 16, offset: const Offset(0, 6))],
-            ),
-            child: Icon(Icons.hotel_outlined, color: light.ink, size: 22),
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: light.gradient,
+                  boxShadow: [BoxShadow(color: light.solid.withValues(alpha: 0.4), blurRadius: 16, offset: const Offset(0, 6))],
+                ),
+                child: Icon(Icons.hotel_outlined, color: light.ink, size: 22),
+              ),
+              const SizedBox(width: 14),
+              Expanded(child: Text('Meet people staying where you are', style: t.textTheme.titleMedium)),
+            ],
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Meet people staying where you are', style: t.textTheme.titleMedium),
-                const SizedBox(height: 6),
-                Text('Anonymous by default. Your stay data auto-deletes 24h after checkout.', style: t.textTheme.bodyMedium),
-              ],
-            ),
-          ),
+          const SizedBox(height: 10),
+          Text('Anonymous by default. Your stay data auto-deletes 24h after checkout.', style: t.textTheme.bodyMedium),
         ],
       ),
     );

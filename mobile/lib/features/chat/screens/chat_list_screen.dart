@@ -149,7 +149,7 @@ class _NewMatchesStrip extends StatelessWidget {
               borderRadius: BorderRadius.circular(Radii.card),
               onTap: () => context.push('/chats/${c.id}?group=0'),
               child: SizedBox(
-                width: 76,
+                width: 84,
                 child: Column(children: [
                   Container(
                     padding: const EdgeInsets.all(3),
@@ -161,7 +161,8 @@ class _NewMatchesStrip extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Text(c.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.textTheme.labelMedium),
+                  // Shrinks a little rather than cutting a name like "Anonymous" short.
+                  FittedBox(fit: BoxFit.scaleDown, child: Text(c.title, maxLines: 1, style: t.textTheme.labelMedium)),
                 ]),
               ),
             );

@@ -20,9 +20,12 @@ const kStatusPresets = [
 /// A person's status as a small pill: a dot and a short line. On a photo it is
 /// light glass ([onDark]); elsewhere it is a quiet tinted pill.
 class StatusPill extends StatelessWidget {
-  const StatusPill({super.key, required this.text, this.onDark = false});
+  const StatusPill({super.key, required this.text, this.onDark = false, this.maxLines = 1});
   final String text;
   final bool onDark;
+
+  /// How many lines the text may take: one on a card, two where there is room.
+  final int maxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +46,7 @@ class StatusPill extends StatelessWidget {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, gradient: ModeLight.daylight.gradient)),
             const SizedBox(width: 8),
-            Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.textTheme.labelMedium?.copyWith(color: ink))),
+            Flexible(child: Text(text, maxLines: maxLines, overflow: TextOverflow.ellipsis, style: t.textTheme.labelMedium?.copyWith(color: ink))),
           ]),
         ),
       ),

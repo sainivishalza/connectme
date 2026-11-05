@@ -18,9 +18,10 @@ Future<void> _pump(
   List<Hotel> venues = const [],
   ThemeData? theme,
   double textScale = 1,
+  Size? size,
 }) async {
-  t.view.physicalSize = const Size(800, 1800);
-  t.view.devicePixelRatio = 2;
+  t.view.physicalSize = size ?? const Size(800, 1800);
+  t.view.devicePixelRatio = size == null ? 2 : 1;
   addTearDown(t.view.reset);
   await t.pumpWidget(ProviderScope(
     overrides: [
@@ -50,6 +51,14 @@ void main() {
       final button = t.widget<AppButton>(find.byKey(const Key('detect')));
       expect(button.light, ModeLight.lamplight, reason: 'the main action wears the mode\'s light');
       expect(button.label, 'Find my venue');
+    });
+
+    testWidgets('the intro card gives its explanation the whole card width on your phone', (t) async {
+      await _pump(t, size: const Size(320, 704), textScale: 1.15);
+      final card = t.getRect(find.byKey(const Key('hotel_intro')));
+      final body = t.getRect(find.text('Anonymous by default. Your stay data auto-deletes 24h after checkout.'));
+      expect(body.width, greaterThan(card.width * 0.8), reason: 'the explanation is not squeezed beside the icon');
+      expect(body.left, lessThan(card.left + 30), reason: 'it starts at the card edge, under the icon, not beside it');
     });
 
     testWidgets('the page wears lamplight, not coral', (t) async {

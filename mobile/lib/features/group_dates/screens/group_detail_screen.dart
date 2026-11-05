@@ -66,10 +66,12 @@ class GroupDetailScreen extends ConsumerWidget {
                   ),
                 ],
                 const SizedBox(height: 8),
-                OutlinedButton.icon(
+                AppButton(
+                  key: const Key('ideas'),
+                  outlined: true,
                   onPressed: () => _ideas(context, ref),
-                  icon: const Icon(Icons.lightbulb_outline),
-                  label: Text(AppLocalizations.of(context)?.sDateIdeas ?? 'Date ideas'),
+                  icon: Icons.lightbulb_outline,
+                  label: AppLocalizations.of(context)?.sDateIdeas ?? 'Date ideas',
                 ),
                 if (mine.isNotEmpty) ...[
                   const SizedBox(height: 24),
@@ -105,8 +107,10 @@ class GroupDetailScreen extends ConsumerWidget {
     if (s == null || !context.mounted) return;
     await showModalBottomSheet<void>(
       context: context, useRootNavigator: true,
+      isScrollControlled: true,
+      showDragHandle: true,
       builder: (_) => ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         shrinkWrap: true,
         children: [
           if (s!.plan.isNotEmpty) ...[
@@ -190,7 +194,7 @@ class _InviteSheetState extends ConsumerState<InviteSheet> {
           const SizedBox(height: 8),
           Row(children: [
             Expanded(child: TextField(key: const Key('invite_ref'), controller: _ref, decoration: const InputDecoration(labelText: 'Profile code'))),
-            IconButton(onPressed: () => _invite(_ref.text.trim()), icon: const Icon(Icons.send)),
+            IconButton(key: const Key('invite_send'), tooltip: 'Send invitation', onPressed: () => _invite(_ref.text.trim()), icon: const Icon(Icons.send)),
           ]),
           const SizedBox(height: 12),
           Text('People nearby', style: Theme.of(context).textTheme.titleSmall),

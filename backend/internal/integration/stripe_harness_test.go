@@ -27,6 +27,7 @@ type stubStripe struct {
 	sessions []url.Values
 	cancels  []string
 	refunds  []string
+	expired  []string
 	srv      *httptest.Server
 }
 
@@ -56,6 +57,9 @@ func (e *env) withStripe() *stubStripe {
 			st.sessions = append(st.sessions, r.PostForm)
 			id := fmt.Sprintf("cs_test_%d", len(st.sessions))
 			json.NewEncoder(w).Encode(map[string]string{"id": id, "url": "https://checkout.stripe.test/" + id})
+		case strings.HasPrefix(r.URL.Path, "/v1/checkout/sessions/") && strings.HasSuffix(r.URL.Path, "/expire"):
+			st.expired = append(st.expired, strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/v1/checkout/sessions/"), "/expire"))
+			w.Write([]byte(`{"id":"expired"}`))
 		case r.URL.Path == "/v1/refunds":
 			st.refunds = append(st.refunds, r.PostForm.Get("payment_intent"))
 			w.Write([]byte(`{"id":"re_1"}`))
@@ -90,6 +94,12 @@ func (e *env) webhookRaw(body []byte, header string) int {
 // event delivers a correctly signed event.
 func (e *env) event(id, typ string, object any) int {
 	body, _ := json.Marshal(map[string]any{"id": id, "type": typ, "data": map[string]any{"object": object}})
+	return e.webhookRaw(body, payments.SignPayload(body, whSecret, time.Now()))
+}
+
+// eventAt delivers a signed event that Stripe says it created at the given time.
+func (e *env) eventAt(id, typ string, object any, created time.Time) int {
+	body, _ := json.Marshal(map[string]any{"id": id, "type": typ, "created": created.Unix(), "data": map[string]any{"object": object}})
 	return e.webhookRaw(body, payments.SignPayload(body, whSecret, time.Now()))
 }
 

@@ -591,3 +591,101 @@ func TestBalanceTellsTheAppTheRealPricesAndRenewalTerms(t *testing.T) {
 		t.Fatal("with inclusive tax the price already contains it")
 	}
 }
+
+func TestASecondCheckoutClosesTheFirst(t *testing.T) {
+	e, st := needPay(t)
+	u := e.user("Impatient")
+	post := func(tier string) {
+		t.Helper()
+		if c, _ := e.call("POST", "/payments/subscribe", map[string]any{"tier": tier}, u); c != 200 && c != 201 {
+			t.Fatalf("subscribe %s: %d", tier, c)
+		}
+	}
+	post("gold")
+	if len(st.expired) != 0 {
+		t.Fatalf("the first checkout has nothing to close: %v", st.expired)
+	}
+	post("silver") // the member changed their mind, or double-tapped
+	if len(st.expired) != 1 || st.expired[0] != "cs_test_1" {
+		t.Fatalf("the earlier checkout must be closed so it cannot also be paid: %v", st.expired)
+	}
+	post("gold")
+	if len(st.expired) != 2 || st.expired[1] != "cs_test_2" {
+		t.Fatalf("only the latest checkout stays open: %v", st.expired)
+	}
+	if e.count(`SELECT COUNT(*) FROM open_checkouts WHERE user_id=$1::uuid AND session_id='cs_test_3'`, u) != 1 {
+		t.Fatal("the open checkout should be the latest one")
+	}
+	// Paying it finishes it.
+	e.event(uniq("evt"), "checkout.session.completed", map[string]any{"id": "cs_test_3", "mode": "subscription", "payment_status": "paid"})
+	if e.count(`SELECT COUNT(*) FROM open_checkouts WHERE user_id=$1::uuid`, u) != 0 {
+		t.Fatal("a paid checkout is no longer open")
+	}
+	post("gold")
+	// This one had nothing to expire (the paid session was forgotten), and expiring a finished one is harmless.
+	if len(st.expired) != 2 {
+		t.Fatalf("a finished checkout must not be expired again: %v", st.expired)
+	}
+}
+
+func TestADoubleSubscriptionIsCancelledAndRefunded(t *testing.T) {
+	// Two orders Stripe may deliver in: plan first then charge, or charge first then plan.
+	for _, chargeFirst := range []bool{false, true} {
+		e, st := needPay(t)
+		u := e.user("DoublePayer")
+		first := e.subscribe(u, "gold", "active", 30*24*time.Hour)
+		e.invoicePaid(first, u, uniq("pi_first"), 1999)
+
+		second, pi2 := uniq("sub"), uniq("pi_second")
+		if chargeFirst {
+			e.invoicePaid(second, u, pi2, 999)
+		}
+		e.subEvent("customer.subscription.created", second, u, "silver", "active", 30*24*time.Hour)
+		if !chargeFirst {
+			e.invoicePaid(second, u, pi2, 999)
+		}
+
+		if e.tierOf(u) != "gold" {
+			t.Fatalf("chargeFirst=%v: the earlier plan must stay, tier %q", chargeFirst, e.tierOf(u))
+		}
+		if e.count(`SELECT COUNT(*) FROM subscriptions WHERE stripe_subscription_id=$1 AND duplicate AND status='canceled'`, second) != 1 {
+			t.Fatalf("chargeFirst=%v: the second subscription was not marked as a cancelled duplicate", chargeFirst)
+		}
+		if len(st.cancels) != 1 || st.cancels[0] != second {
+			t.Fatalf("chargeFirst=%v: the duplicate must be cancelled at Stripe: %v", chargeFirst, st.cancels)
+		}
+		if len(st.refunds) != 1 || st.refunds[0] != pi2 {
+			t.Fatalf("chargeFirst=%v: the duplicate's payment must be refunded: %v", chargeFirst, st.refunds)
+		}
+	}
+}
+
+func TestALateSubscriptionEventDoesNotUndoNewerState(t *testing.T) {
+	e, _ := needPay(t)
+	u := e.user("OutOfOrder")
+	sub := uniq("sub")
+	t0 := time.Now().Add(-time.Hour)
+	obj := func(status string) map[string]any {
+		return map[string]any{"id": sub, "status": status, "cancel_at_period_end": false,
+			"current_period_end": time.Now().Add(30 * 24 * time.Hour).Unix(),
+			"metadata":           map[string]string{"user_id": u, "tier": "gold"}}
+	}
+	e.eventAt(uniq("evt"), "customer.subscription.updated", obj("active"), t0.Add(10*time.Minute))
+	if e.tierOf(u) != "gold" {
+		t.Fatalf("setup: %q", e.tierOf(u))
+	}
+	// An older event ("the renewal failed") arrives after the newer one ("it is active").
+	e.eventAt(uniq("evt"), "customer.subscription.updated", obj("past_due"), t0)
+	var status string
+	if err := e.db.QueryRow(context.Background(), `SELECT status FROM subscriptions WHERE stripe_subscription_id=$1`, sub).Scan(&status); err != nil || status != "active" {
+		t.Fatalf("a late older event must be ignored, status %q (%v)", status, err)
+	}
+	if e.count(`SELECT COUNT(*) FROM subscriptions WHERE stripe_subscription_id=$1 AND grace_until IS NOT NULL`, sub) != 0 {
+		t.Fatal("a late older event started a grace period")
+	}
+	// A newer event still applies.
+	e.eventAt(uniq("evt"), "customer.subscription.updated", obj("canceled"), t0.Add(20*time.Minute))
+	if e.tierOf(u) != "" {
+		t.Fatalf("a newer event must still apply, tier %q", e.tierOf(u))
+	}
+}

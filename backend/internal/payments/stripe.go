@@ -106,6 +106,8 @@ type Stripe interface {
 	CancelNow(ctx context.Context, subscriptionID string) error
 	// Refund refunds a payment in full.
 	Refund(ctx context.Context, paymentIntent string) error
+	// ExpireCheckout closes an open Checkout Session so it can no longer be paid.
+	ExpireCheckout(ctx context.Context, sessionID string) error
 }
 
 // HTTPStripe talks to the real Stripe REST API with the secret key.
@@ -187,6 +189,11 @@ func (s *HTTPStripe) CreateCheckout(ctx context.Context, p CheckoutParams) (stri
 		return "", "", errors.New("stripe: unexpected checkout response")
 	}
 	return out.ID, out.URL, nil
+}
+
+func (s *HTTPStripe) ExpireCheckout(ctx context.Context, sessionID string) error {
+	_, err := s.post(ctx, "/v1/checkout/sessions/"+url.PathEscape(sessionID)+"/expire", url.Values{})
+	return err
 }
 
 func (s *HTTPStripe) Refund(ctx context.Context, paymentIntent string) error {

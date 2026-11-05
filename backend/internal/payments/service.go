@@ -165,13 +165,34 @@ func (s *Service) Subscribe(ctx context.Context, userID string, tier entitlement
 	if err != nil {
 		return "", "", err
 	}
-	return s.stripe.CreateCheckout(ctx, CheckoutParams{
+	// Only one subscription checkout may be open at a time: opening a second one
+	// would let both be paid. Close the earlier one first (it may already be
+	// finished or expired, which is fine).
+	var prev string
+	if err := s.db.QueryRow(ctx, `SELECT session_id FROM open_checkouts WHERE user_id=$1::uuid`, userID).Scan(&prev); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return "", "", err
+	}
+	if prev != "" {
+		if err := s.stripe.ExpireCheckout(ctx, prev); err != nil {
+			slog.Info("payments: earlier checkout could not be expired (probably already finished)", "err", err)
+		}
+	}
+	id, url, err = s.stripe.CreateCheckout(ctx, CheckoutParams{
 		Mode: "subscription", ProductName: price.Name, Cents: price.Cents, Recurring: true,
 		TrialDays: trial, AllowPromoCodes: s.cfg.AllowPromoCodes,
 		UserID: userID, Metadata: map[string]string{"user_id": userID, "tier": string(tier)},
 		SuccessURL: s.cfg.SuccessURL, CancelURL: s.cfg.CancelURL,
 		AutomaticTax: s.cfg.AutomaticTax, TaxBehavior: s.cfg.TaxBehavior,
 	})
+	if err != nil {
+		return "", "", err
+	}
+	if _, err := s.db.Exec(ctx, `
+		INSERT INTO open_checkouts (user_id, session_id) VALUES ($1::uuid,$2)
+		ON CONFLICT (user_id) DO UPDATE SET session_id=EXCLUDED.session_id, created_at=NOW()`, userID, id); err != nil {
+		slog.Error("payments: could not remember the open checkout", "err", err)
+	}
+	return id, url, nil
 }
 
 // BuyCoins starts a one-off Checkout Session for a coin pack.

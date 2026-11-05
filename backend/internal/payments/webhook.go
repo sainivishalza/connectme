@@ -17,9 +17,10 @@ import (
 var ErrWebhookRejected = errors.New("webhook rejected")
 
 type event struct {
-	ID   string `json:"id"`
-	Type string `json:"type"`
-	Data struct {
+	ID      string `json:"id"`
+	Type    string `json:"type"`
+	Created int64  `json:"created"` // when Stripe made the event (unix seconds)
+	Data    struct {
 		Object json.RawMessage `json:"object"`
 	} `json:"data"`
 }
@@ -51,16 +52,22 @@ func (s *Service) HandleWebhook(ctx context.Context, payload []byte, sigHeader s
 	}
 	// A subscription that was refunded or disputed is also ended at Stripe, so it
 	// stops billing; that call happens once the database change is committed.
-	var endAtStripe string
+	var endAtStripe, refundPayment string
+	at := s.now()
+	if ev.Created > 0 {
+		at = time.Unix(ev.Created, 0)
+	}
 	switch ev.Type {
 	case "checkout.session.completed", "checkout.session.async_payment_succeeded":
 		err = s.onCheckout(ctx, tx, ev.Data.Object)
+	case "checkout.session.expired":
+		err = s.onCheckoutClosed(ctx, tx, ev.Data.Object)
 	case "customer.subscription.created", "customer.subscription.updated":
-		err = s.onSubscription(ctx, tx, ev.Data.Object, false)
+		endAtStripe, refundPayment, err = s.onSubscription(ctx, tx, ev.Data.Object, false, at)
 	case "customer.subscription.deleted":
-		err = s.onSubscription(ctx, tx, ev.Data.Object, true)
+		endAtStripe, refundPayment, err = s.onSubscription(ctx, tx, ev.Data.Object, true, at)
 	case "invoice.paid", "invoice.payment_succeeded":
-		err = s.onInvoicePaid(ctx, tx, ev.Data.Object)
+		refundPayment, err = s.onInvoicePaid(ctx, tx, ev.Data.Object)
 	case "charge.refunded":
 		endAtStripe, err = s.onRefund(ctx, tx, ev.Data.Object)
 	case "charge.dispute.created":
@@ -74,10 +81,17 @@ func (s *Service) HandleWebhook(ctx context.Context, payload []byte, sigHeader s
 	if err := tx.Commit(ctx); err != nil {
 		return err
 	}
-	if endAtStripe != "" && s.stripe != nil {
-		if err := s.stripe.CancelNow(ctx, endAtStripe); err != nil {
-			// The plan is already revoked here; this only stops further billing.
-			slog.Error("payments: could not cancel a refunded subscription at Stripe", "sub", endAtStripe, "err", err)
+	if s.stripe != nil {
+		if endAtStripe != "" {
+			if err := s.stripe.CancelNow(ctx, endAtStripe); err != nil {
+				// The plan is already revoked here; this only stops further billing.
+				slog.Error("payments: could not cancel a subscription at Stripe", "sub", endAtStripe, "err", err)
+			}
+		}
+		if refundPayment != "" {
+			if err := s.stripe.Refund(ctx, refundPayment); err != nil {
+				slog.Error("payments: a duplicate subscription's payment still needs refunding by hand", "payment_intent", refundPayment, "err", err)
+			}
 		}
 	}
 	return nil
@@ -102,8 +116,14 @@ func (s *Service) onCheckout(ctx context.Context, tx pgx.Tx, raw json.RawMessage
 	if err := json.Unmarshal(raw, &o); err != nil {
 		return err
 	}
+	if o.Mode == "subscription" {
+		// The checkout is finished: it is no longer "open". The plan itself
+		// arrives through the subscription.* events.
+		_, err := tx.Exec(ctx, `DELETE FROM open_checkouts WHERE session_id=$1`, o.ID)
+		return err
+	}
 	if o.Mode != "payment" || o.PaymentStatus != "paid" {
-		return nil // subscriptions are handled via subscription.* events
+		return nil
 	}
 	pack, ok := PackByID(o.Metadata.PackID)
 	if !ok || o.Metadata.UserID == "" {
@@ -142,7 +162,21 @@ func (s *Service) onCheckout(ctx context.Context, tx pgx.Tx, raw json.RawMessage
 	return err
 }
 
-func (s *Service) onSubscription(ctx context.Context, tx pgx.Tx, raw json.RawMessage, deleted bool) error {
+// onCheckoutClosed forgets a checkout that expired without being paid.
+func (s *Service) onCheckoutClosed(ctx context.Context, tx pgx.Tx, raw json.RawMessage) error {
+	var o struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(raw, &o); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `DELETE FROM open_checkouts WHERE session_id=$1`, o.ID)
+	return err
+}
+
+// It returns a subscription to cancel at Stripe and a payment to refund when the
+// event shows a second, duplicate subscription (see below).
+func (s *Service) onSubscription(ctx context.Context, tx pgx.Tx, raw json.RawMessage, deleted bool, at time.Time) (cancel, refund string, err error) {
 	var o struct {
 		ID                string `json:"id"`
 		Status            string `json:"status"`
@@ -159,12 +193,12 @@ func (s *Service) onSubscription(ctx context.Context, tx pgx.Tx, raw json.RawMes
 		} `json:"metadata"`
 	}
 	if err := json.Unmarshal(raw, &o); err != nil {
-		return err
+		return "", "", err
 	}
 	tier := entitlements.Tier(o.Metadata.Tier)
 	if o.ID == "" || o.Metadata.UserID == "" || !tier.Valid() {
 		slog.Warn("payments: subscription event without valid metadata ignored", "sub", o.ID)
-		return nil
+		return "", "", nil
 	}
 	// Newer Stripe API versions carry the period end on the item.
 	end := o.CurrentPeriodEnd
@@ -185,7 +219,7 @@ func (s *Service) onSubscription(ctx context.Context, tx pgx.Tx, raw json.RawMes
 	}
 	var exists bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE id=$1::uuid)`, o.Metadata.UserID).Scan(&exists); err != nil || !exists {
-		return err
+		return "", "", err
 	}
 	// A failed renewal starts a grace period once; later events for the same
 	// failure do not extend it, and a successful payment clears it.
@@ -194,28 +228,71 @@ func (s *Service) onSubscription(ctx context.Context, tx pgx.Tx, raw json.RawMes
 		g := s.now().Add(GracePeriod)
 		grace = &g
 	}
-	if _, err := tx.Exec(ctx, `
-		INSERT INTO subscriptions (user_id, tier, status, expires_at, stripe_subscription_id, cancel_at_period_end, grace_until)
-		VALUES ($1::uuid,$2,$3,$4,$5,$6,$7)
+	// An event that is older than the newest one already applied is a late
+	// arrival (Stripe does not promise order); applying it would undo newer state.
+	tag, err := tx.Exec(ctx, `
+		INSERT INTO subscriptions (user_id, tier, status, expires_at, stripe_subscription_id, cancel_at_period_end, grace_until, last_event_at)
+		VALUES ($1::uuid,$2,$3,$4,$5,$6,$7,$8)
 		ON CONFLICT (stripe_subscription_id) DO UPDATE SET
 		  tier=EXCLUDED.tier, status=EXCLUDED.status, expires_at=EXCLUDED.expires_at,
 		  cancel_at_period_end=EXCLUDED.cancel_at_period_end, updated_at=NOW(),
+		  last_event_at=EXCLUDED.last_event_at,
 		  grace_until = CASE WHEN EXCLUDED.status = 'past_due'
-		                     THEN COALESCE(subscriptions.grace_until, EXCLUDED.grace_until) END`,
-		o.Metadata.UserID, string(tier), status, expires, o.ID, o.CancelAtPeriodEnd, grace); err != nil {
-		return fmt.Errorf("upsert subscription: %w", err)
+		                     THEN COALESCE(subscriptions.grace_until, EXCLUDED.grace_until) END
+		WHERE subscriptions.last_event_at IS NULL OR subscriptions.last_event_at <= EXCLUDED.last_event_at`,
+		o.Metadata.UserID, string(tier), status, expires, o.ID, o.CancelAtPeriodEnd, grace, at)
+	if err != nil {
+		return "", "", fmt.Errorf("upsert subscription: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		slog.Info("payments: an older subscription event arrived late and was ignored", "sub", o.ID)
+		return "", "", nil
+	}
+	// A second subscription that comes alive while the member already has one is
+	// a double purchase (two checkouts both paid). The earlier plan stays; the
+	// newer one is cancelled at Stripe and what it charged is refunded.
+	if status == "active" || status == "trialing" {
+		var other string
+		err := tx.QueryRow(ctx, `
+			SELECT stripe_subscription_id FROM subscriptions
+			 WHERE user_id=$1::uuid AND stripe_subscription_id <> $2 AND NOT duplicate
+			   AND status IN ('active','trialing') AND (expires_at IS NULL OR expires_at > NOW())
+			 LIMIT 1`, o.Metadata.UserID, o.ID).Scan(&other)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return "", "", err
+		}
+		if err == nil {
+			slog.Error("payments: duplicate subscription detected, cancelling the newer one", "kept", other, "cancelled", o.ID)
+			if _, err := tx.Exec(ctx, `
+				UPDATE subscriptions SET duplicate=TRUE, status='canceled', expires_at=NOW(), grace_until=NULL, updated_at=NOW()
+				 WHERE stripe_subscription_id=$1`, o.ID); err != nil {
+				return "", "", err
+			}
+			cancel = o.ID
+			// If its payment is already recorded, refund it now; otherwise the
+			// invoice event that records it refunds it.
+			var pi *string
+			if err := tx.QueryRow(ctx, `
+				SELECT stripe_id FROM payments WHERE stripe_subscription_id=$1 AND type='subscription' AND status='succeeded' LIMIT 1`, o.ID).Scan(&pi); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return "", "", err
+			}
+			if pi != nil {
+				refund = *pi
+			}
+		}
 	}
 	// Lapsed perk: stop hiding the profile once no active tier remains.
-	_, err := tx.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		UPDATE profiles SET invisible=FALSE
 		 WHERE user_id=$1::uuid AND invisible AND `+entitlements.ActiveTierSQL("$1::uuid")+` IS NULL`, o.Metadata.UserID)
-	return err
+	return cancel, refund, err
 }
 
 // onInvoicePaid records what a subscription charge paid for, so that a later
 // refund or chargeback can end the right plan. Stripe has changed where the
 // payment intent and the subscription sit on an invoice, so both shapes are read.
-func (s *Service) onInvoicePaid(ctx context.Context, tx pgx.Tx, raw json.RawMessage) error {
+// It returns a payment to refund when the invoice belongs to a duplicate subscription.
+func (s *Service) onInvoicePaid(ctx context.Context, tx pgx.Tx, raw json.RawMessage) (refund string, err error) {
 	var o struct {
 		ID            string `json:"id"`
 		AmountPaid    int64  `json:"amount_paid"`
@@ -240,10 +317,10 @@ func (s *Service) onInvoicePaid(ctx context.Context, tx pgx.Tx, raw json.RawMess
 		} `json:"subscription_details"`
 	}
 	if err := json.Unmarshal(raw, &o); err != nil {
-		return err
+		return "", err
 	}
 	if o.AmountPaid <= 0 {
-		return nil // a free trial invoice has nothing to refund
+		return "", nil // a free trial invoice has nothing to refund
 	}
 	sub := o.Subscription
 	if sub == "" {
@@ -255,7 +332,7 @@ func (s *Service) onInvoicePaid(ctx context.Context, tx pgx.Tx, raw json.RawMess
 	}
 	if sub == "" || pi == "" {
 		slog.Warn("payments: invoice without a subscription or payment intent not recorded", "invoice", o.ID)
-		return nil
+		return "", nil
 	}
 	userID := o.SubscriptionDetails.Metadata["user_id"]
 	if userID == "" {
@@ -266,22 +343,33 @@ func (s *Service) onInvoicePaid(ctx context.Context, tx pgx.Tx, raw json.RawMess
 		err := tx.QueryRow(ctx, `SELECT user_id::text FROM subscriptions WHERE stripe_subscription_id=$1`, sub).Scan(&userID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			slog.Warn("payments: invoice for an unknown subscription ignored", "invoice", o.ID)
-			return nil
+			return "", nil
 		}
 		if err != nil {
-			return err
+			return "", err
 		}
 	}
 	var exists bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE id=$1::uuid)`, userID).Scan(&exists); err != nil || !exists {
-		return err
+		return "", err
 	}
-	_, err := tx.Exec(ctx, `
+	tag, err := tx.Exec(ctx, `
 		INSERT INTO payments (user_id, type, amount_cents, currency, stripe_id, status, stripe_subscription_id)
 		VALUES ($1::uuid,'subscription',$2,$3,$4,'succeeded',$5)
 		ON CONFLICT (stripe_id) WHERE stripe_id IS NOT NULL DO NOTHING`,
 		userID, o.AmountPaid, o.Currency, pi, sub)
-	return err
+	if err != nil || tag.RowsAffected() == 0 {
+		return "", err
+	}
+	// A charge for a subscription already found to be a duplicate is refunded.
+	var dup bool
+	if err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT duplicate FROM subscriptions WHERE stripe_subscription_id=$1), FALSE)`, sub).Scan(&dup); err != nil {
+		return "", err
+	}
+	if dup {
+		return pi, nil
+	}
+	return "", nil
 }
 
 // onRefund undoes a payment that was refunded in full. A partial refund is only

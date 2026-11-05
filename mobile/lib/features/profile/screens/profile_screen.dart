@@ -17,6 +17,7 @@ import '../../auth/auth_controller.dart';
 import '../../payments/payments_repository.dart';
 import '../profile_repository.dart';
 import '../widgets/completeness_card.dart';
+import '../../../shared/widgets/settings_kit.dart';
 import '../widgets/mode_switch.dart';
 import '../widgets/status.dart';
 
@@ -208,7 +209,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               Reveal(index: 2, child: CompletenessCard(completeness: p.completeness)),
               const SizedBox(height: 8),
               const _SectionTitle('Your profile'),
-              _Group(children: [
+              SettingsGroup(indent: 60, children: [
                 ListTile(
                   key: const Key('about_you'),
                   leading: const Icon(Icons.tune),
@@ -245,7 +246,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               const _SectionTitle('Who can see you'),
               ModeSwitch(mode: p.mode, busy: _busy, onChanged: _setMode),
               const SizedBox(height: 12),
-              _Group(children: [
+              SettingsGroup(indent: 60, children: [
                 SwitchListTile(
                   key: const Key('invisible'),
                   title: Text(AppLocalizations.of(context)?.sInvisibleMode ?? 'Invisible mode'),
@@ -255,7 +256,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ]),
               const _SectionTitle('Account'),
-              _Group(children: [
+              SettingsGroup(indent: 60, children: [
                 _AccountTiles(),
                 if (ref.features.allows('levels'))
                 ListTile(
@@ -277,7 +278,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ]),
               const _SectionTitle('Safety and settings'),
-              _Group(children: [
+              SettingsGroup(indent: 60, children: [
                 ListTile(
                   key: const Key('safety'),
                   leading: const Icon(Icons.shield_outlined),
@@ -335,7 +336,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ]),
               if (ref.features.allows('investors')) ...[
                 const _SectionTitle('About ConnectMe'),
-                _Group(children: [
+                SettingsGroup(indent: 60, children: [
                   ListTile(
                     key: const Key('invest'),
                     leading: const Icon(Icons.trending_up),
@@ -347,7 +348,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ]),
               ],
               const SizedBox(height: 20),
-              _Group(children: [
+              SettingsGroup(indent: 60, children: [
                 ListTile(
                   leading: const Icon(Icons.logout),
                   title: Text(AppLocalizations.of(context)?.profileSignOut ?? 'Sign out'),
@@ -602,34 +603,4 @@ class _SectionTitle extends StatelessWidget {
       );
 }
 
-Widget _hairline(BuildContext context) =>
-    Divider(height: 1, indent: 60, color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.5));
-
-/// Rows that belong together on one soft card, with a hairline between them,
-/// so the page reads as a few groups instead of one long list.
-class _Group extends StatelessWidget {
-  const _Group({required this.children});
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Container(
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(Radii.card), border: Border.all(color: cs.outlineVariant)),
-      child: Material(
-        color: cs.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(Radii.card),
-        clipBehavior: Clip.antiAlias,
-        child: ListTileTheme(
-          iconColor: cs.onSurfaceVariant,
-          child: Column(children: [
-            for (var i = 0; i < children.length; i++) ...[
-              if (i > 0) _hairline(context),
-              children[i],
-            ],
-          ]),
-        ),
-      ),
-    );
-  }
-}
+Widget _hairline(BuildContext context) => settingsHairline(context, indent: 60);

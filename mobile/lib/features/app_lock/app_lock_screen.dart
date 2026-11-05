@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/app_lock.dart';
 import '../../core/biometrics.dart';
 import '../../shared/widgets/app_snack.dart';
+import '../../shared/widgets/settings_kit.dart';
 import 'lock_screen.dart';
 
 const _timeouts = [
@@ -56,17 +57,12 @@ class AppLockScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(appLockProvider);
     final lock = ref.read(appLockProvider.notifier);
-    final t = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const Text('App lock')),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Text(
-            'Ask for a PIN when you open ConnectMe, so someone holding your phone cannot read your chats. It works alongside your phone\'s own lock.',
-            style: t.textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 12),
+    final biometric = s.enabled && (ref.watch(biometricAvailableProvider).value ?? false);
+    return SettingsPage(
+      title: 'App lock',
+      intro: "Ask for a PIN when you open ConnectMe, so someone holding your phone cannot read your chats. It works alongside your phone's own lock.",
+      children: [
+        SettingsGroup(children: [
           SwitchListTile(
             key: const Key('applock_switch'),
             title: const Text('App lock'),
@@ -80,7 +76,7 @@ class AppLockScreen extends ConsumerWidget {
               }
             },
           ),
-          if (s.enabled && (ref.watch(biometricAvailableProvider).value ?? false))
+          if (biometric)
             SwitchListTile(
               key: const Key('applock_biometric'),
               secondary: const Icon(Icons.fingerprint),
@@ -93,7 +89,7 @@ class AppLockScreen extends ConsumerWidget {
                 if (!ok && context.mounted) showMessage(context, "Couldn't turn on fingerprint unlock.");
               },
             ),
-          if (s.enabled) ...[
+          if (s.enabled)
             ListTile(
               key: const Key('applock_change'),
               leading: const Icon(Icons.password),
@@ -104,8 +100,10 @@ class AppLockScreen extends ConsumerWidget {
                 }
               },
             ),
-            const Divider(),
-            Padding(padding: const EdgeInsets.only(top: 8, bottom: 4), child: Text('Lock', style: t.textTheme.titleMedium)),
+        ]),
+        if (s.enabled) ...[
+          const SettingsHeading('Lock after'),
+          SettingsGroup(children: [
             RadioGroup<int>(
               groupValue: s.timeoutS,
               onChanged: (v) {
@@ -117,9 +115,9 @@ class AppLockScreen extends ConsumerWidget {
                 ],
               ),
             ),
-          ],
+          ]),
         ],
-      ),
+      ],
     );
   }
 }

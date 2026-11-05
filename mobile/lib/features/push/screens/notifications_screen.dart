@@ -5,6 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/features.dart';
 
 import '../../../shared/widgets/app_snack.dart';
+import '../../../core/theme/spacing.dart';
+import '../../../shared/widgets/app_button.dart';
+import '../../../shared/widgets/settings_kit.dart';
+import '../../../shared/widgets/skeleton.dart';
 import '../../../shared/widgets/states.dart';
 import '../../digest/digest_repository.dart';
 import '../push_repository.dart';
@@ -102,46 +106,51 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
+    final l = AppLocalizations.of(context);
     final src = ref.watch(pushTokenSourceProvider);
-    Widget body;
-    if (_loading) {
-      body = const Loader();
-    } else if (_error != null) {
-      body = ErrorView(error: _error!, onRetry: () {
-        setState(() => _loading = true);
-        _load();
-      });
-    } else {
-      body = ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 32), children: [
-        if (!src.available)
-          Card(
-            key: const Key('push_unavailable'),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text('Notifications are not available in this version of the app. Your choices below are saved and apply as soon as they are.', style: t.textTheme.bodyMedium),
-            ),
-          )
-        else if (!_allowed || _devices == 0)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Notifications are off on this phone', style: t.textTheme.titleMedium),
-                const SizedBox(height: 6),
-                Text('Turn them on to hear about new messages, matches and calls when the app is closed.', style: t.textTheme.bodyMedium),
-                const SizedBox(height: 12),
-                FilledButton(key: const Key('enable_push'), onPressed: _enable, child: Text(AppLocalizations.of(context)?.sTurnOnNotifications ?? 'Turn on notifications')),
-              ]),
-            ),
+    final title = l?.profileNotifications ?? 'Notifications';
+    if (_loading) return SettingsPage(title: title, body: const SkeletonList(count: 5));
+    if (_error != null) {
+      return SettingsPage(
+        title: title,
+        body: ErrorView(error: _error!, onRetry: () {
+          setState(() => _loading = true);
+          _load();
+        }),
+      );
+    }
+    return SettingsPage(title: title, children: [
+      if (!src.available)
+        SettingsGroup(key: const Key('push_unavailable'), children: [
+          Padding(
+            padding: const EdgeInsets.all(Space.x4),
+            child: Text('Notifications are not available in this version of the app. Your choices below are saved and apply as soon as they are.', style: t.textTheme.bodyMedium),
           ),
-        const SizedBox(height: 8),
-        SwitchListTile(key: const Key('pref_messages'), title: Text(AppLocalizations.of(context)?.sMessages ?? 'Messages'), subtitle: const Text('"You have a new message"'), value: _prefs.messages, onChanged: (v) => _set(_prefs.copyWith(messages: v))),
-        SwitchListTile(key: const Key('pref_matches'), title: Text(AppLocalizations.of(context)?.sMatches ?? 'Matches'), subtitle: const Text('"You have a new match"'), value: _prefs.matches, onChanged: (v) => _set(_prefs.copyWith(matches: v))),
-        SwitchListTile(key: const Key('pref_calls'), title: Text(AppLocalizations.of(context)?.sCalls ?? 'Calls'), subtitle: const Text('"Incoming call"'), value: _prefs.calls, onChanged: (v) => _set(_prefs.copyWith(calls: v))),
+        ])
+      else if (!_allowed || _devices == 0)
+        SettingsGroup(children: [
+          Padding(
+            padding: const EdgeInsets.all(Space.x4),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Notifications are off on this phone', style: t.textTheme.titleMedium),
+              const SizedBox(height: 6),
+              Text('Turn them on to hear about new messages, matches and calls when the app is closed.', style: t.textTheme.bodyMedium),
+              const SizedBox(height: Space.x3),
+              AppButton(key: const Key('enable_push'), onPressed: _enable, label: l?.sTurnOnNotifications ?? 'Turn on notifications'),
+            ]),
+          ),
+        ]),
+      const SettingsHeading('Alerts'),
+      SettingsGroup(children: [
+        SwitchListTile(key: const Key('pref_messages'), title: Text(l?.sMessages ?? 'Messages'), subtitle: const Text('"You have a new message"'), value: _prefs.messages, onChanged: (v) => _set(_prefs.copyWith(messages: v))),
+        SwitchListTile(key: const Key('pref_matches'), title: Text(l?.sMatches ?? 'Matches'), subtitle: const Text('"You have a new match"'), value: _prefs.matches, onChanged: (v) => _set(_prefs.copyWith(matches: v))),
+        SwitchListTile(key: const Key('pref_calls'), title: Text(l?.sCalls ?? 'Calls'), subtitle: const Text('"Incoming call"'), value: _prefs.calls, onChanged: (v) => _set(_prefs.copyWith(calls: v))),
         if (ref.watch(featuresProvider).value?.live ?? false)
           SwitchListTile(key: const Key('pref_live'), title: const Text('People you follow go live'), subtitle: const Text('"Someone you follow is live"'), value: _prefs.live, onChanged: (v) => _set(_prefs.copyWith(live: v))),
-        SwitchListTile(key: const Key('pref_comments'), title: Text(AppLocalizations.of(context)?.sRepliesToYourPosts ?? 'Replies to your posts'), subtitle: const Text('"Someone replied to your post"'), value: _prefs.comments, onChanged: (v) => _set(_prefs.copyWith(comments: v))),
-        const Divider(),
+        SwitchListTile(key: const Key('pref_comments'), title: Text(l?.sRepliesToYourPosts ?? 'Replies to your posts'), subtitle: const Text('"Someone replied to your post"'), value: _prefs.comments, onChanged: (v) => _set(_prefs.copyWith(comments: v))),
+      ]),
+      const SettingsHeading('By email'),
+      SettingsGroup(children: [
         SwitchListTile(
           key: const Key('pref_digest'),
           title: const Text('Weekly summary email'),
@@ -149,31 +158,32 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           value: _digest,
           onChanged: _setDigest,
         ),
+      ]),
+      const SizedBox(height: Space.x4),
+      SettingsGroup(children: [
         SwitchListTile(
           key: const Key('pref_quiet'),
-          title: Text(AppLocalizations.of(context)?.sQuietHours ?? 'Quiet hours'),
-          subtitle: Text(AppLocalizations.of(context)?.sNoNotificationsInThisWindow ?? 'No notifications in this window, except incoming calls'),
+          title: Text(l?.sQuietHours ?? 'Quiet hours'),
+          subtitle: Text(l?.sNoNotificationsInThisWindow ?? 'No notifications in this window, except incoming calls'),
           value: _prefs.quiet.on,
           onChanged: (v) => _set(_prefs.copyWith(quiet: _prefs.quiet.copyWith(on: v))),
         ),
         if (_prefs.quiet.on) ...[
           ListTile(
             key: const Key('quiet_start'),
-            title: Text(AppLocalizations.of(context)?.sFrom ?? 'From'),
+            title: Text(l?.sFrom ?? 'From'),
             trailing: Text(QuietHours.label(_prefs.quiet.start)),
             onTap: () => _pickTime(_prefs.quiet.start, (m) => _prefs.quiet.copyWith(start: m)),
           ),
           ListTile(
             key: const Key('quiet_end'),
-            title: Text(AppLocalizations.of(context)?.sUntil ?? 'Until'),
+            title: Text(l?.sUntil ?? 'Until'),
             trailing: Text(QuietHours.label(_prefs.quiet.end)),
             onTap: () => _pickTime(_prefs.quiet.end, (m) => _prefs.quiet.copyWith(end: m)),
           ),
         ],
-        const SizedBox(height: 12),
-        Text('Notifications never include names, photos or message text.', style: t.textTheme.bodySmall),
-      ]);
-    }
-    return Scaffold(appBar: AppBar(title: Text(AppLocalizations.of(context)?.profileNotifications ?? 'Notifications')), body: body);
+      ]),
+      const SettingsNote('Notifications never include names, photos or message text.'),
+    ]);
   }
 }

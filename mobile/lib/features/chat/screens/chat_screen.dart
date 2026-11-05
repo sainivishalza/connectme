@@ -711,12 +711,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   padding: const EdgeInsets.only(right: 4),
                   child: Icon(Icons.lock_outline, size: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
+              // Shrinks to the room the buttons leave, instead of being cut to "End-to-end enc...".
               Flexible(
-                child: Text(
-                  chat.value?.peerTyping == true ? 'typing…' : 'End-to-end encrypted',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    chat.value?.peerTyping == true ? 'typing…' : 'End-to-end encrypted',
+                    maxLines: 1,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  ),
                 ),
               ),
             ]),

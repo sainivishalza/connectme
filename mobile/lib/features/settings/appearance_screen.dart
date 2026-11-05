@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/settings/display_settings.dart';
+import '../../core/theme/spacing.dart';
 import '../../l10n/app_localizations.dart';
+import '../../shared/widgets/settings_kit.dart';
 
 /// Appearance: light or dark, how large the text is, whether things move, and
 /// the language. Saved on this device only. Strings come from the translation
@@ -20,18 +22,25 @@ class AppearanceScreen extends ConsumerWidget {
   /// Each language is named in itself, so people can find theirs.
   static const languageNames = {'en': 'English', 'hi': 'हिन्दी', 'es': 'Español'};
 
+  /// A row of choices on a card.
+  Widget _choices(Key key, List<Widget> chips) => SettingsGroup(children: [
+        Padding(
+          padding: const EdgeInsets.all(Space.x4),
+          child: SizedBox(width: double.infinity, child: Wrap(key: key, spacing: Space.x2, runSpacing: Space.x2, children: chips)),
+        ),
+      ]);
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = ref.watch(displayPrefsProvider);
     final c = ref.read(displayPrefsProvider.notifier);
     final t = Theme.of(context);
     final l = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(l?.appearanceTitle ?? 'Appearance')),
-      body: ListView(padding: const EdgeInsets.all(20), children: [
-        Text(l?.appearanceTheme ?? 'Theme', style: t.textTheme.titleMedium),
-        const SizedBox(height: 8),
-        Wrap(key: const Key('theme_mode'), spacing: 8, runSpacing: 8, children: [
+    return SettingsPage(
+      title: l?.appearanceTitle ?? 'Appearance',
+      children: [
+        SettingsHeading(l?.appearanceTheme ?? 'Theme'),
+        _choices(const Key('theme_mode'), [
           for (final m in [
             (ThemeMode.system, l?.appearanceMatchPhone ?? 'Match phone', Icons.brightness_auto),
             (ThemeMode.light, l?.appearanceLight ?? 'Light', Icons.light_mode_outlined),
@@ -44,10 +53,8 @@ class AppearanceScreen extends ConsumerWidget {
               onSelected: (_) => c.set(p.copyWith(theme: m.$1)),
             ),
         ]),
-        const SizedBox(height: 24),
-        Text(l?.appearanceLanguage ?? 'Language', style: t.textTheme.titleMedium),
-        const SizedBox(height: 8),
-        Wrap(key: const Key('language'), spacing: 8, runSpacing: 8, children: [
+        SettingsHeading(l?.appearanceLanguage ?? 'Language'),
+        _choices(const Key('language'), [
           ChoiceChip(
             key: const Key('lang_system'),
             label: Text(l?.appearanceLanguageSystem ?? 'Match phone'),
@@ -62,32 +69,29 @@ class AppearanceScreen extends ConsumerWidget {
               onSelected: (_) => c.set(p.copyWith(language: code)),
             ),
         ]),
-        const SizedBox(height: 24),
-        Text(l?.appearanceTextSize ?? 'Text size', style: t.textTheme.titleMedium),
-        const SizedBox(height: 8),
-        Wrap(key: const Key('text_scale'), spacing: 8, runSpacing: 8, children: [
-          for (final v in DisplayPrefs.textScales)
-            ChoiceChip(label: Text(scaleLabel(v, l)), selected: p.textScale == v, onSelected: (_) => c.set(p.copyWith(textScale: v))),
+        SettingsHeading(l?.appearanceTextSize ?? 'Text size'),
+        _choices(const Key('text_scale'), [
+          for (final v in DisplayPrefs.textScales) ChoiceChip(label: Text(scaleLabel(v, l)), selected: p.textScale == v, onSelected: (_) => c.set(p.copyWith(textScale: v))),
         ]),
-        const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
+        const SizedBox(height: Space.x3),
+        SettingsGroup(children: [
+          Padding(
+            padding: const EdgeInsets.all(Space.x4),
             child: Text('The quick brown fox jumps over the lazy dog. This is how text will look.', key: const Key('text_preview'), style: t.textTheme.bodyLarge),
           ),
-        ),
-        const SizedBox(height: 16),
-        SwitchListTile(
-          key: const Key('reduce_motion'),
-          contentPadding: EdgeInsets.zero,
-          title: Text(l?.appearanceReduceMotion ?? 'Reduce motion'),
-          subtitle: Text(l?.appearanceReduceMotionHint ?? 'Less movement: no flying gifts, floating cards or springy swipes'),
-          value: p.reduceMotion,
-          onChanged: (v) => c.set(p.copyWith(reduceMotion: v)),
-        ),
-        const SizedBox(height: 8),
-        Text(l?.appearanceSavedHere ?? 'These choices are saved on this device only.', style: t.textTheme.bodySmall),
-      ]),
+        ]),
+        SettingsHeading(l?.appearanceReduceMotion ?? 'Reduce motion'),
+        SettingsGroup(children: [
+          SwitchListTile(
+            key: const Key('reduce_motion'),
+            title: Text(l?.appearanceReduceMotion ?? 'Reduce motion'),
+            subtitle: Text(l?.appearanceReduceMotionHint ?? 'Less movement: no flying gifts, floating cards or springy swipes'),
+            value: p.reduceMotion,
+            onChanged: (v) => c.set(p.copyWith(reduceMotion: v)),
+          ),
+        ]),
+        SettingsNote(l?.appearanceSavedHere ?? 'These choices are saved on this device only.'),
+      ],
     );
   }
 }

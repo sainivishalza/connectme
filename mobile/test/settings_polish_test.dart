@@ -133,6 +133,20 @@ void main() {
     }
   });
 
+  group('Appearance', () {
+    testWidgets('the theme chips keep their icon clear of a tick when selected', (t) async {
+      final c = ProviderContainer(overrides: [displayStoreProvider.overrideWithValue(MemoryDisplayStore())]);
+      addTearDown(c.dispose);
+      await _show(t, _app(const AppearanceScreen(), container: c));
+      final chips = t.widgetList<ChoiceChip>(find.descendant(of: find.byKey(const Key('theme_mode')), matching: find.byType(ChoiceChip)));
+      expect(chips, hasLength(3));
+      for (final chip in chips) {
+        expect(chip.showCheckmark, isFalse);
+        expect(chip.avatar, isNotNull);
+      }
+    });
+  });
+
   group('Notifications', () {
     testWidgets('loads as skeleton rows, not a spinner', (t) async {
       final client = fakeClient((o) => Completer<Reply>().future);

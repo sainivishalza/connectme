@@ -48,6 +48,7 @@ class AppearanceScreen extends ConsumerWidget {
           ])
             ChoiceChip(
               avatar: Icon(m.$3, size: 18),
+              showCheckmark: false, // the tick would draw over the icon; the fill already shows the choice
               label: Text(m.$2),
               selected: p.theme == m.$1,
               onSelected: (_) => c.set(p.copyWith(theme: m.$1)),

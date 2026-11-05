@@ -101,6 +101,16 @@ void main() {
       expect(find.textContaining('Waiting for'), findsNothing);
     });
 
+    testWidgets('the last card can be scrolled clear of the New group button', (t) async {
+      await _pump(t, groups: [for (var i = 0; i < 8; i++) _group(id: 'g$i', name: 'Group $i')]);
+      final list = find.byType(Scrollable).first;
+      await t.drag(list, const Offset(0, -3000));
+      await t.pumpAndSettle();
+      final last = t.getRect(find.text('Group 7'));
+      final button = t.getRect(find.byKey(const Key('new_group')));
+      expect(last.bottom, lessThanOrEqualTo(button.top + 1), reason: 'the last card ends above the button');
+    });
+
     testWidgets('a double date is labelled as one, and tapping a card opens it', (t) async {
       final went = await _pump(t, groups: [_group(type: 'double', target: 2, members: 1)]);
       expect(find.text('Double date'), findsOneWidget);

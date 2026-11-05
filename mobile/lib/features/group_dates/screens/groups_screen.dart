@@ -48,6 +48,8 @@ class _MyGroups extends ConsumerWidget {
       emptyMessage: 'Create a double date (2 people) or a group date (up to 6) and invite friends.',
       emptyIcon: Icons.groups_outlined,
       emptyAction: AppButton(key: const Key('empty_new_group'), label: 'Plan a group date', icon: Icons.add, onPressed: () => context.push('/groups/new')),
+      // Room under the last card, so the New group button never sits on top of it.
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
       itemBuilder: (c, g) => GroupCard(group: g, onTap: () => c.push('/groups/${g.id}')),
     );
   }

@@ -149,7 +149,8 @@ class _NewMatchesStrip extends StatelessWidget {
               borderRadius: BorderRadius.circular(Radii.card),
               onTap: () => context.push('/chats/${c.id}?group=0'),
               child: SizedBox(
-                width: 84,
+                // Narrow enough that on a phone the next face peeks in from the edge: a hint to scroll.
+                width: 72,
                 child: Column(children: [
                   Container(
                     padding: const EdgeInsets.all(3),

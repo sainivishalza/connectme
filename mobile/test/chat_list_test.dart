@@ -100,6 +100,16 @@ void main() {
       expect(find.ancestor(of: label, matching: find.byType(FittedBox)), findsOneWidget);
     });
 
+    testWidgets('with more new matches than fit, the next face peeks in from the edge', (t) async {
+      t.view.physicalSize = const Size(320, 704);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await _pump(t, [for (final n in ['a', 'b', 'c', 'd', 'e']) _c(n, 'Person $n')], started: {});
+      final fourth = t.getRect(find.byKey(const Key('new_match_d')));
+      expect(fourth.left, lessThan(320 - 20), reason: 'the fourth face starts inside the screen, so it shows as a hint');
+      expect(fourth.left, greaterThan(200));
+    });
+
     testWidgets('tapping a new match opens that conversation', (t) async {
       final went = await _pump(t, [_c('a', 'Ana', subtitle: 'hello'), _c('b', 'Ben')]);
       await t.tap(find.byKey(const Key('new_match_b')));

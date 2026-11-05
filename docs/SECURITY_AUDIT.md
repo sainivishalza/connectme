@@ -180,4 +180,5 @@ Staff actions were already recorded in `staff_audit_log`; ordinary accounts had 
 - **Append-only:** a database trigger refuses edits, and refuses deletes of rows younger than 180 days. The one permitted change is the foreign-key `SET NULL` when a user is erased.
 - **Best effort:** a failed write is logged and never blocks the sign-in.
 - **Tests:** `TestSecurityEventsLeaveATrail`, `TestLockoutIsRecorded` (fail when the calls are removed, checked), erase cases in `internal/integration/privacy_test.go`, unit tests in `internal/authaudit`.
-- **Not done:** a job that deletes rows older than 180 days (the trigger allows it, nothing runs it yet); a screen that shows a member their own recent sign-ins; permission denials are still not recorded.
+- **Retention:** `internal/retention` deletes audit rows older than 181 days (and the other short-lived tables listed in that package) every six hours.
+- **Not done:** a screen that shows a member their own recent sign-ins; permission denials are still not recorded.

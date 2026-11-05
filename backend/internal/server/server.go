@@ -3,6 +3,7 @@ package server
 
 import (
 	"connectme/internal/analytics"
+	"connectme/internal/retention"
 	"context"
 	"log/slog"
 	"net/http"
@@ -337,6 +338,7 @@ func StartJobs(ctx context.Context, d Deps) {
 	random.NewService(d.PG, newUsers(d)).StartJob(ctx, 15*time.Second)
 	social.NewService(d.PG, newUsers(d)).StartJob(ctx, 5*time.Minute)
 	idcheck.NewService(d.PG, newMedia(d, "idcheck"), csamScanner(d)).StartJob(ctx, 10*time.Minute)
+	retention.StartJob(ctx, d.PG, 6*time.Hour)
 }
 
 // newAI returns the AI client, or nil when no AI service is configured.

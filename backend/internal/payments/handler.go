@@ -40,6 +40,7 @@ func Routes(svc *Service, rdb *redis.Client, secret []byte) http.Handler {
 		r.With(lim("checkout", 20, time.Hour)).Post("/coins", h.coins)
 		r.With(lim("gift", 60, time.Hour)).Post("/gift", h.gift)
 		r.With(lim("cancel", 10, time.Hour)).Post("/cancel", h.cancel)
+		r.With(lim("portal", 20, time.Hour)).Post("/portal", h.portal)
 	})
 	return r
 }
@@ -49,7 +50,7 @@ func fail(w http.ResponseWriter, err error) {
 	switch {
 	case errors.As(err, &ve):
 		middleware.WriteError(w, http.StatusUnprocessableEntity, ve.Msg)
-	case errors.Is(err, ErrNotFound), errors.Is(err, ErrNoSubscription):
+	case errors.Is(err, ErrNotFound), errors.Is(err, ErrNoSubscription), errors.Is(err, ErrNoCustomer):
 		middleware.WriteError(w, http.StatusNotFound, "not found")
 	case errors.Is(err, ErrInsufficient):
 		middleware.WriteError(w, http.StatusPaymentRequired, err.Error())
@@ -97,6 +98,16 @@ func (h *Handler) subscribe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	middleware.WriteJSON(w, http.StatusCreated, map[string]string{"session_id": id, "checkout_url": url})
+}
+
+// portal returns a link to the caller's own Stripe billing portal.
+func (h *Handler) portal(w http.ResponseWriter, r *http.Request) {
+	url, err := h.svc.Portal(r.Context(), uid(r))
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	middleware.WriteJSON(w, http.StatusOK, map[string]string{"url": url})
 }
 
 func (h *Handler) coins(w http.ResponseWriter, r *http.Request) {

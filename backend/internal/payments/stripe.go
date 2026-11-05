@@ -91,6 +91,9 @@ type CheckoutParams struct {
 	// AllowPromoCodes shows the promotion code box at a subscription checkout.
 	TrialDays       int
 	AllowPromoCodes bool
+	// CustomerID is the member's existing Stripe customer, reused so the card
+	// is remembered and there is one customer record; empty for a first checkout.
+	CustomerID string
 }
 
 // digitalServicesTaxCode is Stripe's tax code for general electronically
@@ -108,6 +111,9 @@ type Stripe interface {
 	Refund(ctx context.Context, paymentIntent string) error
 	// ExpireCheckout closes an open Checkout Session so it can no longer be paid.
 	ExpireCheckout(ctx context.Context, sessionID string) error
+	// CreatePortal opens Stripe's billing portal for a customer (update a card,
+	// see invoices) and returns the page to send them to.
+	CreatePortal(ctx context.Context, customerID, returnURL string) (string, error)
 }
 
 // HTTPStripe talks to the real Stripe REST API with the secret key.
@@ -156,6 +162,14 @@ func (s *HTTPStripe) CreateCheckout(ctx context.Context, p CheckoutParams) (stri
 	if p.Recurring {
 		f.Set("line_items[0][price_data][recurring][interval]", "month")
 	}
+	if p.CustomerID != "" {
+		f.Set("customer", p.CustomerID)
+		if p.AutomaticTax {
+			f.Set("customer_update[address]", "auto") // keep the address the tax was worked out from
+		}
+	} else if p.Mode == "payment" {
+		f.Set("customer_creation", "always") // so the customer is known for next time
+	}
 	if p.Mode == "subscription" {
 		if p.TrialDays > 0 {
 			f.Set("subscription_data[trial_period_days]", strconv.Itoa(p.TrialDays))
@@ -189,6 +203,23 @@ func (s *HTTPStripe) CreateCheckout(ctx context.Context, p CheckoutParams) (stri
 		return "", "", errors.New("stripe: unexpected checkout response")
 	}
 	return out.ID, out.URL, nil
+}
+
+func (s *HTTPStripe) CreatePortal(ctx context.Context, customerID, returnURL string) (string, error) {
+	f := url.Values{}
+	f.Set("customer", customerID)
+	f.Set("return_url", returnURL)
+	body, err := s.post(ctx, "/v1/billing_portal/sessions", f)
+	if err != nil {
+		return "", err
+	}
+	var out struct {
+		URL string `json:"url"`
+	}
+	if err := json.Unmarshal(body, &out); err != nil || out.URL == "" {
+		return "", errors.New("stripe: unexpected billing portal response")
+	}
+	return out.URL, nil
 }
 
 func (s *HTTPStripe) ExpireCheckout(ctx context.Context, sessionID string) error {

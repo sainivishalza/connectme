@@ -3,6 +3,7 @@ package integration
 import (
 	"context"
 	"encoding/json"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -687,5 +688,117 @@ func TestALateSubscriptionEventDoesNotUndoNewerState(t *testing.T) {
 	e.eventAt(uniq("evt"), "customer.subscription.updated", obj("canceled"), t0.Add(20*time.Minute))
 	if e.tierOf(u) != "" {
 		t.Fatalf("a newer event must still apply, tier %q", e.tierOf(u))
+	}
+}
+
+func (e *env) completedCheckout(uid, mode, customer string) {
+	e.t.Helper()
+	obj := map[string]any{"id": uniq("cs"), "mode": mode, "payment_status": "paid", "customer": customer,
+		"metadata": map[string]string{"user_id": uid}}
+	if c := e.event(uniq("evt"), "checkout.session.completed", obj); c != 200 {
+		e.t.Fatalf("checkout.session.completed: %d", c)
+	}
+}
+
+func TestTheStripeCustomerIsRememberedAndReused(t *testing.T) {
+	e, st := needPay(t)
+	u := e.user("Regular")
+	buy := func(path, key, val string) url.Values {
+		t.Helper()
+		if c, _ := e.call("POST", path, map[string]any{key: val}, u); c != 200 && c != 201 {
+			t.Fatalf("%s: %d", path, c)
+		}
+		return st.last()
+	}
+	// First time: no customer yet, so Stripe is asked to create one for next time.
+	if f := buy("/payments/coins", "pack_id", "small"); f.Get("customer") != "" || f.Get("customer_creation") != "always" {
+		t.Fatalf("a first coin checkout should create a customer: %v", f)
+	}
+	if e.count(`SELECT COUNT(*) FROM billing_customers WHERE user_id=$1::uuid`, u) != 0 {
+		t.Fatal("no customer should be stored before a checkout completes")
+	}
+	cus := uniq("cus_regular")
+	e.completedCheckout(u, "payment", cus)
+	if e.count(`SELECT COUNT(*) FROM billing_customers WHERE user_id=$1::uuid AND stripe_customer_id=$2`, u, cus) != 1 {
+		t.Fatal("the customer from a completed checkout was not remembered")
+	}
+	// A different customer id for the same member does not replace the first.
+	e.completedCheckout(u, "payment", uniq("cus_other"))
+	if e.count(`SELECT COUNT(*) FROM billing_customers WHERE user_id=$1::uuid AND stripe_customer_id=$2`, u, cus) != 1 {
+		t.Fatal("the first customer must be kept")
+	}
+
+	// Every later checkout, coins or plan, reuses it.
+	for _, req := range []struct{ path, key, val string }{{"/payments/coins", "pack_id", "medium"}, {"/payments/subscribe", "tier", "silver"}} {
+		if f := buy(req.path, req.key, req.val); f.Get("customer") != cus || f.Get("customer_creation") != "" {
+			t.Fatalf("%s should reuse the customer: %v", req.path, f)
+		}
+	}
+	// With tax on, the saved address is kept up to date on that customer.
+	e.withTax("exclusive")
+	if f := buy("/payments/coins", "pack_id", "small"); f.Get("customer_update[address]") != "auto" {
+		t.Fatalf("with tax on, the customer's address must be kept: %v", f)
+	}
+
+	// Someone else is unaffected.
+	other := e.user("Newcomer")
+	if c, _ := e.call("POST", "/payments/coins", map[string]any{"pack_id": "small"}, other); c != 200 && c != 201 {
+		t.Fatalf("other: %d", c)
+	}
+	if f := st.last(); f.Get("customer") != "" {
+		t.Fatalf("one member's customer was used for another: %v", f)
+	}
+}
+
+func TestAnExistingSubscriberIsRecognisedFromTheirSubscription(t *testing.T) {
+	e, _ := needPay(t)
+	u := e.user("Before")
+	sub, cus := uniq("sub"), uniq("cus_before")
+	e.event(uniq("evt"), "customer.subscription.created", map[string]any{"id": sub, "status": "active", "customer": cus,
+		"cancel_at_period_end": false, "current_period_end": time.Now().Add(24 * time.Hour).Unix(),
+		"metadata": map[string]string{"user_id": u, "tier": "gold"}})
+	if e.count(`SELECT COUNT(*) FROM billing_customers WHERE user_id=$1::uuid AND stripe_customer_id=$2`, u, cus) != 1 {
+		t.Fatal("a subscriber who bought before customers were saved should be picked up from their subscription")
+	}
+}
+
+func TestTheBillingPortalIsForTheCallersOwnAccount(t *testing.T) {
+	e, st := needPay(t)
+	owner, stranger := e.user("Owner"), e.user("Stranger")
+	canManage := func(uid string) bool {
+		_, b := e.call("GET", "/payments/balance", nil, uid)
+		var a struct {
+			CanManage bool `json:"can_manage_billing"`
+		}
+		decodeInto(t, b, &a)
+		return a.CanManage
+	}
+	if c, _ := e.call("POST", "/payments/portal", nil, owner); c != 404 {
+		t.Fatalf("no billing account yet: want 404, got %d", c)
+	}
+	if canManage(owner) {
+		t.Fatal("no billing account yet, so nothing to manage")
+	}
+	cus := uniq("cus_owner")
+	e.completedCheckout(owner, "subscription", cus)
+	if !canManage(owner) {
+		t.Fatal("after a checkout the member can manage billing")
+	}
+	c, body := e.call("POST", "/payments/portal", nil, owner)
+	if c != 200 || !strings.Contains(string(body), "https://billing.stripe.test/portal") {
+		t.Fatalf("portal: %d %s", c, body)
+	}
+	if len(st.portals) != 1 || st.portals[0].Get("customer") != cus || st.portals[0].Get("return_url") != "connectme://ok" {
+		t.Fatalf("the portal must be opened for the caller's customer and return to the app: %v", st.portals)
+	}
+	// Another member cannot reach it, and there is no way to name someone else's customer.
+	if c, _ := e.call("POST", "/payments/portal", nil, stranger); c != 404 {
+		t.Fatalf("a member without a billing account must not get the owner's portal: %d", c)
+	}
+	if c, _ := e.call("POST", "/payments/portal", map[string]any{"customer": cus}, stranger); c != 404 && c != 400 {
+		t.Fatalf("a customer id in the request must not be honoured: %d", c)
+	}
+	if len(st.portals) != 1 {
+		t.Fatalf("the stranger caused a portal to be opened: %v", st.portals)
 	}
 }

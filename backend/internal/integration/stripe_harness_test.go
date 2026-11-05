@@ -28,6 +28,7 @@ type stubStripe struct {
 	cancels  []string
 	refunds  []string
 	expired  []string
+	portals  []url.Values
 	srv      *httptest.Server
 }
 
@@ -60,6 +61,9 @@ func (e *env) withStripe() *stubStripe {
 		case strings.HasPrefix(r.URL.Path, "/v1/checkout/sessions/") && strings.HasSuffix(r.URL.Path, "/expire"):
 			st.expired = append(st.expired, strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/v1/checkout/sessions/"), "/expire"))
 			w.Write([]byte(`{"id":"expired"}`))
+		case r.URL.Path == "/v1/billing_portal/sessions":
+			st.portals = append(st.portals, r.PostForm)
+			json.NewEncoder(w).Encode(map[string]string{"id": "bps_1", "url": "https://billing.stripe.test/portal"})
 		case r.URL.Path == "/v1/refunds":
 			st.refunds = append(st.refunds, r.PostForm.Get("payment_intent"))
 			w.Write([]byte(`{"id":"re_1"}`))

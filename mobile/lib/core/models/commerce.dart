@@ -98,6 +98,7 @@ class Account {
     this.trialDaysOffered = 0,
     this.plans = const [],
     this.taxExtra = false,
+    this.canManageBilling = false,
   });
   final int coins;
   final String tier;
@@ -121,6 +122,9 @@ class Account {
   /// True when tax is added on top of the prices at checkout.
   final bool taxExtra;
 
+  /// True when the member has a billing account, so the billing portal works.
+  final bool canManageBilling;
+
   factory Account.fromJson(Map<String, dynamic> j) => Account(
         coins: jsonInt(j['coins']),
         tier: jsonString(j['tier']),
@@ -135,6 +139,7 @@ class Account {
         trialDaysOffered: jsonInt(j['trial_days_offered']),
         plans: jsonMaps(j['plans']).map(Plan.fromJson).toList(),
         taxExtra: jsonBool(j['tax_extra']),
+        canManageBilling: jsonBool(j['can_manage_billing']),
       );
 }
 

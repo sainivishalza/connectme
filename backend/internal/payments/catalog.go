@@ -22,6 +22,7 @@ var (
 	ErrAlreadySubscribed = errors.New("already subscribed; cancel the current plan first")
 	ErrNoSubscription    = errors.New("no active subscription")
 	ErrInsufficient      = errors.New("not enough coins")
+	ErrNoCustomer        = errors.New("no billing account yet")
 )
 
 type ValidationError struct{ Msg string }

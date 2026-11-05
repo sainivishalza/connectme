@@ -21,7 +21,7 @@ class _Opener implements UrlOpener {
   }
 }
 
-Account _account({String tier = '', DateTime? endsAt, bool cancelsAtEnd = false, DateTime? paymentIssueUntil, int trialDays = 0, int goldCents = 1999, bool taxExtra = false, bool withPlans = true}) => Account.fromJson({
+Account _account({String tier = '', DateTime? endsAt, bool cancelsAtEnd = false, DateTime? paymentIssueUntil, int trialDays = 0, int goldCents = 1999, bool taxExtra = false, bool withPlans = true, bool canManage = false}) => Account.fromJson({
       'coins': 120,
       'tier': tier,
       'coin_packs': [
@@ -33,6 +33,7 @@ Account _account({String tier = '', DateTime? endsAt, bool cancelsAtEnd = false,
       'payment_issue_until': paymentIssueUntil?.toIso8601String(),
       'trial_days_offered': trialDays,
       'tax_extra': taxExtra,
+      'can_manage_billing': canManage,
       if (withPlans)
         'plans': [
           {'tier': 'silver', 'price_cents': 999, 'currency': 'usd', 'interval': 'month'},
@@ -46,6 +47,7 @@ class _Rig {
     client = fakeClient((o) async {
       await Future<void>.delayed(delay);
       if (o.path == '/payments/coins') return Reply(200, {'checkout_url': 'https://pay.test/checkout'});
+      if (o.path == '/payments/portal') return Reply(200, {'url': 'https://billing.test/portal'});
       return Reply(204);
     });
   }
@@ -147,6 +149,27 @@ void main() {
       await _end(t);
       await _pump(t, const SubscriptionScreen(), _Rig(), account: _account(tier: 'gold', endsAt: DateTime(2026, 12, 5), trialDays: 7));
       expect(find.byKey(const Key('trial_note')), findsNothing);
+      await _end(t);
+    });
+
+    testWidgets('with a billing account, the notice points to Manage payment method, which opens the portal', (t) async {
+      final rig = _Rig();
+      await _pump(t, const SubscriptionScreen(), rig,
+          account: _account(tier: 'gold', endsAt: DateTime(2026, 12, 5), paymentIssueUntil: DateTime(2026, 12, 8), canManage: true));
+      final text = t.widget<Text>(find.descendant(of: find.byKey(const Key('payment_notice')), matching: find.byType(Text))).data!;
+      expect(text, contains('Update your card with Manage payment method'));
+      await t.scrollUntilVisible(find.byKey(const Key('manage_billing')), 300, scrollable: find.byType(Scrollable).first);
+      await t.ensureVisible(find.byKey(const Key('manage_billing')));
+      await t.pump();
+      await t.tap(find.byKey(const Key('manage_billing')));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(rig.opener.opened, ['https://billing.test/portal']);
+      await _end(t);
+    });
+
+    testWidgets('without a billing account there is no portal button', (t) async {
+      await _pump(t, const SubscriptionScreen(), _Rig(), account: _account(tier: 'gold', endsAt: DateTime(2026, 12, 5)));
+      expect(find.byKey(const Key('manage_billing')), findsNothing);
       await _end(t);
     });
 

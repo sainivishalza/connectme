@@ -97,9 +97,22 @@ func (s *Service) HandleWebhook(ctx context.Context, payload []byte, sigHeader s
 	return nil
 }
 
+// rememberCustomer stores a member's Stripe customer the first time it is seen.
+func rememberCustomer(ctx context.Context, tx pgx.Tx, userID, customerID string) error {
+	if userID == "" || customerID == "" {
+		return nil
+	}
+	_, err := tx.Exec(ctx, `
+		INSERT INTO billing_customers (user_id, stripe_customer_id)
+		SELECT $1::uuid, $2 WHERE EXISTS (SELECT 1 FROM users WHERE id=$1::uuid)
+		ON CONFLICT DO NOTHING`, userID, customerID)
+	return err
+}
+
 func (s *Service) onCheckout(ctx context.Context, tx pgx.Tx, raw json.RawMessage) error {
 	var o struct {
 		ID            string `json:"id"`
+		Customer      string `json:"customer"`
 		Mode          string `json:"mode"`
 		PaymentStatus string `json:"payment_status"`
 		PaymentIntent string `json:"payment_intent"`
@@ -114,6 +127,9 @@ func (s *Service) onCheckout(ctx context.Context, tx pgx.Tx, raw json.RawMessage
 		} `json:"metadata"`
 	}
 	if err := json.Unmarshal(raw, &o); err != nil {
+		return err
+	}
+	if err := rememberCustomer(ctx, tx, o.Metadata.UserID, o.Customer); err != nil {
 		return err
 	}
 	if o.Mode == "subscription" {
@@ -179,6 +195,7 @@ func (s *Service) onCheckoutClosed(ctx context.Context, tx pgx.Tx, raw json.RawM
 func (s *Service) onSubscription(ctx context.Context, tx pgx.Tx, raw json.RawMessage, deleted bool, at time.Time) (cancel, refund string, err error) {
 	var o struct {
 		ID                string `json:"id"`
+		Customer          string `json:"customer"`
 		Status            string `json:"status"`
 		CancelAtPeriodEnd bool   `json:"cancel_at_period_end"`
 		CurrentPeriodEnd  int64  `json:"current_period_end"`
@@ -227,6 +244,9 @@ func (s *Service) onSubscription(ctx context.Context, tx pgx.Tx, raw json.RawMes
 	if status == "past_due" {
 		g := s.now().Add(GracePeriod)
 		grace = &g
+	}
+	if err := rememberCustomer(ctx, tx, o.Metadata.UserID, o.Customer); err != nil {
+		return "", "", err
 	}
 	// An event that is older than the newest one already applied is a late
 	// arrival (Stripe does not promise order); applying it would undo newer state.

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/analytics.dart';
 import '../../../core/models.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_snack.dart';
 import '../../../shared/widgets/skeleton.dart';
 import '../../../shared/widgets/states.dart';
@@ -45,6 +46,15 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
     if (mounted) setState(() => _busy = null);
   }
 
+  /// Opens Stripe's billing portal, where the member can change their card.
+  Future<void> _openPortal() async {
+    await guarded(context, () async {
+      final url = await ref.read(paymentsRepositoryProvider).portal();
+      final opened = await ref.read(urlOpenerProvider).open(url);
+      if (!opened && mounted) showMessage(context, 'Could not open the billing page.');
+    });
+  }
+
   Future<void> _cancel() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -78,7 +88,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              if (a.paymentIssueUntil != null) _PaymentNotice(until: a.paymentIssueUntil!),
+              if (a.paymentIssueUntil != null) _PaymentNotice(until: a.paymentIssueUntil!, canManage: a.canManageBilling),
               if (a.tier.isEmpty && a.trialDaysOffered > 0) _TrialNote(days: a.trialDaysOffered),
               if (a.tier.isNotEmpty && a.endsAt != null)
                 Padding(
@@ -99,6 +109,14 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                     // Switching plans needs a cancel first (the server refuses a second subscription).
                     onSelect: a.tier.isNotEmpty ? null : () => _choose(t.id),
                   ),
+                ),
+              if (a.canManageBilling)
+                AppButton(
+                  key: const Key('manage_billing'),
+                  outlined: true,
+                  icon: Icons.credit_card,
+                  label: 'Manage payment method',
+                  onPressed: _openPortal,
                 ),
               if (a.tier.isNotEmpty && !a.cancelsAtEnd)
                 TextButton(onPressed: _cancel, child: Text(AppLocalizations.of(context)?.sCancelSubscription ?? 'Cancel subscription')),
@@ -131,8 +149,11 @@ class _TrialNote extends StatelessWidget {
 
 /// Shown while a renewal payment is failing: says what happens and by when.
 class _PaymentNotice extends StatelessWidget {
-  const _PaymentNotice({required this.until});
+  const _PaymentNotice({required this.until, required this.canManage});
   final DateTime until;
+
+  /// Whether the billing portal is available, so the notice can point to it.
+  final bool canManage;
 
   @override
   Widget build(BuildContext context) {
@@ -148,7 +169,7 @@ class _PaymentNotice extends StatelessWidget {
         Expanded(
           child: Text(
             "We couldn't take your last payment. You keep your plan until ${_day(context, until)} while the card is retried. "
-            'Check your email for a message from Stripe to update your card, or cancel below.',
+            '${canManage ? 'Update your card with Manage payment method below' : 'Check your email for a message from Stripe to update your card'}, or cancel below.',
             style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onErrorContainer),
           ),
         ),

@@ -222,6 +222,7 @@ Generated from the running router by `UPDATE_SECURITY_ROUTES=1 go test ./interna
 | POST | `/payments/gift` | user | user | 60 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | GET | `/payments/gifts/catalog` | user | user | 300 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | GET | `/payments/gifts` | user | user | 300 | n/a: acts on the caller's own data (user id comes from the signed token) |
+| POST | `/payments/portal` | user | user | 20 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | POST | `/payments/subscribe` | user | user | 20 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | POST | `/payments/webhook` | public | - | 600 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | POST | `/privacy/erase` | user | user | 3 | n/a: acts on the caller's own data (user id comes from the signed token) |

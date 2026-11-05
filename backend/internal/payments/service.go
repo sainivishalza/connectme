@@ -54,6 +54,9 @@ type Account struct {
 	TrialDaysOffered int `json:"trial_days_offered"`
 	// Plans are the prices and renewal terms, so the app shows what the server charges.
 	Plans []PlanInfo `json:"plans"`
+	// CanManageBilling is true when the member has a Stripe billing account, so
+	// "Manage payment method" will work.
+	CanManageBilling bool `json:"can_manage_billing"`
 	// TaxExtra is true when tax is added on top of these prices at checkout.
 	TaxExtra       bool       `json:"tax_extra"`
 	SuperLikesLeft int        `json:"super_likes_left_today"`
@@ -112,6 +115,11 @@ func (s *Service) Account(ctx context.Context, userID string) (*Account, error) 
 			return nil, err
 		}
 	}
+	cust, err := s.customerOf(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	a.CanManageBilling = cust != ""
 	if tier == entitlements.None || !a.Perks.Invisibility {
 		// Lapsed perk: stop hiding the profile.
 		_, _ = s.db.Exec(ctx, `UPDATE profiles SET invisible=FALSE WHERE user_id=$1 AND invisible`, userID)
@@ -134,6 +142,32 @@ func (s *Service) trialDaysFor(ctx context.Context, userID string) (int, error) 
 		return 0, nil
 	}
 	return s.cfg.TrialDays, nil
+}
+
+// customerOf is the member's Stripe customer id, or "" if they have none yet.
+func (s *Service) customerOf(ctx context.Context, userID string) (string, error) {
+	var id string
+	err := s.db.QueryRow(ctx, `SELECT stripe_customer_id FROM billing_customers WHERE user_id=$1::uuid`, userID).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return id, err
+}
+
+// Portal returns a link to Stripe's billing portal for the caller's own billing
+// account, where they can update a card or see invoices.
+func (s *Service) Portal(ctx context.Context, userID string) (string, error) {
+	if err := s.configured(); err != nil {
+		return "", err
+	}
+	cust, err := s.customerOf(ctx, userID)
+	if err != nil {
+		return "", err
+	}
+	if cust == "" {
+		return "", ErrNoCustomer
+	}
+	return s.stripe.CreatePortal(ctx, cust, s.cfg.SuccessURL)
 }
 
 func (s *Service) configured() error {
@@ -177,8 +211,12 @@ func (s *Service) Subscribe(ctx context.Context, userID string, tier entitlement
 			slog.Info("payments: earlier checkout could not be expired (probably already finished)", "err", err)
 		}
 	}
+	cust, err := s.customerOf(ctx, userID)
+	if err != nil {
+		return "", "", err
+	}
 	id, url, err = s.stripe.CreateCheckout(ctx, CheckoutParams{
-		Mode: "subscription", ProductName: price.Name, Cents: price.Cents, Recurring: true,
+		Mode: "subscription", ProductName: price.Name, Cents: price.Cents, Recurring: true, CustomerID: cust,
 		TrialDays: trial, AllowPromoCodes: s.cfg.AllowPromoCodes,
 		UserID: userID, Metadata: map[string]string{"user_id": userID, "tier": string(tier)},
 		SuccessURL: s.cfg.SuccessURL, CancelURL: s.cfg.CancelURL,
@@ -207,8 +245,12 @@ func (s *Service) BuyCoins(ctx context.Context, userID, packID string) (id, url 
 	if err := s.requireVerified(ctx, userID); err != nil {
 		return "", "", err
 	}
+	cust, err := s.customerOf(ctx, userID)
+	if err != nil {
+		return "", "", err
+	}
 	return s.stripe.CreateCheckout(ctx, CheckoutParams{
-		Mode: "payment", ProductName: "ConnectMe coins", Cents: pack.Cents,
+		Mode: "payment", ProductName: "ConnectMe coins", Cents: pack.Cents, CustomerID: cust,
 		UserID: userID, Metadata: map[string]string{"user_id": userID, "pack_id": pack.ID},
 		SuccessURL: s.cfg.SuccessURL, CancelURL: s.cfg.CancelURL,
 		AutomaticTax: s.cfg.AutomaticTax, TaxBehavior: s.cfg.TaxBehavior,

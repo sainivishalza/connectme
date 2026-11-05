@@ -20,6 +20,9 @@ class PaymentsRepository {
 
   Future<void> cancel() => _api.post('/payments/cancel');
 
+  /// A link to Stripe's billing portal, where the member updates a card.
+  Future<String> portal() async => (await _api.postMap('/payments/portal'))['url'] as String;
+
   Future<List<Gift>> catalog() async => listOf((await _api.getMap('/payments/gifts/catalog'))['gifts'], Gift.fromJson);
 
   Future<List<ReceivedGift>> received() async =>

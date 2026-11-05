@@ -38,9 +38,27 @@
   <style>
     html, body { margin: 0; background: #F4F5F8; }
     @media (prefers-color-scheme: dark) { html, body { background: #101022; } }
+    /* Shown only while the app starts, so the first seconds are not a blank page. */
+    #boot { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+            font: 600 28px/1 Georgia, 'Times New Roman', serif; letter-spacing: 0.01em; color: #17172E;
+            animation: boot-in 600ms ease-out both; }
+    @media (prefers-color-scheme: dark) { #boot { color: #E9EAF3; } }
+    @keyframes boot-in { from { opacity: 0; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { #boot { animation: none; } }
+    #nojs { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px;
+            text-align: center; font: 16px/1.5 system-ui, sans-serif; color: #5E6075; }
   </style>
 </head>
 <body>
+  <div id="boot" aria-hidden="true">ConnectMe</div>
+  <noscript><div id="nojs">ConnectMe needs JavaScript to run. Turn it on in your browser, or use the app.</div></noscript>
+  <script>
+    // Flutter announces its first frame: the splash has done its job.
+    window.addEventListener('flutter-first-frame', function () {
+      var b = document.getElementById('boot');
+      if (b && b.parentNode) b.parentNode.removeChild(b);
+    });
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

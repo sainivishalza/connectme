@@ -135,6 +135,19 @@ void main() {
     expect(find.descendant(of: anonCard, matching: find.textContaining('Nurse')), findsNothing);
   });
 
+  testWidgets('a bio that repeats the intro is shown once; a different bio still shows', (t) async {
+    PublicProfile p(String intro, String bio) => PublicProfile.fromJson({'ref': 'a', 'mode': 'open', 'anonymous': false, 'display_name': 'Ana', 'age': 29, 'intro': intro, 'bio': bio});
+    await t.pumpWidget(ProviderScope(
+      child: MaterialApp(home: Scaffold(body: ListView(children: [
+        ProfileCard(key: const Key('same'), profile: p('Coffee and puns.', 'Coffee and puns. ')),
+        ProfileCard(key: const Key('other'), profile: p('Coffee and puns.', 'Also: climbing.')),
+      ]))),
+    ));
+    await t.pumpAndSettle();
+    expect(find.descendant(of: find.byKey(const Key('same')), matching: find.text('Coffee and puns.')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('other')), matching: find.text('Also: climbing.')), findsOneWidget);
+  });
+
   testWidgets('the completeness card shows progress and the next step, and takes you there', (t) async {
     await pump(t, (o) async => Reply(404),
         Scaffold(body: CompletenessCard(completeness: const Completeness(percent: 45, nextSteps: ['set_goal', 'answer_prompts']))));

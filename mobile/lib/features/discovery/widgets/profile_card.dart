@@ -80,7 +80,7 @@ class ProfileCard extends StatelessWidget {
                   if (p.voiceIntroS > 0 && !p.anonymous) ...[const SizedBox(height: 12), _VoiceIntro(profile: p)],
                   if (p.reelS > 0 && !p.anonymous) _ReelButton(profile: p),
                   if (p.chapters > 0 && !p.anonymous) _ChaptersButton(profile: p),
-                  if (p.bio.isNotEmpty) ...[
+                  if (p.bio.isNotEmpty && p.bio.trim() != p.intro.trim()) ...[
                     const SizedBox(height: 8),
                     Text(p.bio, maxLines: 3, overflow: TextOverflow.ellipsis, style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
                   ],

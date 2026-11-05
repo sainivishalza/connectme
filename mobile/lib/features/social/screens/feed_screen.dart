@@ -13,6 +13,7 @@ import '../../sponsors/sponsored_card.dart';
 import '../social_repository.dart';
 import '../widgets/comments_sheet.dart';
 import '../widgets/post_card.dart';
+import '../../../shared/widgets/skeleton.dart';
 
 /// A feed of one kind of post: Moments, Little Universe or Missed connections.
 class FeedScreen extends ConsumerStatefulWidget {
@@ -212,7 +213,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   Widget build(BuildContext context) {
     Widget body;
     if (_loading) {
-      body = const Loader();
+      body = const SkeletonList(count: 4);
     } else if (_error != null) {
       body = _failed();
     } else if (_posts.isEmpty) {

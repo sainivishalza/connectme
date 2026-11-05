@@ -8,6 +8,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../shared/widgets/app_snack.dart';
 import '../../../shared/widgets/states.dart';
 import '../communities_repository.dart';
+import '../../../shared/widgets/skeleton.dart';
 
 /// Nearby groups: interest communities around you, and the community of any
 /// hotel you are checked in at.
@@ -82,7 +83,7 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
     final t = Theme.of(context);
     Widget body;
     if (_loading) {
-      body = const Loader();
+      body = const SkeletonList(count: 4);
     } else if (_error != null) {
       final e = _error;
       body = e is ApiException && e.status == 422

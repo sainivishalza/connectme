@@ -7,6 +7,7 @@ import '../../../shared/widgets/app_snack.dart';
 import '../../../shared/widgets/states.dart';
 import '../../social/widgets/post_card.dart' show timeAgo;
 import '../forums_repository.dart';
+import '../../../shared/widgets/skeleton.dart';
 
 /// The threads on one board, most recently active first.
 class BoardScreen extends ConsumerStatefulWidget {
@@ -85,7 +86,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
     final t = Theme.of(context);
     Widget body;
     if (_loading) {
-      body = const Loader();
+      body = const SkeletonList(count: 5);
     } else if (_error != null) {
       body = ErrorView(error: _error!, onRetry: () {
         setState(() => _loading = true);

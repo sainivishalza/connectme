@@ -4,6 +4,7 @@ import '../../../shared/widgets/app_snack.dart';
 import '../../../shared/widgets/states.dart';
 import '../social_repository.dart';
 import 'post_card.dart';
+import '../../../shared/widgets/skeleton.dart';
 
 /// The replies under one post, with a box to add yours. Under an anonymous
 /// post everyone, the author included, is shown as a nickname.
@@ -103,7 +104,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
             child: _error != null
                 ? ErrorView(error: _error!, onRetry: _load)
                 : items == null
-                    ? const Loader()
+                    ? const SkeletonList(count: 4)
                     : items.isEmpty
                         ? const EmptyState(title: 'No comments yet', message: 'Be the first to reply.', icon: Icons.mode_comment_outlined)
                         : ListView.builder(

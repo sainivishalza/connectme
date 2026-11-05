@@ -413,7 +413,7 @@ class LikesYouList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final likes = ref.watch(likesYouProvider);
     return likes.when(
-      loading: () => const Loader(),
+      loading: () => const Padding(padding: EdgeInsets.fromLTRB(14, 8, 14, 12), child: Center(child: SkeletonCard())),
       error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(likesYouProvider)),
       data: (l) {
         if (l.locked) {

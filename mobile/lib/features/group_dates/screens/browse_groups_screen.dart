@@ -8,6 +8,7 @@ import '../../../shared/widgets/app_snack.dart';
 import '../../../shared/widgets/states.dart';
 import '../groups_repository.dart';
 import '../widgets/group_card.dart';
+import '../../../shared/widgets/skeleton.dart';
 
 /// Groups the caller's group could match with.
 class BrowseGroupsScreen extends ConsumerStatefulWidget {
@@ -78,7 +79,7 @@ class _BrowseGroupsScreenState extends ConsumerState<BrowseGroupsScreen> {
             child: FutureBuilder<List<Group>>(
               future: _f,
               builder: (c, s) {
-                if (s.connectionState != ConnectionState.done) return const Loader();
+                if (s.connectionState != ConnectionState.done) return const SkeletonList(count: 4);
                 if (s.hasError) return ErrorView(error: s.error!, onRetry: () => setState(_load));
                 final list = s.data ?? [];
                 if (list.isEmpty) {

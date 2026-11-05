@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:connectme/core/models.dart';
 import 'package:connectme/core/providers.dart';
 import 'package:connectme/core/theme/app_theme.dart';
@@ -5,6 +7,7 @@ import 'package:connectme/features/discovery/discovery_repository.dart';
 import 'package:connectme/features/group_dates/groups_repository.dart';
 import 'package:connectme/features/group_dates/screens/group_detail_screen.dart';
 import 'package:connectme/shared/widgets/app_button.dart';
+import 'package:connectme/shared/widgets/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +21,7 @@ Group _group({String name = 'Friday dinner', bool ready = false, bool locked = f
 Future<void> _pump(
   WidgetTester t,
   Group group, {
+  bool loading = false,
   ThemeData? theme,
   double textScale = 1,
   Size size = const Size(320, 704),
@@ -44,7 +48,7 @@ Future<void> _pump(
   await t.pumpWidget(ProviderScope(
     overrides: [
       apiClientProvider.overrideWithValue(client),
-      groupProvider('g1').overrideWith((ref) async => group),
+      groupProvider('g1').overrideWith((ref) => loading ? Completer<Group>().future : Future.value(group)),
       groupMatchesProvider.overrideWith((ref) async => <GroupMatch>[]),
       nearbyProvider.overrideWith((ref) async => <PublicProfile>[]),
     ],
@@ -94,6 +98,13 @@ void main() {
       expect(t.widget<AppButton>(find.byKey(const Key('ideas'))).outlined, isTrue);
       await _end(t);
     });
+  });
+
+  testWidgets('while the group loads the page keeps its shape with a skeleton, not a spinner', (t) async {
+    await _pump(t, _group(), loading: true);
+    expect(find.byType(SkeletonRow), findsWidgets);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    await _end(t);
   });
 
   group('on your phone', () {

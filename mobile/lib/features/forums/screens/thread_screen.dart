@@ -6,6 +6,7 @@ import '../../../shared/widgets/app_snack.dart';
 import '../../../shared/widgets/states.dart';
 import '../../social/widgets/post_card.dart' show timeAgo;
 import '../forums_repository.dart';
+import '../../../shared/widgets/skeleton.dart';
 
 /// One thread: the opening post and its replies, oldest first.
 class ThreadScreen extends ConsumerStatefulWidget {
@@ -110,7 +111,7 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
     final th = _thread;
     Widget body;
     if (_loading) {
-      body = const Loader();
+      body = const SkeletonList(count: 5);
     } else if (_error != null || th == null) {
       body = ErrorView(error: _error ?? 'missing', onRetry: () {
         setState(() => _loading = true);

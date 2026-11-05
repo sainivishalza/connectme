@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../shared/widgets/app_snack.dart';
 import '../../../shared/widgets/states.dart';
 import '../levels_repository.dart';
+import '../../../shared/widgets/skeleton.dart';
 
 /// Your levels and who is on top. Charm grows with gifts you receive and is
 /// shown on your profile by default; Supporter grows with gifts you send and
@@ -160,7 +161,7 @@ class _BoardsState extends ConsumerState<_Boards> {
       ),
       Expanded(
         child: board.when(
-          loading: () => const Loader(),
+          loading: () => const SkeletonList(count: 5),
           error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(boardProvider((_kind, _period)))),
           data: (b) => b.entries.isEmpty
               ? EmptyState(

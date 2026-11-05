@@ -10,6 +10,7 @@ import '../../../shared/widgets/states.dart';
 import '../../discovery/discovery_repository.dart';
 import '../groups_repository.dart';
 import '../widgets/group_card.dart';
+import '../../../shared/widgets/skeleton.dart';
 
 class GroupDetailScreen extends ConsumerWidget {
   const GroupDetailScreen({super.key, required this.groupId});
@@ -22,7 +23,7 @@ class GroupDetailScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(AppLocalizations.of(context)?.sGroup ?? 'Group')),
       body: g.when(
-        loading: () => const Loader(),
+        loading: () => const SkeletonList(count: 3),
         error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(groupProvider(groupId))),
         data: (group) {
           final mine = matches.maybeWhen(data: (l) => l.where((m) => m.myGroupId == groupId).toList(), orElse: () => <GroupMatch>[]);
@@ -201,7 +202,7 @@ class _InviteSheetState extends ConsumerState<InviteSheet> {
           SizedBox(
             height: 240,
             child: nearby.when(
-              loading: () => const Loader(),
+              loading: () => const SkeletonList(count: 3),
               error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(nearbyProvider)),
               data: (list) => list.isEmpty
                   ? const EmptyState(title: 'No one nearby', icon: Icons.people_outline)

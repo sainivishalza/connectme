@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
 import '../../shared/widgets/states.dart';
 import 'safety_repository.dart';
+import '../../shared/widgets/skeleton.dart';
 
 String reasonLabel(String reason) {
   final s = reason.replaceAll('_', ' ');
@@ -31,7 +32,7 @@ class MyReportsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l?.sfMyReports ?? 'My reports')),
       body: reports.when(
-        loading: () => const Loader(),
+        loading: () => const SkeletonList(count: 4),
         error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(myReportsProvider)),
         data: (list) => list.isEmpty
             ? EmptyState(

@@ -112,3 +112,20 @@ Server-side prices and entitlements; verified, replay-safe webhooks; amount chec
 2. **Platforms at launch** (Android only, plus iOS, plus web?). This decides whether store billing is required.
 3. **Billing route:** keep Stripe for web only and add Google Play Billing / Apple IAP for the apps (usually through RevenueCat), or sell on web only for now.
 4. **Whether the current $9.99 / $19.99 / $39.99 prices are a decision or a placeholder.**
+
+---
+
+## Status after the first build round
+
+Six gaps from this audit have been built, one commit each, with tests that fail when the change is removed. New behaviour that could cost money or collect data is **off by default**.
+
+| Gap | Built | Default | Where |
+|---|---|---|---|
+| R3 Failed payment, no grace period | A failed renewal keeps the plan for 3 days; repeats of the same failure do not extend it; the app shows the deadline | on | `entitlements.ActiveCondition`, migration 072, `payments/webhook.go` |
+| R5 Refunds and chargebacks | A full refund or a dispute ends a plan (and cancels it at Stripe) or takes coins back; partial refunds change nothing | on | `payments/webhook.go reversePayment`, migration 073 |
+| R6 Tax | Stripe Tax at checkout; coin amounts are checked before tax | **off** (`STRIPE_AUTOMATIC_TAX`) | `payments/stripe.go`, `pkg/config` |
+| Trial and promo codes | One free trial per account on a first subscription; promotion codes on subscriptions only | **off** (`STRIPE_TRIAL_DAYS`, `STRIPE_ALLOW_PROMO_CODES`) | `payments/service.go` |
+| R9 and renewal disclosure | The server sends plan prices and renewal terms; each plan card says price, monthly renewal, how to cancel, any trial or tax | on | `GET /payments/balance`, `tier_card.dart` |
+| Analytics | First-party paywall and purchase steps, fixed values only, funnel queries written | **off** (admin switch "Purchase analytics") | `internal/analytics`, migration 074, `docs/MONETIZATION_METRICS.md` |
+
+Still open from the risk list: **R1** (store billing), **R2** (two checkouts can both be paid), **R4** (out-of-order events), **R7** (no Stripe customer reuse or billing portal), **R8** (UTC like-limit reset). A/B tests, the Day Pass and the pricing ladder wait for the Phase 2 plan.

@@ -4,6 +4,7 @@ import 'package:connectme/core/providers.dart';
 import 'package:connectme/core/theme/app_theme.dart';
 import 'package:connectme/features/payments/payments_repository.dart';
 import 'package:connectme/features/payments/screens/payments_screens.dart';
+import 'package:connectme/features/payments/widgets/tier_card.dart';
 import 'package:connectme/shared/widgets/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,7 +21,7 @@ class _Opener implements UrlOpener {
   }
 }
 
-Account _account({String tier = '', DateTime? endsAt, bool cancelsAtEnd = false, DateTime? paymentIssueUntil, int trialDays = 0}) => Account.fromJson({
+Account _account({String tier = '', DateTime? endsAt, bool cancelsAtEnd = false, DateTime? paymentIssueUntil, int trialDays = 0, int goldCents = 1999, bool taxExtra = false, bool withPlans = true}) => Account.fromJson({
       'coins': 120,
       'tier': tier,
       'coin_packs': [
@@ -31,6 +32,13 @@ Account _account({String tier = '', DateTime? endsAt, bool cancelsAtEnd = false,
       'cancels_at_period_end': cancelsAtEnd,
       'payment_issue_until': paymentIssueUntil?.toIso8601String(),
       'trial_days_offered': trialDays,
+      'tax_extra': taxExtra,
+      if (withPlans)
+        'plans': [
+          {'tier': 'silver', 'price_cents': 999, 'currency': 'usd', 'interval': 'month'},
+          {'tier': 'gold', 'price_cents': goldCents, 'currency': 'usd', 'interval': 'month'},
+          {'tier': 'platinum', 'price_cents': 3999, 'currency': 'usd', 'interval': 'month'},
+        ],
     });
 
 class _Rig {
@@ -185,6 +193,63 @@ void main() {
       await t.pump(const Duration(milliseconds: 200));
       expect(rig.opener.opened.length, 2);
       await _end(t);
+    });
+  });
+
+  group('what a member agrees to before they buy', () {
+    String note(WidgetTester t, String tier) => t.widget<Text>(find.byKey(Key('note_$tier'))).data!;
+
+    testWidgets('the price on a plan card comes from the server, not a label in the app', (t) async {
+      await _pump(t, const SubscriptionScreen(), _Rig(), account: _account(goldCents: 1799));
+      expect(find.text('\$17.99/mo'), findsOneWidget);
+      expect(find.text('\$19.99/mo'), findsNothing, reason: 'the old hard-coded price must not show');
+      await _end(t);
+    });
+
+    testWidgets('every plan says it renews monthly until cancelled, at what price, and how to cancel', (t) async {
+      await _pump(t, const SubscriptionScreen(), _Rig(), account: _account(goldCents: 1799));
+      expect(note(t, 'silver'), 'Renews every month at \$9.99 until you cancel. Cancel any time under Plan.');
+      expect(note(t, 'gold'), 'Renews every month at \$17.99 until you cancel. Cancel any time under Plan.');
+      await t.scrollUntilVisible(find.byKey(const Key('note_platinum')), 300, scrollable: find.byType(Scrollable).first);
+      expect(note(t, 'platinum'), contains('\$39.99'));
+      await _end(t);
+    });
+
+    testWidgets('with a trial it says when the card is charged; with tax on top it says so', (t) async {
+      await _pump(t, const SubscriptionScreen(), _Rig(), account: _account(trialDays: 7, taxExtra: true));
+      final n = note(t, 'silver');
+      expect(n, contains('Free for 7 days, then \$9.99 every month until you cancel'));
+      expect(n, contains('Cancel before the trial ends and you pay nothing'));
+      expect(n, contains('Tax is added at checkout.'));
+      await _end(t);
+    });
+
+    testWidgets('the plan you are on shows no sales text', (t) async {
+      await _pump(t, const SubscriptionScreen(), _Rig(), account: _account(tier: 'gold', endsAt: DateTime(2026, 12, 5)));
+      expect(find.byKey(const Key('note_gold')), findsNothing);
+      await _end(t);
+    });
+
+    testWidgets('an older server that sends no plans still gets the renewal wording', (t) async {
+      await _pump(t, const SubscriptionScreen(), _Rig(), account: _account(withPlans: false));
+      expect(note(t, 'gold'), contains('Renews every month until you cancel'));
+      expect(find.text('\$19.99/mo'), findsOneWidget, reason: 'falls back to the label');
+      await _end(t);
+    });
+
+    testWidgets('coin packs say they are one-time', (t) async {
+      await _pump(t, const CoinShopScreen(), _Rig());
+      expect(find.byKey(const Key('coins_note')), findsOneWidget);
+      expect(find.text('One-time purchases. Nothing renews.'), findsOneWidget);
+      await _end(t);
+    });
+
+    test('the wording helpers', () {
+      expect(money(999, 'usd'), '\$9.99');
+      expect(money(1500, 'eur'), '15.00 EUR');
+      final p = Plan(tier: 'silver', priceCents: 999, currency: 'usd', interval: 'month');
+      expect(planPrice(p), '\$9.99/mo');
+      expect(renewalNote(p, trialDays: 1), startsWith('Free for 1 day, then'));
     });
   });
 

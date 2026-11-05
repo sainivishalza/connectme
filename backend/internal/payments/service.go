@@ -51,11 +51,15 @@ type Account struct {
 	PaymentIssueUntil *time.Time `json:"payment_issue_until,omitempty"`
 	// TrialDaysOffered is the free trial this member would get if they
 	// subscribed now (0 = none: trials are off, or they have subscribed before).
-	TrialDaysOffered int        `json:"trial_days_offered"`
-	SuperLikesLeft   int        `json:"super_likes_left_today"`
-	FreeBoostReady   bool       `json:"free_boost_available"`
-	LikesLeftToday   *int       `json:"likes_left_today,omitempty"` // nil = unlimited
-	Packs            []CoinPack `json:"coin_packs"`
+	TrialDaysOffered int `json:"trial_days_offered"`
+	// Plans are the prices and renewal terms, so the app shows what the server charges.
+	Plans []PlanInfo `json:"plans"`
+	// TaxExtra is true when tax is added on top of these prices at checkout.
+	TaxExtra       bool       `json:"tax_extra"`
+	SuperLikesLeft int        `json:"super_likes_left_today"`
+	FreeBoostReady bool       `json:"free_boost_available"`
+	LikesLeftToday *int       `json:"likes_left_today,omitempty"` // nil = unlimited
+	Packs          []CoinPack `json:"coin_packs"`
 }
 
 // Account returns balance, tier and remaining daily/weekly allowances.
@@ -64,7 +68,8 @@ func (s *Service) Account(ctx context.Context, userID string) (*Account, error) 
 	if err != nil {
 		return nil, err
 	}
-	a := &Account{Tier: tier, Perks: entitlements.PerksFor(tier), Packs: Packs()}
+	a := &Account{Tier: tier, Perks: entitlements.PerksFor(tier), Packs: Packs(), Plans: Plans(),
+		TaxExtra: s.cfg.AutomaticTax && s.cfg.TaxBehavior == "exclusive"}
 	if a.Coins, err = wallet.Balance(ctx, s.db, userID); err != nil {
 		return nil, err
 	}

@@ -10,6 +10,9 @@ import '../../../shared/widgets/states.dart';
 import '../payments_repository.dart';
 import '../widgets/tier_card.dart';
 
+/// The server's plan for a tier, or null when it did not send one.
+Plan? _planOf(Account a, String tier) => a.plans.where((p) => p.tier == tier).firstOrNull;
+
 /// A calendar day the way the person's device writes it ("Nov 5, 2026"), not
 /// as a raw timestamp.
 String _day(BuildContext context, DateTime d) => MaterialLocalizations.of(context).formatShortDate(d.toLocal());
@@ -79,6 +82,10 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                   padding: const EdgeInsets.only(bottom: 12),
                   child: TierCard(
                     info: t,
+                    price: _planOf(a, t.id) == null ? null : planPrice(_planOf(a, t.id)!),
+                    note: _planOf(a, t.id) == null
+                        ? 'Renews every month until you cancel. Cancel any time under Plan.'
+                        : renewalNote(_planOf(a, t.id)!, trialDays: a.trialDaysOffered, taxExtra: a.taxExtra),
                     current: a.tier == t.id,
                     busy: _busy == t.id,
                     // Switching plans needs a cancel first (the server refuses a second subscription).
@@ -181,6 +188,8 @@ class _CoinShopScreenState extends ConsumerState<CoinShopScreen> {
                   ),
                 ]),
               ),
+              const SizedBox(height: 8),
+              Text('One-time purchases. Nothing renews.', key: const Key('coins_note'), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
               const SizedBox(height: 16),
               for (final p in a.packs)
                 Padding(

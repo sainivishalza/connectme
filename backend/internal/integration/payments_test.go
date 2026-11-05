@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"connectme/internal/entitlements"
 	"connectme/internal/payments"
 )
 
@@ -542,5 +543,51 @@ func TestFirstSubscriptionGetsTheTrialOnlyOnce(t *testing.T) {
 	e.subscribe(other, "silver", "active", 24*time.Hour)
 	if e.trialOffered(other) != 0 {
 		t.Fatal("a subscribed member is not offered a trial")
+	}
+}
+
+func TestBalanceTellsTheAppTheRealPricesAndRenewalTerms(t *testing.T) {
+	e, _ := needPay(t)
+	u := e.user("Reader")
+	type plan struct {
+		Tier     string `json:"tier"`
+		Cents    int64  `json:"price_cents"`
+		Currency string `json:"currency"`
+		Interval string `json:"interval"`
+	}
+	read := func() ([]plan, bool) {
+		_, b := e.call("GET", "/payments/balance", nil, u)
+		var a struct {
+			Plans    []plan `json:"plans"`
+			TaxExtra bool   `json:"tax_extra"`
+		}
+		decodeInto(t, b, &a)
+		return a.Plans, a.TaxExtra
+	}
+	plans, extra := read()
+	want := map[string]int64{"silver": 999, "gold": 1999, "platinum": 3999}
+	if len(plans) != 3 {
+		t.Fatalf("expected three plans, got %d", len(plans))
+	}
+	for _, p := range plans {
+		if p.Cents != want[p.Tier] || p.Currency != "usd" || p.Interval != "month" {
+			t.Fatalf("plan %s: %+v", p.Tier, p)
+		}
+		// What the app shows must be what Stripe is asked to charge.
+		price, _ := payments.Price(entitlements.Tier(p.Tier))
+		if price.Cents != p.Cents {
+			t.Fatalf("balance says %d for %s but the checkout charges %d", p.Cents, p.Tier, price.Cents)
+		}
+	}
+	if extra {
+		t.Fatal("tax is not added on top unless automatic tax is on with exclusive prices")
+	}
+	e.withTax("exclusive")
+	if _, extra := read(); !extra {
+		t.Fatal("with exclusive tax on, the app must be told tax is added at checkout")
+	}
+	e.withTax("inclusive")
+	if _, extra := read(); extra {
+		t.Fatal("with inclusive tax the price already contains it")
 	}
 }

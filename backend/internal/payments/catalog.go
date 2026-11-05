@@ -35,6 +35,27 @@ type TierPrice struct {
 	Cents int64
 }
 
+// PlanInfo is a subscription plan as shown to a member before they buy: the
+// price and how often it renews come from the catalog, so the app never has to
+// guess or hard-code them.
+type PlanInfo struct {
+	Tier     entitlements.Tier `json:"tier"`
+	Name     string            `json:"name"`
+	Cents    int64             `json:"price_cents"`
+	Currency string            `json:"currency"`
+	Interval string            `json:"interval"` // "month": every plan renews monthly until cancelled
+}
+
+// Plans lists the subscription plans, cheapest first.
+func Plans() []PlanInfo {
+	var out []PlanInfo
+	for _, t := range []entitlements.Tier{entitlements.Silver, entitlements.Gold, entitlements.Platinum} {
+		p := tierPrices[t]
+		out = append(out, PlanInfo{Tier: t, Name: p.Name, Cents: p.Cents, Currency: Currency, Interval: "month"})
+	}
+	return out
+}
+
 var tierPrices = map[entitlements.Tier]TierPrice{
 	entitlements.Silver:   {entitlements.Silver, "ConnectMe Silver", 999},
 	entitlements.Gold:     {entitlements.Gold, "ConnectMe Gold", 1999},

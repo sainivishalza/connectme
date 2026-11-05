@@ -71,6 +71,18 @@ class CoinPack {
       CoinPack(id: jsonString(j['id']), coins: jsonInt(j['coins']), priceCents: jsonInt(j['price_cents']));
 }
 
+/// A subscription plan as the server charges it: the price and how often it renews.
+class Plan {
+  Plan({required this.tier, required this.priceCents, required this.currency, required this.interval});
+  final String tier;
+  final int priceCents;
+  final String currency;
+  final String interval;
+
+  factory Plan.fromJson(Map<String, dynamic> j) =>
+      Plan(tier: jsonString(j['tier']), priceCents: jsonInt(j['price_cents']), currency: jsonString(j['currency']), interval: jsonString(j['interval']));
+}
+
 class Account {
   Account({
     required this.coins,
@@ -84,6 +96,8 @@ class Account {
     this.endsAt,
     this.paymentIssueUntil,
     this.trialDaysOffered = 0,
+    this.plans = const [],
+    this.taxExtra = false,
   });
   final int coins;
   final String tier;
@@ -101,6 +115,12 @@ class Account {
   /// The free trial this member would get by subscribing now (0 = none).
   final int trialDaysOffered;
 
+  /// The plans and their prices as the server charges them.
+  final List<Plan> plans;
+
+  /// True when tax is added on top of the prices at checkout.
+  final bool taxExtra;
+
   factory Account.fromJson(Map<String, dynamic> j) => Account(
         coins: jsonInt(j['coins']),
         tier: jsonString(j['tier']),
@@ -113,6 +133,8 @@ class Account {
         endsAt: DateTime.tryParse(jsonString(j['subscription_ends_at']))?.toLocal(),
         paymentIssueUntil: DateTime.tryParse(jsonString(j['payment_issue_until']))?.toLocal(),
         trialDaysOffered: jsonInt(j['trial_days_offered']),
+        plans: jsonMaps(j['plans']).map(Plan.fromJson).toList(),
+        taxExtra: jsonBool(j['tax_extra']),
       );
 }
 

@@ -22,9 +22,12 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text('Filters', style: Theme.of(context).textTheme.headlineSmall),
+          const SizedBox(height: 12),
           Text('Distance', style: Theme.of(context).textTheme.titleMedium),
           Wrap(
             spacing: 8,
+            runSpacing: 8,
             children: [
               for (final r in NearbyFilter.radii)
                 ChoiceChip(

@@ -111,6 +111,10 @@ class LikesYou {
   final Map<String, String> comments;
 }
 
+/// What a boost costs when it is not free; keep in step with `BoostCoins` in
+/// backend/internal/matching/model.go.
+const kBoostCoins = 20;
+
 class DiscoveryRepository {
   DiscoveryRepository(this._api);
   final ApiClient _api;

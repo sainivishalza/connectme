@@ -74,6 +74,7 @@ class DiscoverScreen extends ConsumerWidget {
             ),
             const SizedBox(width: 6),
             IconButton(
+              key: const Key('boost'),
               style: round,
               tooltip: 'Boost',
               icon: const Icon(Icons.bolt),
@@ -96,7 +97,31 @@ class DiscoverScreen extends ConsumerWidget {
     );
   }
 
+  /// A boost costs coins (or uses a free one), so it asks first and says how much.
   Future<void> _boost(BuildContext context, WidgetRef ref) async {
+    Account? account;
+    try {
+      account = await ref.read(accountProvider.future);
+    } catch (_) {
+      // The price line below falls back to saying it costs coins.
+    }
+    if (!context.mounted) return;
+    final free = account?.freeBoostReady ?? false;
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        key: const Key('boost_confirm'),
+        title: const Text('Boost your profile?'),
+        content: Text(free
+            ? 'You will be shown first to people nearby for 30 minutes. This one is free.'
+            : 'You will be shown first to people nearby for 30 minutes. It costs $kBoostCoins coins.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(AppLocalizations.of(context)?.sNotNow ?? 'Not now')),
+          FilledButton(key: const Key('boost_go'), onPressed: () => Navigator.pop(d, true), child: const Text('Boost')),
+        ],
+      ),
+    );
+    if (yes != true || !context.mounted) return;
     final ok = await guarded(context, () => ref.read(discoveryRepositoryProvider).boost());
     if (!context.mounted) return;
     if (ok) {

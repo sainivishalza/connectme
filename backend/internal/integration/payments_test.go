@@ -294,3 +294,129 @@ func TestRefundClawsBackCoins(t *testing.T) {
 		t.Fatalf("after full refund balance = %d, want 1", got)
 	}
 }
+
+// invoicePaid is the invoice event Stripe sends when a subscription charge succeeds.
+func (e *env) invoicePaid(sub, uid, pi string, cents int64) {
+	e.t.Helper()
+	if c := e.event(uniq("evt"), "invoice.paid", map[string]any{
+		"id": uniq("in"), "subscription": sub, "payment_intent": pi, "amount_paid": cents, "currency": "usd",
+		"subscription_details": map[string]any{"metadata": map[string]string{"user_id": uid}},
+	}); c != 200 {
+		e.t.Fatalf("invoice.paid: %d", c)
+	}
+}
+
+func (e *env) tierOf(uid string) string {
+	e.t.Helper()
+	_, b := e.call("GET", "/payments/balance", nil, uid)
+	var a struct{ Tier string }
+	decodeInto(e.t, b, &a)
+	return a.Tier
+}
+
+func TestFullRefundEndsTheSubscriptionAndStopsBilling(t *testing.T) {
+	e, st := needPay(t)
+	u := e.user("RefundedPlan")
+	sub := e.subscribe(u, "gold", "active", 30*24*time.Hour)
+	pi := uniq("pi_sub")
+	e.invoicePaid(sub, u, pi, 1999)
+	if e.count(`SELECT COUNT(*) FROM payments WHERE user_id=$1::uuid AND type='subscription' AND stripe_subscription_id=$2 AND status='succeeded'`, u, sub) != 1 {
+		t.Fatal("the subscription charge was not recorded")
+	}
+	// A second event for the same invoice does not record it twice.
+	e.invoicePaid(sub, u, pi, 1999)
+	if e.count(`SELECT COUNT(*) FROM payments WHERE stripe_id=$1`, pi) != 1 {
+		t.Fatal("a repeated invoice was recorded twice")
+	}
+
+	// A partial refund leaves the plan alone.
+	e.event(uniq("evt"), "charge.refunded", map[string]any{"id": uniq("ch"), "payment_intent": pi, "amount": 1999, "amount_refunded": 500})
+	if e.tierOf(u) != "gold" || len(st.cancels) != 0 {
+		t.Fatalf("a partial refund must not end the plan: tier %q cancels %v", e.tierOf(u), st.cancels)
+	}
+
+	// A full refund ends it now and cancels it at Stripe so it cannot bill again.
+	full := map[string]any{"id": uniq("ch"), "payment_intent": pi, "amount": 1999, "amount_refunded": 1999}
+	evt := uniq("evt")
+	e.event(evt, "charge.refunded", full)
+	if tier := e.tierOf(u); tier != "" {
+		t.Fatalf("a refunded plan must end, tier %q", tier)
+	}
+	if len(st.cancels) != 1 || st.cancels[0] != sub {
+		t.Fatalf("the subscription must be cancelled at Stripe once: %v", st.cancels)
+	}
+	// Stripe delivers the same event again: nothing more happens.
+	e.event(evt, "charge.refunded", full)
+	if len(st.cancels) != 1 {
+		t.Fatalf("a replayed refund cancelled again: %v", st.cancels)
+	}
+	if e.count(`SELECT COUNT(*) FROM payments WHERE stripe_id=$1 AND status='refunded'`, pi) != 1 {
+		t.Fatal("the payment was not marked refunded")
+	}
+}
+
+func TestChargebackTakesCoinsBackAndEndsAPlan(t *testing.T) {
+	e, st := needPay(t)
+
+	// Coins: a dispute takes them back, once, even if the dispute event repeats.
+	u := e.user("DisputedCoins")
+	pi := uniq("pi_coins")
+	e.event(uniq("evt"), "checkout.session.completed", map[string]any{"id": uniq("cs"), "mode": "payment",
+		"payment_status": "paid", "payment_intent": pi, "amount_total": 999, "currency": "usd",
+		"metadata": map[string]string{"user_id": u, "pack_id": "medium"}})
+	if e.coins(u) != 600 {
+		t.Fatalf("setup: %d", e.coins(u))
+	}
+	dispute := map[string]any{"id": uniq("dp"), "payment_intent": pi, "amount": 999}
+	e.event(uniq("evt"), "charge.dispute.created", dispute)
+	e.event(uniq("evt"), "charge.dispute.created", dispute) // a different event for the same dispute
+	if e.coins(u) != 0 {
+		t.Fatalf("a dispute must take the coins back exactly once, balance %d", e.coins(u))
+	}
+
+	// A plan: a dispute ends it and cancels it at Stripe.
+	p := e.user("DisputedPlan")
+	sub := e.subscribe(p, "platinum", "active", 30*24*time.Hour)
+	spi := uniq("pi_plan")
+	e.invoicePaid(sub, p, spi, 3999)
+	e.event(uniq("evt"), "charge.dispute.created", map[string]any{"id": uniq("dp"), "payment_intent": spi})
+	if e.tierOf(p) != "" {
+		t.Fatalf("a disputed plan must end, tier %q", e.tierOf(p))
+	}
+	if len(st.cancels) != 1 || st.cancels[0] != sub {
+		t.Fatalf("a disputed plan must be cancelled at Stripe: %v", st.cancels)
+	}
+
+	// A charge that is not ours changes nothing and is acknowledged.
+	if c := e.event(uniq("evt"), "charge.dispute.created", map[string]any{"id": uniq("dp"), "payment_intent": "pi_somebody_else"}); c != 200 {
+		t.Fatalf("a stranger's dispute must be acknowledged: %d", c)
+	}
+}
+
+func TestNewerInvoiceShapeIsRecordedToo(t *testing.T) {
+	e, st := needPay(t)
+	u := e.user("NewShape")
+	sub := e.subscribe(u, "silver", "active", 30*24*time.Hour)
+	pi := uniq("pi_new")
+	if c := e.event(uniq("evt"), "invoice.paid", map[string]any{
+		"id": uniq("in"), "amount_paid": 999, "currency": "usd",
+		"parent":   map[string]any{"subscription_details": map[string]any{"subscription": sub, "metadata": map[string]string{"user_id": u}}},
+		"payments": map[string]any{"data": []map[string]any{{"payment": map[string]any{"payment_intent": pi}}}},
+	}); c != 200 {
+		t.Fatalf("invoice.paid: %d", c)
+	}
+	e.event(uniq("evt"), "charge.refunded", map[string]any{"id": uniq("ch"), "payment_intent": pi, "amount": 999, "amount_refunded": 999})
+	if e.tierOf(u) != "" || len(st.cancels) != 1 {
+		t.Fatalf("a refund of a newer-shaped invoice must end the plan: tier %q cancels %v", e.tierOf(u), st.cancels)
+	}
+}
+
+func TestAFreeTrialInvoiceRecordsNothing(t *testing.T) {
+	e, _ := needPay(t)
+	u := e.user("Trial")
+	sub := e.subscribe(u, "gold", "trialing", 7*24*time.Hour)
+	e.invoicePaid(sub, u, uniq("pi_zero"), 0)
+	if e.count(`SELECT COUNT(*) FROM payments WHERE user_id=$1::uuid AND type='subscription'`, u) != 0 {
+		t.Fatal("a zero-amount invoice must not be recorded")
+	}
+}

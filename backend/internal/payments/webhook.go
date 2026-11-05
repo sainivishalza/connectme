@@ -49,6 +49,9 @@ func (s *Service) HandleWebhook(ctx context.Context, payload []byte, sigHeader s
 	if tag.RowsAffected() == 0 {
 		return nil // already processed
 	}
+	// A subscription that was refunded or disputed is also ended at Stripe, so it
+	// stops billing; that call happens once the database change is committed.
+	var endAtStripe string
 	switch ev.Type {
 	case "checkout.session.completed", "checkout.session.async_payment_succeeded":
 		err = s.onCheckout(ctx, tx, ev.Data.Object)
@@ -56,15 +59,28 @@ func (s *Service) HandleWebhook(ctx context.Context, payload []byte, sigHeader s
 		err = s.onSubscription(ctx, tx, ev.Data.Object, false)
 	case "customer.subscription.deleted":
 		err = s.onSubscription(ctx, tx, ev.Data.Object, true)
+	case "invoice.paid", "invoice.payment_succeeded":
+		err = s.onInvoicePaid(ctx, tx, ev.Data.Object)
 	case "charge.refunded":
-		err = s.onRefund(ctx, tx, ev.Data.Object)
+		endAtStripe, err = s.onRefund(ctx, tx, ev.Data.Object)
+	case "charge.dispute.created":
+		endAtStripe, err = s.onDispute(ctx, tx, ev.Data.Object)
 	default:
 		// Unhandled types are acknowledged so Stripe stops retrying.
 	}
 	if err != nil {
 		return err
 	}
-	return tx.Commit(ctx)
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	if endAtStripe != "" && s.stripe != nil {
+		if err := s.stripe.CancelNow(ctx, endAtStripe); err != nil {
+			// The plan is already revoked here; this only stops further billing.
+			slog.Error("payments: could not cancel a refunded subscription at Stripe", "sub", endAtStripe, "err", err)
+		}
+	}
+	return nil
 }
 
 func (s *Service) onCheckout(ctx context.Context, tx pgx.Tx, raw json.RawMessage) error {
@@ -189,9 +205,81 @@ func (s *Service) onSubscription(ctx context.Context, tx pgx.Tx, raw json.RawMes
 	return err
 }
 
-// onRefund claws back coins for a fully refunded coin purchase. The balance
-// may go negative; spending is blocked until it is positive again.
-func (s *Service) onRefund(ctx context.Context, tx pgx.Tx, raw json.RawMessage) error {
+// onInvoicePaid records what a subscription charge paid for, so that a later
+// refund or chargeback can end the right plan. Stripe has changed where the
+// payment intent and the subscription sit on an invoice, so both shapes are read.
+func (s *Service) onInvoicePaid(ctx context.Context, tx pgx.Tx, raw json.RawMessage) error {
+	var o struct {
+		ID            string `json:"id"`
+		AmountPaid    int64  `json:"amount_paid"`
+		Currency      string `json:"currency"`
+		Subscription  string `json:"subscription"`
+		PaymentIntent string `json:"payment_intent"`
+		Payments      struct {
+			Data []struct {
+				Payment struct {
+					PaymentIntent string `json:"payment_intent"`
+				} `json:"payment"`
+			} `json:"data"`
+		} `json:"payments"`
+		Parent struct {
+			SubscriptionDetails struct {
+				Subscription string            `json:"subscription"`
+				Metadata     map[string]string `json:"metadata"`
+			} `json:"subscription_details"`
+		} `json:"parent"`
+		SubscriptionDetails struct {
+			Metadata map[string]string `json:"metadata"`
+		} `json:"subscription_details"`
+	}
+	if err := json.Unmarshal(raw, &o); err != nil {
+		return err
+	}
+	if o.AmountPaid <= 0 {
+		return nil // a free trial invoice has nothing to refund
+	}
+	sub := o.Subscription
+	if sub == "" {
+		sub = o.Parent.SubscriptionDetails.Subscription
+	}
+	pi := o.PaymentIntent
+	if pi == "" && len(o.Payments.Data) > 0 {
+		pi = o.Payments.Data[0].Payment.PaymentIntent
+	}
+	if sub == "" || pi == "" {
+		slog.Warn("payments: invoice without a subscription or payment intent not recorded", "invoice", o.ID)
+		return nil
+	}
+	userID := o.SubscriptionDetails.Metadata["user_id"]
+	if userID == "" {
+		userID = o.Parent.SubscriptionDetails.Metadata["user_id"]
+	}
+	if userID == "" {
+		// Fall back to the subscription we already know.
+		err := tx.QueryRow(ctx, `SELECT user_id::text FROM subscriptions WHERE stripe_subscription_id=$1`, sub).Scan(&userID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			slog.Warn("payments: invoice for an unknown subscription ignored", "invoice", o.ID)
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+	}
+	var exists bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE id=$1::uuid)`, userID).Scan(&exists); err != nil || !exists {
+		return err
+	}
+	_, err := tx.Exec(ctx, `
+		INSERT INTO payments (user_id, type, amount_cents, currency, stripe_id, status, stripe_subscription_id)
+		VALUES ($1::uuid,'subscription',$2,$3,$4,'succeeded',$5)
+		ON CONFLICT (stripe_id) WHERE stripe_id IS NOT NULL DO NOTHING`,
+		userID, o.AmountPaid, o.Currency, pi, sub)
+	return err
+}
+
+// onRefund undoes a payment that was refunded in full. A partial refund is only
+// noted: it does not end a plan or take coins back.
+func (s *Service) onRefund(ctx context.Context, tx pgx.Tx, raw json.RawMessage) (endAtStripe string, err error) {
 	var o struct {
 		ID             string `json:"id"`
 		PaymentIntent  string `json:"payment_intent"`
@@ -199,29 +287,88 @@ func (s *Service) onRefund(ctx context.Context, tx pgx.Tx, raw json.RawMessage) 
 		AmountRefunded int64  `json:"amount_refunded"`
 	}
 	if err := json.Unmarshal(raw, &o); err != nil {
-		return err
+		return "", err
 	}
 	if o.PaymentIntent == "" || o.AmountRefunded < o.Amount || o.Amount == 0 {
 		slog.Warn("payments: partial refund noted, no automatic clawback", "charge", o.ID)
-		return nil
+		return "", nil
 	}
-	var userID string
+	return s.reversePayment(ctx, tx, o.PaymentIntent, "refunded", "refund:"+o.ID)
+}
+
+// onDispute undoes a payment the cardholder has disputed with their bank. The
+// money is already held back by then, so coins are taken back and a plan ends
+// straight away rather than after the outcome.
+func (s *Service) onDispute(ctx context.Context, tx pgx.Tx, raw json.RawMessage) (endAtStripe string, err error) {
+	var o struct {
+		ID            string `json:"id"`
+		PaymentIntent string `json:"payment_intent"`
+	}
+	if err := json.Unmarshal(raw, &o); err != nil {
+		return "", err
+	}
+	if o.ID == "" || o.PaymentIntent == "" {
+		slog.Warn("payments: dispute without a payment intent ignored", "dispute", o.ID)
+		return "", nil
+	}
+	return s.reversePayment(ctx, tx, o.PaymentIntent, "disputed", "dispute:"+o.ID)
+}
+
+// reversePayment marks a recorded payment as refunded or disputed and undoes
+// what it bought: coins are taken back (the balance may go negative, and
+// spending is blocked until it is positive again) and a subscription ends now.
+// It returns the Stripe subscription to cancel, if there is one.
+func (s *Service) reversePayment(ctx context.Context, tx pgx.Tx, paymentIntent, status, ledgerRef string) (string, error) {
+	var userID, subID *string
+	var typ string
 	var coins int
 	err := tx.QueryRow(ctx, `
-		UPDATE payments SET status='refunded'
-		 WHERE stripe_id=$1 AND type='coins' AND status='succeeded'
-		RETURNING user_id::text, COALESCE(coins,0)`, o.PaymentIntent).Scan(&userID, &coins)
+		UPDATE payments SET status=$2
+		 WHERE stripe_id=$1 AND type IN ('coins','subscription') AND status='succeeded'
+		RETURNING user_id::text, type, COALESCE(coins,0), stripe_subscription_id`, paymentIntent, status).
+		Scan(&userID, &typ, &coins, &subID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
+		return "", nil // not ours, or already reversed
 	}
 	if err != nil {
-		return err
+		return "", err
 	}
-	if coins <= 0 || userID == "" {
-		return nil
+	if userID == nil {
+		return "", nil // the account was erased
 	}
-	_, err = tx.Exec(ctx, `
-		INSERT INTO coin_ledger (user_id, delta, reason, ref) VALUES ($1::uuid,$2,'refund',$3)
-		ON CONFLICT (ref) DO NOTHING`, userID, -coins, "refund:"+o.ID)
-	return err
+	switch typ {
+	case "coins":
+		if coins <= 0 {
+			return "", nil
+		}
+		_, err = tx.Exec(ctx, `
+			INSERT INTO coin_ledger (user_id, delta, reason, ref) VALUES ($1::uuid,$2,$3,$4)
+			ON CONFLICT (ref) DO NOTHING`, *userID, -coins, ledgerRefReason(status), ledgerRef)
+		return "", err
+	case "subscription":
+		if subID == nil {
+			return "", nil
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE subscriptions SET status='canceled', expires_at=NOW(), cancel_at_period_end=FALSE,
+			       grace_until=NULL, updated_at=NOW()
+			 WHERE stripe_subscription_id=$1`, *subID); err != nil {
+			return "", err
+		}
+		// Lapsed perk: stop hiding the profile once no active tier remains.
+		if _, err := tx.Exec(ctx, `
+			UPDATE profiles SET invisible=FALSE
+			 WHERE user_id=$1::uuid AND invisible AND `+entitlements.ActiveTierSQL("$1::uuid")+` IS NULL`, *userID); err != nil {
+			return "", err
+		}
+		return *subID, nil
+	}
+	return "", nil
+}
+
+func ledgerRefReason(status string) string {
+	if status == "disputed" {
+		return "dispute"
+	}
+	return "refund"
 }

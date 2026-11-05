@@ -82,6 +82,7 @@ class Account {
     this.likesLeftToday,
     this.cancelsAtEnd = false,
     this.endsAt,
+    this.paymentIssueUntil,
   });
   final int coins;
   final String tier;
@@ -93,6 +94,9 @@ class Account {
   final bool cancelsAtEnd;
   final DateTime? endsAt;
 
+  /// Set while the last renewal payment has failed: the plan stays until then.
+  final DateTime? paymentIssueUntil;
+
   factory Account.fromJson(Map<String, dynamic> j) => Account(
         coins: jsonInt(j['coins']),
         tier: jsonString(j['tier']),
@@ -103,6 +107,7 @@ class Account {
         likesLeftToday: j['likes_left_today'] is num ? (j['likes_left_today'] as num).toInt() : null,
         cancelsAtEnd: jsonBool(j['cancels_at_period_end']),
         endsAt: DateTime.tryParse(jsonString(j['subscription_ends_at']))?.toLocal(),
+        paymentIssueUntil: DateTime.tryParse(jsonString(j['payment_issue_until']))?.toLocal(),
       );
 }
 

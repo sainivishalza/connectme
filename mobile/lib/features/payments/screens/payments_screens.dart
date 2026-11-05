@@ -67,6 +67,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              if (a.paymentIssueUntil != null) _PaymentNotice(until: a.paymentIssueUntil!),
               if (a.tier.isNotEmpty && a.endsAt != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
@@ -89,6 +90,34 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Shown while a renewal payment is failing: says what happens and by when.
+class _PaymentNotice extends StatelessWidget {
+  const _PaymentNotice({required this.until});
+  final DateTime until;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return Container(
+      key: const Key('payment_notice'),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: t.colorScheme.errorContainer, borderRadius: BorderRadius.circular(Radii.card)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.error_outline, color: t.colorScheme.onErrorContainer),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            "We couldn't take your last payment. You keep your plan until ${_day(context, until)} while the card is retried. "
+            'Check your email for a message from Stripe to update your card, or cancel below.',
+            style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onErrorContainer),
+          ),
+        ),
+      ]),
     );
   }
 }

@@ -1,6 +1,7 @@
 package users
 
 import (
+	"connectme/internal/entitlements"
 	"context"
 	"errors"
 
@@ -111,8 +112,8 @@ func (s *Service) nearbyIn(ctx context.Context, viewerID string, f NearbyFilter,
 		  UNION SELECT blocker_id FROM blocks WHERE blocked_id = $1
 		  UNION SELECT target_id FROM swipes WHERE actor_id = $1),
 		vips AS (
-		  SELECT DISTINCT user_id FROM subscriptions
-		   WHERE tier = 'platinum' AND status IN ('active','trialing') AND (expires_at IS NULL OR expires_at > NOW())),
+		  SELECT DISTINCT s.user_id FROM subscriptions s
+		   WHERE s.tier = 'platinum' AND `+entitlements.ActiveCondition("s")+`),
 		cand AS (
 		  SELECT p.user_id, COALESCE(p.boosted_until > NOW(), FALSE) AS boosted, p.last_active,
 		         date_part('year', age(u.date_of_birth))::int AS age,

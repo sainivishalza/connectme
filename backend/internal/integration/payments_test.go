@@ -1,6 +1,7 @@
 package integration
 
 import (
+	"context"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -190,10 +191,81 @@ func TestSubscriptionLifecycleAndCancel(t *testing.T) {
 	if !strings.Contains(string(b), `"tier":""`) {
 		t.Fatalf("expired subscription still entitles: %s", b)
 	}
+	// A failed renewal is entitled only while its grace period runs.
 	u3 := e.user("PastDue")
 	e.subscribe(u3, "silver", "past_due", 24*time.Hour)
+	if _, b := e.call("GET", "/payments/balance", nil, u3); !strings.Contains(string(b), `"tier":"silver"`) {
+		t.Fatalf("past_due inside its grace period must still entitle: %s", b)
+	}
+	e.exec(`UPDATE subscriptions SET grace_until = NOW() - INTERVAL '1 minute' WHERE user_id=$1`, u3)
 	if _, b := e.call("GET", "/payments/balance", nil, u3); !strings.Contains(string(b), `"tier":""`) {
-		t.Fatalf("past_due must not entitle: %s", b)
+		t.Fatalf("past_due after its grace period must not entitle: %s", b)
+	}
+}
+
+func TestFailedRenewalKeepsThePlanDuringGrace(t *testing.T) {
+	e, st := needPay(t)
+	u := e.user("Renewal")
+	account := func() (tier string, issue *time.Time) {
+		_, b := e.call("GET", "/payments/balance", nil, u)
+		var a struct {
+			Tier              string     `json:"tier"`
+			PaymentIssueUntil *time.Time `json:"payment_issue_until"`
+		}
+		decodeInto(t, b, &a)
+		return a.Tier, a.PaymentIssueUntil
+	}
+	graceUntil := func() string {
+		var g *string
+		if err := e.db.QueryRow(context.Background(), `SELECT grace_until::text FROM subscriptions WHERE user_id=$1`, u).Scan(&g); err != nil {
+			t.Fatal(err)
+		}
+		if g == nil {
+			return ""
+		}
+		return *g
+	}
+
+	sub := e.subscribe(u, "gold", "active", 24*time.Hour)
+	if tier, issue := account(); tier != "gold" || issue != nil {
+		t.Fatalf("healthy plan: %q %v", tier, issue)
+	}
+
+	// The renewal fails: the plan stays, with a visible deadline about three days out.
+	e.subEvent("customer.subscription.updated", sub, u, "gold", "past_due", 0)
+	tier, issue := account()
+	if tier != "gold" {
+		t.Fatalf("a failed renewal must not end the plan at once, tier %q", tier)
+	}
+	if issue == nil || time.Until(*issue) < 71*time.Hour || time.Until(*issue) > 73*time.Hour {
+		t.Fatalf("payment_issue_until = %v, want about 72h from now", issue)
+	}
+	first := graceUntil()
+
+	// Stripe's retries report the same failure again: the deadline does not move.
+	e.subEvent("customer.subscription.updated", sub, u, "gold", "past_due", 0)
+	if graceUntil() != first {
+		t.Fatalf("a repeat of the same failure extended the grace period: %s -> %s", first, graceUntil())
+	}
+
+	// A member can still cancel while the payment is failing.
+	if c, _ := e.call("POST", "/payments/cancel", nil, u); c != 202 || len(st.cancels) != 1 {
+		t.Fatalf("cancel during grace: %d %v", c, st.cancels)
+	}
+
+	// The grace period runs out: the plan ends.
+	e.exec(`UPDATE subscriptions SET grace_until = NOW() - INTERVAL '1 minute' WHERE user_id=$1`, u)
+	if tier, _ := account(); tier != "" {
+		t.Fatalf("after the grace period the plan must end, tier %q", tier)
+	}
+
+	// The payment finally goes through: the plan is back and the notice is gone.
+	e.subEvent("customer.subscription.updated", sub, u, "gold", "active", 30*24*time.Hour)
+	if tier, issue := account(); tier != "gold" || issue != nil {
+		t.Fatalf("recovered plan: %q %v", tier, issue)
+	}
+	if graceUntil() != "" {
+		t.Fatalf("grace_until not cleared after payment: %s", graceUntil())
 	}
 }
 

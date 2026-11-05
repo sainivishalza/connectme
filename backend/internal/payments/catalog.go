@@ -5,11 +5,16 @@ package payments
 
 import (
 	"errors"
+	"time"
 
 	"connectme/internal/entitlements"
 )
 
 const Currency = "usd"
+
+// GracePeriod is how long a member keeps their plan after a renewal payment
+// fails, while Stripe retries the card.
+const GracePeriod = 3 * 24 * time.Hour
 
 var (
 	ErrNotFound          = errors.New("not found")

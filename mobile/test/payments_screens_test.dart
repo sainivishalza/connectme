@@ -20,7 +20,7 @@ class _Opener implements UrlOpener {
   }
 }
 
-Account _account({String tier = '', DateTime? endsAt, bool cancelsAtEnd = false}) => Account.fromJson({
+Account _account({String tier = '', DateTime? endsAt, bool cancelsAtEnd = false, DateTime? paymentIssueUntil}) => Account.fromJson({
       'coins': 120,
       'tier': tier,
       'coin_packs': [
@@ -29,6 +29,7 @@ Account _account({String tier = '', DateTime? endsAt, bool cancelsAtEnd = false}
       ],
       'subscription_ends_at': endsAt?.toIso8601String(),
       'cancels_at_period_end': cancelsAtEnd,
+      'payment_issue_until': paymentIssueUntil?.toIso8601String(),
     });
 
 class _Rig {
@@ -109,6 +110,23 @@ void main() {
       await _pump(t, const SubscriptionScreen(), _Rig(), account: _account());
       expect(find.text('Most popular'), findsOneWidget);
       expect(t.takeException(), isNull, reason: 'the title row used to overflow by 52 px at the text size on your phone');
+      await _end(t);
+    });
+
+    testWidgets('a failed renewal says so, with the date the plan lasts to and what to do', (t) async {
+      await _pump(t, const SubscriptionScreen(), _Rig(),
+          account: _account(tier: 'gold', endsAt: DateTime(2026, 12, 5), paymentIssueUntil: DateTime(2026, 12, 8)));
+      expect(find.byKey(const Key('payment_notice')), findsOneWidget);
+      final text = t.widget<Text>(find.descendant(of: find.byKey(const Key('payment_notice')), matching: find.byType(Text))).data!;
+      expect(text, contains('2026'));
+      expect(text, contains('keep your plan until'));
+      expect(text, contains('update your card'));
+      await _end(t);
+    });
+
+    testWidgets('a healthy plan shows no payment notice', (t) async {
+      await _pump(t, const SubscriptionScreen(), _Rig(), account: _account(tier: 'gold', endsAt: DateTime(2026, 12, 5)));
+      expect(find.byKey(const Key('payment_notice')), findsNothing);
       await _end(t);
     });
 

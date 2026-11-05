@@ -64,13 +64,22 @@ type Querier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
+// ActiveCondition is the SQL condition, on a subscriptions row with the given
+// alias, for "this row entitles the member right now": active or trialing and
+// not past its period end, or past_due (a renewal that failed) but still inside
+// its grace period. It is the single definition: every query that asks whether
+// someone is subscribed uses it.
+func ActiveCondition(alias string) string {
+	a := alias + "."
+	return `((` + a + `status IN ('active','trialing') AND (` + a + `expires_at IS NULL OR ` + a + `expires_at > NOW()))
+	     OR (` + a + `status = 'past_due' AND ` + a + `grace_until > NOW()))`
+}
+
 // ActiveTierSQL is a SQL expression (for a user-id column expression) that
-// yields the highest currently-valid tier, or NULL. Single definition of
-// "active": status active/trialing and not past its period end.
+// yields the highest currently-valid tier, or NULL.
 func ActiveTierSQL(userIDExpr string) string {
 	return `(SELECT s.tier FROM subscriptions s
-	          WHERE s.user_id = ` + userIDExpr + ` AND s.status IN ('active','trialing')
-	            AND (s.expires_at IS NULL OR s.expires_at > NOW())
+	          WHERE s.user_id = ` + userIDExpr + ` AND ` + ActiveCondition("s") + `
 	          ORDER BY CASE s.tier WHEN 'platinum' THEN 3 WHEN 'gold' THEN 2 ELSE 1 END DESC LIMIT 1)`
 }
 

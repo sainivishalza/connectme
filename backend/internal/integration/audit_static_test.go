@@ -114,6 +114,7 @@ func TestAuditNoStringBuiltSQL(t *testing.T) {
 	allowed := map[string]bool{
 		"snapDeg": true, "where": true, "candidateSQL": true, "userIDExpr": true, "a": true, "b": true,
 		"users.NotBlockedSQL": true, "notBlocked": true, "entitlements.ActiveTierSQL": true, "ActiveTierSQL": true,
+		"entitlements.ActiveCondition": true, "ActiveCondition": true,
 		"itoa": true, "videoCols": true,
 	}
 	concat := regexp.MustCompile("`" + `\s*\+\s*([A-Za-z_][A-Za-z0-9_.]*)`)
@@ -131,7 +132,7 @@ func TestAuditNoStringBuiltSQL(t *testing.T) {
 	}
 
 	// The helpers that splice SQL must only ever receive string literals.
-	call := regexp.MustCompile(`(?:NotBlockedSQL|notBlocked|ActiveTierSQL)\(([^()]*)\)`)
+	call := regexp.MustCompile(`(?:NotBlockedSQL|notBlocked|ActiveTierSQL|ActiveCondition)\(([^()]*)\)`)
 	lit := regexp.MustCompile(`^\s*"[^"]*"(\s*,\s*"[^"]*")*\s*$`)
 	for file, src := range srcs {
 		for _, m := range call.FindAllStringSubmatch(src, -1) {

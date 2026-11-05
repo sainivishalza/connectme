@@ -76,8 +76,8 @@ func (s *Service) onCheckout(ctx context.Context, tx pgx.Tx, raw json.RawMessage
 		AmountTotal   int64  `json:"amount_total"`
 		Currency      string `json:"currency"`
 		Metadata      struct {
-			UserID    string `json:"user_id"`
-			PackID    string `json:"pack_id"`
+			UserID string `json:"user_id"`
+			PackID string `json:"pack_id"`
 		} `json:"metadata"`
 	}
 	if err := json.Unmarshal(raw, &o); err != nil {
@@ -164,13 +164,22 @@ func (s *Service) onSubscription(ctx context.Context, tx pgx.Tx, raw json.RawMes
 	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE id=$1::uuid)`, o.Metadata.UserID).Scan(&exists); err != nil || !exists {
 		return err
 	}
+	// A failed renewal starts a grace period once; later events for the same
+	// failure do not extend it, and a successful payment clears it.
+	var grace *time.Time
+	if status == "past_due" {
+		g := s.now().Add(GracePeriod)
+		grace = &g
+	}
 	if _, err := tx.Exec(ctx, `
-		INSERT INTO subscriptions (user_id, tier, status, expires_at, stripe_subscription_id, cancel_at_period_end)
-		VALUES ($1::uuid,$2,$3,$4,$5,$6)
+		INSERT INTO subscriptions (user_id, tier, status, expires_at, stripe_subscription_id, cancel_at_period_end, grace_until)
+		VALUES ($1::uuid,$2,$3,$4,$5,$6,$7)
 		ON CONFLICT (stripe_subscription_id) DO UPDATE SET
 		  tier=EXCLUDED.tier, status=EXCLUDED.status, expires_at=EXCLUDED.expires_at,
-		  cancel_at_period_end=EXCLUDED.cancel_at_period_end, updated_at=NOW()`,
-		o.Metadata.UserID, string(tier), status, expires, o.ID, o.CancelAtPeriodEnd); err != nil {
+		  cancel_at_period_end=EXCLUDED.cancel_at_period_end, updated_at=NOW(),
+		  grace_until = CASE WHEN EXCLUDED.status = 'past_due'
+		                     THEN COALESCE(subscriptions.grace_until, EXCLUDED.grace_until) END`,
+		o.Metadata.UserID, string(tier), status, expires, o.ID, o.CancelAtPeriodEnd, grace); err != nil {
 		return fmt.Errorf("upsert subscription: %w", err)
 	}
 	// Lapsed perk: stop hiding the profile once no active tier remains.

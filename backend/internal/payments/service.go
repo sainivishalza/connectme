@@ -40,10 +40,13 @@ type Account struct {
 	Perks            entitlements.Perks `json:"perks"`
 	SubscriptionEnds *time.Time         `json:"subscription_ends_at,omitempty"`
 	CancelsAtEnd     bool               `json:"cancels_at_period_end"`
-	SuperLikesLeft   int                `json:"super_likes_left_today"`
-	FreeBoostReady   bool               `json:"free_boost_available"`
-	LikesLeftToday   *int               `json:"likes_left_today,omitempty"` // nil = unlimited
-	Packs            []CoinPack         `json:"coin_packs"`
+	// PaymentIssueUntil is set while the last renewal has failed: the member
+	// keeps their plan until this time, and loses it if the payment still fails.
+	PaymentIssueUntil *time.Time `json:"payment_issue_until,omitempty"`
+	SuperLikesLeft    int        `json:"super_likes_left_today"`
+	FreeBoostReady    bool       `json:"free_boost_available"`
+	LikesLeftToday    *int       `json:"likes_left_today,omitempty"` // nil = unlimited
+	Packs             []CoinPack `json:"coin_packs"`
 }
 
 // Account returns balance, tier and remaining daily/weekly allowances.
@@ -80,16 +83,16 @@ func (s *Service) Account(ctx context.Context, userID string) (*Account, error) 
 		left := max(0, entitlements.FreeLikesPerDay-likesUsed)
 		a.LikesLeftToday = &left
 	}
-	var ends *time.Time
+	var ends, issue *time.Time
 	var cancels bool
 	err = s.db.QueryRow(ctx, `
-		SELECT expires_at, cancel_at_period_end FROM subscriptions
-		 WHERE user_id=$1 AND status IN ('active','trialing') AND (expires_at IS NULL OR expires_at > NOW())
-		 ORDER BY expires_at DESC NULLS FIRST LIMIT 1`, userID).Scan(&ends, &cancels)
+		SELECT expires_at, cancel_at_period_end, CASE WHEN status='past_due' THEN grace_until END FROM subscriptions s
+		 WHERE s.user_id=$1 AND `+entitlements.ActiveCondition("s")+`
+		 ORDER BY expires_at DESC NULLS FIRST LIMIT 1`, userID).Scan(&ends, &cancels, &issue)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
 	}
-	a.SubscriptionEnds, a.CancelsAtEnd = ends, cancels
+	a.SubscriptionEnds, a.CancelsAtEnd, a.PaymentIssueUntil = ends, cancels, issue
 	if tier == entitlements.None || !a.Perks.Invisibility {
 		// Lapsed perk: stop hiding the profile.
 		_, _ = s.db.Exec(ctx, `UPDATE profiles SET invisible=FALSE WHERE user_id=$1 AND invisible`, userID)
@@ -168,7 +171,7 @@ func (s *Service) Cancel(ctx context.Context, userID string) error {
 	var subID *string
 	err := s.db.QueryRow(ctx, `
 		SELECT stripe_subscription_id FROM subscriptions
-		 WHERE user_id=$1 AND status IN ('active','trialing') AND stripe_subscription_id IS NOT NULL
+		 WHERE user_id=$1 AND status IN ('active','trialing','past_due') AND stripe_subscription_id IS NOT NULL
 		 ORDER BY started_at DESC LIMIT 1`, userID).Scan(&subID)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && subID == nil) {
 		return ErrNoSubscription

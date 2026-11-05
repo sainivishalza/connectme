@@ -67,6 +67,7 @@ import '../../features/profile/screens/profile_screen.dart';
 import '../../shared/widgets/states.dart';
 import 'app_shell.dart';
 import 'deep_links.dart';
+import 'not_found_screen.dart';
 
 const _authPaths = {'/login', '/register', '/verify', '/forgot', '/reset'};
 
@@ -103,6 +104,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/',
     refreshListenable: refresh,
+    errorBuilder: (_, _) => const NotFoundScreen(),
     redirect: (context, state) => links(ref.read(authControllerProvider).status, state.uri, redirectFor),
     routes: [
       GoRoute(path: '/', builder: (_, _) => const Scaffold(body: Loader())),

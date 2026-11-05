@@ -4,7 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/models.dart';
+import '../../../core/theme/spacing.dart';
+import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_snack.dart';
+import '../../../shared/widgets/settings_kit.dart';
+import '../../../shared/widgets/skeleton.dart';
 import '../../../shared/widgets/states.dart';
 import '../profile_repository.dart';
 
@@ -19,15 +23,15 @@ class PromptsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(meProvider);
     final bank = ref.watch(promptBankProvider);
-    return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context)?.profilePrompts ?? 'Your prompts')),
+    return SettingsPage(
+      title: AppLocalizations.of(context)?.profilePrompts ?? 'Your prompts',
       body: switch ((me, bank)) {
         (AsyncData(value: final p), AsyncData(value: final b)) => _Editor(initial: p.prompts, bank: b),
         (AsyncError(error: final e), _) || (_, AsyncError(error: final e)) => ErrorView(error: e, onRetry: () {
             ref.invalidate(meProvider);
             ref.invalidate(promptBankProvider);
           }),
-        _ => const Loader(),
+        _ => const SkeletonList(count: 3),
       },
     );
   }
@@ -101,23 +105,30 @@ class _EditorState extends ConsumerState<_Editor> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      Text('Pick up to three questions and answer in a line or two. Keep it light: no phone numbers, links or social handles.', style: t.textTheme.bodyMedium),
-      const SizedBox(height: 16),
+    return ListView(padding: const EdgeInsets.fromLTRB(Space.screen, Space.x2, Space.screen, Space.x10), children: [
+      Padding(
+        padding: const EdgeInsets.only(bottom: Space.x4),
+        child: Text('Pick up to three questions and answer in a line or two. Keep it light: no phone numbers, links or social handles.',
+            style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+      ),
       for (var i = 0; i < 3; i++) ...[
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(14),
+        SettingsGroup(children: [
+          Padding(
+            padding: const EdgeInsets.all(Space.x4),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               InkWell(
                 key: Key('slot_$i'),
                 onTap: () => _choose(i),
-                child: Row(children: [
-                  Expanded(child: Text(_text(_keys[i]), style: t.textTheme.titleSmall)),
-                  const Icon(Icons.expand_more),
-                ]),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(children: [
+                    Expanded(child: Text(_text(_keys[i]), style: t.textTheme.titleSmall)),
+                    const Icon(Icons.expand_more),
+                  ]),
+                ),
               ),
-              if (_keys[i] != null)
+              if (_keys[i] != null) ...[
+                const SizedBox(height: Space.x2),
                 TextField(
                   key: Key('answer_$i'),
                   controller: _answers[i],
@@ -125,12 +136,14 @@ class _EditorState extends ConsumerState<_Editor> {
                   maxLines: 2,
                   decoration: const InputDecoration(hintText: 'Your answer'),
                 ),
+              ],
             ]),
           ),
-        ),
-        const SizedBox(height: 10),
+        ]),
+        const SizedBox(height: Space.x3),
       ],
-      FilledButton(key: const Key('save_prompts'), onPressed: _busy ? null : _save, child: Text(_busy ? 'Saving…' : 'Save')),
+      const SizedBox(height: Space.x2),
+      AppButton(key: const Key('save_prompts'), label: 'Save', busy: _busy, onPressed: _save),
     ]);
   }
 }

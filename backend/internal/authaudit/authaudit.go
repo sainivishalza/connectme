@@ -34,6 +34,7 @@ const (
 	EmailVerified        = "email_verified"
 	AccountErased        = "account_erased"
 	AccountEraseFailed   = "account_erase_failed"
+	PermissionDenied     = "permission_denied" // a member without the role reached for a staff-only route
 )
 
 // Why, for a failure.
@@ -42,6 +43,7 @@ const (
 	ReasonMismatch     = "bad_password"
 	ReasonBanned       = "banned"
 	ReasonTooMany      = "too_many_attempts"
+	ReasonStaffRoute   = "staff_route" // an ordinary member reached for a staff-only route
 )
 
 // Event is one thing to record. UserID may be empty (for example a sign-in to

@@ -3,6 +3,7 @@ package server
 
 import (
 	"connectme/internal/analytics"
+	"connectme/internal/authaudit"
 	"connectme/internal/retention"
 	"context"
 	"log/slog"
@@ -70,6 +71,11 @@ type Deps struct {
 }
 
 func New(d Deps) *http.Server {
+	// A member refused a staff-only route leaves a mark in the security audit trail.
+	auth.SetDenialRecorder(func(r *http.Request, userID string) {
+		authaudit.Record(authaudit.WithClientIP(r.Context(), middleware.ClientIP(r)), d.PG,
+			authaudit.Event{UserID: userID, Name: authaudit.PermissionDenied, Reason: authaudit.ReasonStaffRoute})
+	})
 	r := chi.NewRouter()
 	// Body-size caps are applied per route group (default 1 MiB), not globally,
 	// because upload routes need a larger limit and nested caps cannot raise it.

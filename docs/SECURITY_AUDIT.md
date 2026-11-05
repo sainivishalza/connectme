@@ -181,4 +181,6 @@ Staff actions were already recorded in `staff_audit_log`; ordinary accounts had 
 - **Best effort:** a failed write is logged and never blocks the sign-in.
 - **Tests:** `TestSecurityEventsLeaveATrail`, `TestLockoutIsRecorded` (fail when the calls are removed, checked), erase cases in `internal/integration/privacy_test.go`, unit tests in `internal/authaudit`.
 - **Retention:** `internal/retention` deletes audit rows older than 181 days (and the other short-lived tables listed in that package) every six hours.
-- **Not done:** a screen that shows a member their own recent sign-ins; permission denials are still not recorded.
+- **Members can see their own sign-in activity** (Profile, Sign-in activity): `GET /auth/activity`, own events only.
+- **Permission denials:** a signed-in member refused a staff-only route is recorded as `permission_denied` (at most one record per member per five minutes), so probing shows up.
+- **Not done:** nothing further from this list.

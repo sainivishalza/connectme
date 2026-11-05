@@ -10,7 +10,35 @@ import 'card_bubble.dart';
 /// One chat message. Image attachments are loaded lazily through
 /// [loadImage], which downloads and decrypts them.
 class MessageBubble extends StatelessWidget {
-  const MessageBubble({super.key, required this.message, this.loadImage, this.onLongPress, this.onDoubleTap, this.onOpenMedia, this.onAnswer, this.showReadTicks = true, this.starred = false});
+  const MessageBubble({
+    super.key,
+    required this.message,
+    this.loadImage,
+    this.onLongPress,
+    this.onDoubleTap,
+    this.onOpenMedia,
+    this.onAnswer,
+    this.showReadTicks = true,
+    this.starred = false,
+    this.joinsPrevious = false,
+    this.joinsNext = false,
+  });
+
+  /// True when the message before / after is from the same person a moment
+  /// earlier / later: the two sit closer and their joining corners are tightened.
+  final bool joinsPrevious;
+  final bool joinsNext;
+
+  /// Whether [b] continues the run [a] started: the same person, on the same day,
+  /// within three minutes.
+  static bool sameRun(ChatMessage a, ChatMessage b) =>
+      a.fromMe == b.fromMe &&
+      a.kind != MsgKind.control &&
+      b.kind != MsgKind.control &&
+      a.createdAt.year == b.createdAt.year &&
+      a.createdAt.month == b.createdAt.month &&
+      a.createdAt.day == b.createdAt.day &&
+      b.createdAt.difference(a.createdAt).abs() < const Duration(minutes: 3);
 
   /// Starred on this phone (shown as a small star by the time).
   final bool starred;
@@ -116,14 +144,17 @@ class MessageBubble extends StatelessWidget {
         constraints: BoxConstraints(
           maxWidth: MediaQuery.of(context).size.width * 0.78,
         ),
-        margin: const EdgeInsets.symmetric(vertical: 4),
+        // Messages in a run sit close; a new run gets more room.
+        margin: EdgeInsets.only(top: joinsPrevious ? 1.5 : 5, bottom: joinsNext ? 1.5 : 5),
         padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
         decoration: BoxDecoration(
           color: mine ? null : bg,
           gradient: mine ? ModeLight.daylight.gradient : null,
+          // The side the bubble leans on keeps small corners where it joins its
+          // neighbours (and at the foot, where the speech tail would be).
           borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(22),
-            topRight: const Radius.circular(22),
+            topLeft: Radius.circular(!mine && joinsPrevious ? 6 : 22),
+            topRight: Radius.circular(mine && joinsPrevious ? 6 : 22),
             bottomLeft: Radius.circular(mine ? 22 : 6),
             bottomRight: Radius.circular(mine ? 6 : 22),
           ),

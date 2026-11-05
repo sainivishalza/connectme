@@ -873,6 +873,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         onOpenMedia: _openMedia,
                         onAnswer: _answer,
                         showReadTicks: ref.watch(chatPrivacyProvider).receipts,
+                        joinsPrevious: idx > 0 && MessageBubble.sameRun(msgs[idx - 1], m),
+                        joinsNext: idx < msgs.length - 1 && MessageBubble.sameRun(m, msgs[idx + 1]),
                         starred: ref.watch(chatStarsProvider(widget.convId)).value?.contains(m.id) ?? false,
                         onLongPress: () => _messageMenu(m),
                         onDoubleTap: m.kind == MsgKind.locked || m.pending ? null : () => guarded(context, () => ctrl.react(m, '❤️')),

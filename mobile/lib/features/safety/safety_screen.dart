@@ -3,7 +3,11 @@ import '../../l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/spacing.dart';
+import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_snack.dart';
+import '../../shared/widgets/settings_kit.dart';
+import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/states.dart';
 import 'safety_repository.dart';
 
@@ -76,31 +80,28 @@ class _SafetyScreenState extends ConsumerState<SafetyScreen> {
     final contacts = ref.watch(trustedContactsProvider);
     final plans = ref.watch(datePlansProvider);
     final repo = ref.read(safetyRepositoryProvider);
-    return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context)?.profileSafety ?? 'Safety center')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
+    return SettingsPage(
+      title: AppLocalizations.of(context)?.profileSafety ?? 'Safety center',
+      children: [
+        SettingsHeading(l?.sfBeforeYouMeet ?? 'Before you meet'),
+        SettingsGroup(children: [
+          Padding(
+            padding: const EdgeInsets.all(Space.x4),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(l?.sfBeforeYouMeet ?? 'Before you meet', style: t.textTheme.titleMedium),
-              const SizedBox(height: 8),
               for (final tip in tips)
-                Padding(padding: const EdgeInsets.only(bottom: 6), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Padding(padding: EdgeInsets.only(top: 3), child: Icon(Icons.check_circle_outline, size: 16)),
                   const SizedBox(width: 8),
                   Expanded(child: Text(tip, style: t.textTheme.bodyMedium)),
                 ])),
             ]),
           ),
-        ),
-        const SizedBox(height: 20),
-        Text(l?.sfDatePlans ?? 'Date plans', style: t.textTheme.titleLarge),
-        const SizedBox(height: 4),
-        Text(l?.sfDatePlansHint ?? 'Tell someone you trust where you will be. If you do not check in, they are emailed.', style: t.textTheme.bodySmall),
-        const SizedBox(height: 8),
+        ]),
+        SettingsHeading(l?.sfDatePlans ?? 'Date plans'),
+        SettingsNote(l?.sfDatePlansHint ?? 'Tell someone you trust where you will be. If you do not check in, they are emailed.'),
+        const SizedBox(height: Space.x2),
         plans.when(
-          loading: () => const Padding(padding: EdgeInsets.all(16), child: Loader()),
+          loading: () => const SettingsGroup(children: [SkeletonRow()]),
           error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(datePlansProvider)),
           data: (list) => Column(children: [
             for (final p in list.where((p) => p.open)) _PlanCard(
@@ -109,63 +110,66 @@ class _SafetyScreenState extends ConsumerState<SafetyScreen> {
               onExtend: () => _do(() => repo.extend(p.id, 30), '30 more minutes'),
               onCancel: () => _do(() => repo.cancel(p.id), 'Plan cancelled'),
             ),
-            if (!list.any((p) => p.open)) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(l?.sfNoPlans ?? 'No plans right now.')),
-            const SizedBox(height: 8),
-            FilledButton.icon(
+            if (!list.any((p) => p.open)) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(l?.sfNoPlans ?? 'No plans right now.', style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant))),
+            const SizedBox(height: Space.x2),
+            AppButton(
               key: const Key('new_plan'),
               onPressed: () => _newPlan(contacts.asData?.value ?? const []),
-              icon: const Icon(Icons.event_available_outlined),
-              label: Text(AppLocalizations.of(context)?.sShareADatePlan ?? 'Share a date plan'),
+              icon: Icons.event_available_outlined,
+              label: AppLocalizations.of(context)?.sShareADatePlan ?? 'Share a date plan',
             ),
           ]),
         ),
-        const SizedBox(height: 24),
-        Text(l?.sfPeopleYouTrust ?? 'People you trust', style: t.textTheme.titleLarge),
-        const SizedBox(height: 4),
-        Text(l?.sfPeopleHint ?? 'They have to agree first, and only ever get what you choose to send. Up to three.', style: t.textTheme.bodySmall),
-        const SizedBox(height: 8),
+        SettingsHeading(l?.sfPeopleYouTrust ?? 'People you trust'),
+        SettingsNote(l?.sfPeopleHint ?? 'They have to agree first, and only ever get what you choose to send. Up to three.'),
+        const SizedBox(height: Space.x2),
         contacts.when(
-          loading: () => const Padding(padding: EdgeInsets.all(16), child: Loader()),
+          loading: () => const SettingsGroup(children: [SkeletonRow()]),
           error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(trustedContactsProvider)),
           data: (list) => Column(children: [
-            for (final c in list)
-              Card(
-                child: ListTile(
-                  key: Key('contact_${c.id}'),
-                  leading: Icon(c.confirmed ? Icons.verified_user_outlined : Icons.hourglass_empty),
-                  title: Text(c.name),
-                  subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${c.email} - ${c.confirmed ? 'agreed' : 'waiting for them to agree'}'),
-                    if (c.confirmed) _PhoneRow(contact: c, repo: repo),
-                  ]),
-                  trailing: IconButton(
-                    key: Key('remove_${c.id}'),
-                    tooltip: 'Remove ${c.name}',
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: () async {
-                      final ok = await guarded(context, () => repo.removeContact(c.id));
-                      if (ok) {
-                        ref.invalidate(trustedContactsProvider);
-                        ref.invalidate(datePlansProvider);
-                      }
-                    },
+            if (list.isNotEmpty)
+              SettingsGroup(indent: 60, children: [
+                for (final c in list)
+                  ListTile(
+                    key: Key('contact_${c.id}'),
+                    leading: Icon(c.confirmed ? Icons.verified_user_outlined : Icons.hourglass_empty),
+                    title: Text(c.name),
+                    subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('${c.email} - ${c.confirmed ? 'agreed' : 'waiting for them to agree'}'),
+                      if (c.confirmed) _PhoneRow(contact: c, repo: repo),
+                    ]),
+                    trailing: IconButton(
+                      key: Key('remove_${c.id}'),
+                      tooltip: 'Remove ${c.name}',
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: () async {
+                        final ok = await guarded(context, () => repo.removeContact(c.id));
+                        if (ok) {
+                          ref.invalidate(trustedContactsProvider);
+                          ref.invalidate(datePlansProvider);
+                        }
+                      },
+                    ),
                   ),
-                ),
-              ),
-            if (list.length < 3)
-              OutlinedButton.icon(key: const Key('add_contact'), onPressed: _addContact, icon: const Icon(Icons.person_add_alt), label: Text(AppLocalizations.of(context)?.sAddSomeoneYouTrust ?? 'Add someone you trust')),
+              ]),
+            if (list.length < 3) ...[
+              if (list.isNotEmpty) const SizedBox(height: Space.x3),
+              AppButton(key: const Key('add_contact'), outlined: true, onPressed: _addContact, icon: Icons.person_add_alt, label: AppLocalizations.of(context)?.sAddSomeoneYouTrust ?? 'Add someone you trust'),
+            ],
           ]),
         ),
-        const SizedBox(height: 16),
-        ListTile(
-          key: const Key('my_reports'),
-          leading: const Icon(Icons.flag_outlined),
-          title: Text(l?.sfMyReports ?? 'My reports'),
-          subtitle: Text(l?.sfMyReportsHint ?? 'See what happened to reports you sent'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push('/safety/reports'),
-        ),
-      ]),
+        const SizedBox(height: Space.x5),
+        SettingsGroup(indent: 60, children: [
+          ListTile(
+            key: const Key('my_reports'),
+            leading: const Icon(Icons.flag_outlined),
+            title: Text(l?.sfMyReports ?? 'My reports'),
+            subtitle: Text(l?.sfMyReportsHint ?? 'See what happened to reports you sent'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/safety/reports'),
+          ),
+        ]),
+      ],
     );
   }
 }

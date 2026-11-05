@@ -68,6 +68,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
             padding: const EdgeInsets.all(16),
             children: [
               if (a.paymentIssueUntil != null) _PaymentNotice(until: a.paymentIssueUntil!),
+              if (a.tier.isEmpty && a.trialDaysOffered > 0) _TrialNote(days: a.trialDaysOffered),
               if (a.tier.isNotEmpty && a.endsAt != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
@@ -89,6 +90,25 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The free trial on offer, and plainly when the card is charged.
+class _TrialNote extends StatelessWidget {
+  const _TrialNote({required this.days});
+  final int days;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text(
+        'Try any plan free for $days ${days == 1 ? 'day' : 'days'}. Your card is charged when the trial ends unless you cancel first.',
+        key: const Key('trial_note'),
+        style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant),
       ),
     );
   }

@@ -22,6 +22,9 @@ type Config struct {
 	// AutomaticTax and TaxBehavior come from STRIPE_AUTOMATIC_TAX / STRIPE_TAX_BEHAVIOR.
 	AutomaticTax bool
 	TaxBehavior  string
+	// TrialDays and AllowPromoCodes come from STRIPE_TRIAL_DAYS / STRIPE_ALLOW_PROMO_CODES.
+	TrialDays       int
+	AllowPromoCodes bool
 }
 
 type Service struct {
@@ -46,10 +49,13 @@ type Account struct {
 	// PaymentIssueUntil is set while the last renewal has failed: the member
 	// keeps their plan until this time, and loses it if the payment still fails.
 	PaymentIssueUntil *time.Time `json:"payment_issue_until,omitempty"`
-	SuperLikesLeft    int        `json:"super_likes_left_today"`
-	FreeBoostReady    bool       `json:"free_boost_available"`
-	LikesLeftToday    *int       `json:"likes_left_today,omitempty"` // nil = unlimited
-	Packs             []CoinPack `json:"coin_packs"`
+	// TrialDaysOffered is the free trial this member would get if they
+	// subscribed now (0 = none: trials are off, or they have subscribed before).
+	TrialDaysOffered int        `json:"trial_days_offered"`
+	SuperLikesLeft   int        `json:"super_likes_left_today"`
+	FreeBoostReady   bool       `json:"free_boost_available"`
+	LikesLeftToday   *int       `json:"likes_left_today,omitempty"` // nil = unlimited
+	Packs            []CoinPack `json:"coin_packs"`
 }
 
 // Account returns balance, tier and remaining daily/weekly allowances.
@@ -96,11 +102,33 @@ func (s *Service) Account(ctx context.Context, userID string) (*Account, error) 
 		return nil, err
 	}
 	a.SubscriptionEnds, a.CancelsAtEnd, a.PaymentIssueUntil = ends, cancels, issue
+	if tier == entitlements.None {
+		if a.TrialDaysOffered, err = s.trialDaysFor(ctx, userID); err != nil {
+			return nil, err
+		}
+	}
 	if tier == entitlements.None || !a.Perks.Invisibility {
 		// Lapsed perk: stop hiding the profile.
 		_, _ = s.db.Exec(ctx, `UPDATE profiles SET invisible=FALSE WHERE user_id=$1 AND invisible`, userID)
 	}
 	return a, nil
+}
+
+// trialDaysFor is the free trial a member is offered: the configured length,
+// and only on their first ever subscription (any earlier subscription, even a
+// cancelled one, uses it up).
+func (s *Service) trialDaysFor(ctx context.Context, userID string) (int, error) {
+	if s.cfg.TrialDays <= 0 {
+		return 0, nil
+	}
+	var had bool
+	if err := s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM subscriptions WHERE user_id=$1::uuid)`, userID).Scan(&had); err != nil {
+		return 0, err
+	}
+	if had {
+		return 0, nil
+	}
+	return s.cfg.TrialDays, nil
 }
 
 func (s *Service) configured() error {
@@ -128,8 +156,13 @@ func (s *Service) Subscribe(ctx context.Context, userID string, tier entitlement
 	if err := s.requireVerified(ctx, userID); err != nil {
 		return "", "", err
 	}
+	trial, err := s.trialDaysFor(ctx, userID)
+	if err != nil {
+		return "", "", err
+	}
 	return s.stripe.CreateCheckout(ctx, CheckoutParams{
 		Mode: "subscription", ProductName: price.Name, Cents: price.Cents, Recurring: true,
+		TrialDays: trial, AllowPromoCodes: s.cfg.AllowPromoCodes,
 		UserID: userID, Metadata: map[string]string{"user_id": userID, "tier": string(tier)},
 		SuccessURL: s.cfg.SuccessURL, CancelURL: s.cfg.CancelURL,
 		AutomaticTax: s.cfg.AutomaticTax, TaxBehavior: s.cfg.TaxBehavior,

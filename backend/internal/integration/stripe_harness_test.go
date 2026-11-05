@@ -150,3 +150,10 @@ func (e *env) withTax(behavior string) {
 	e.deps.Cfg.StripeAutomaticTax, e.deps.Cfg.StripeTaxBehavior = true, behavior
 	e.h = server.New(e.deps).Handler
 }
+
+// withTrial turns on the first-subscription free trial and/or promotion codes.
+func (e *env) withTrial(days int, promo bool) {
+	e.t.Helper()
+	e.deps.Cfg.StripeTrialDays, e.deps.Cfg.StripeAllowPromoCodes = days, promo
+	e.h = server.New(e.deps).Handler
+}

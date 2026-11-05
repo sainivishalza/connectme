@@ -132,7 +132,8 @@ func New(d Deps) *http.Server {
 	}
 	paySvc := payments.NewService(d.PG, usersSvc, stripeClient, payments.Config{
 		WebhookSecret: d.Cfg.StripeWebhookSecret, SuccessURL: d.Cfg.CheckoutSuccessURL, CancelURL: d.Cfg.CheckoutCancelURL,
-		AutomaticTax: d.Cfg.StripeAutomaticTax, TaxBehavior: d.Cfg.StripeTaxBehavior})
+		AutomaticTax: d.Cfg.StripeAutomaticTax, TaxBehavior: d.Cfg.StripeTaxBehavior,
+		TrialDays: d.Cfg.StripeTrialDays, AllowPromoCodes: d.Cfg.StripeAllowPromoCodes})
 	r.Mount("/payments", payments.Routes(paySvc, d.Redis.Client, secret))
 	r.With(flags.Gate("groups")).Mount("/groups", groups.Routes(groups.NewService(d.PG, usersSvc, groups.NewHTTPSuggester(d.Cfg.AIServiceURL, d.Cfg.AIServiceKey)),
 		d.Redis.Client, secret))

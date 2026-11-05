@@ -87,6 +87,10 @@ type CheckoutParams struct {
 	// whether the price already contains it ("inclusive") or not ("exclusive").
 	AutomaticTax bool
 	TaxBehavior  string
+	// TrialDays gives a subscription a free trial of this many days (0 = none);
+	// AllowPromoCodes shows the promotion code box at a subscription checkout.
+	TrialDays       int
+	AllowPromoCodes bool
 }
 
 // digitalServicesTaxCode is Stripe's tax code for general electronically
@@ -149,6 +153,15 @@ func (s *HTTPStripe) CreateCheckout(ctx context.Context, p CheckoutParams) (stri
 	f.Set("line_items[0][price_data][product_data][name]", p.ProductName)
 	if p.Recurring {
 		f.Set("line_items[0][price_data][recurring][interval]", "month")
+	}
+	if p.Mode == "subscription" {
+		if p.TrialDays > 0 {
+			f.Set("subscription_data[trial_period_days]", strconv.Itoa(p.TrialDays))
+			f.Set("payment_method_collection", "always") // a trial that ends must be able to charge
+		}
+		if p.AllowPromoCodes {
+			f.Set("allow_promotion_codes", "true")
+		}
 	}
 	if p.AutomaticTax {
 		f.Set("automatic_tax[enabled]", "true")

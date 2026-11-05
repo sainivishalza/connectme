@@ -43,48 +43,54 @@ type Config struct {
 	StripeAutomaticTax bool
 	// StripeTaxBehavior is "exclusive" (tax added on top of the price, the US
 	// way) or "inclusive" (the price already contains tax, the EU way).
-	StripeTaxBehavior   string
-	CheckoutSuccessURL  string
-	CheckoutCancelURL   string
-	SMTPHost            string // empty = emails are only logged (development)
-	TwilioAccountSID    string // with TWILIO_AUTH_TOKEN and TWILIO_FROM: text alerts to trusted contacts
-	TwilioAuthToken     string
-	TwilioFrom          string
-	SMTPPort            int
-	SMTPUsername        string
-	SMTPPassword        string
-	SMTPFrom            string
-	SMTPAllowPlaintext  bool   // local test relays only
-	S3Endpoint          string // empty = media stays on local disk (MEDIA_DIR)
-	S3Bucket            string
-	S3AccessKey         string
-	S3SecretKey         string
-	S3Region            string
-	S3UseSSL            bool
-	S3SSE               bool
-	PushProvider        string // stub | fcm
-	FCMProjectID        string
-	FirebaseCredentials string // path to a service-account JSON key
-	EnableVideo         bool   // short videos and profile reels
-	AppURL              string // where links in emails open (the web app)
-	EnableInvestors     bool   // public ownership board and pledges (needs legal sign-off before production)
-	InvestorOwnerName   string // shown as the 51% holder
-	InvestorModel       string // "prorata" (default) or "fixed"
-	InvestorPriceUSD    string // dollars for 1% (default 1000)
-	InvestorPaymentNote string // how a pledger sends the money
-	VideoScanner        string // stub | http; production needs http
-	VideoScannerURL     string
-	VideoScannerKey     string
-	LiveKitURL          string // calls need it; empty disables calls
-	FeatureCacheMS      int    // how long a server reuses the admin panel's feature switches (0 = always read)
-	LiveKitAPIKey       string
-	LiveKitAPISecret    string
-	MetricsAddr         string // private listener for /metrics; empty disables
-	SentryDSN           string // optional Sentry-compatible DSN; empty disables error reporting
-	GIFProvider         string // builtin | tenor | none
-	TenorAPIKey         string
-	TrustedProxies      []string // CIDRs/IPs of our load balancers (X-Forwarded-For is honoured only from these)
-	TrustedProxiesSet   bool     // TRUSTED_PROXY_CIDRS was given (a list, or "none")
+	StripeTaxBehavior string
+	// StripeTrialDays is the free trial a member gets on their first ever
+	// subscription (0 = no trial). The card is collected up front.
+	StripeTrialDays int
+	// StripeAllowPromoCodes lets a member enter a promotion code (made in the
+	// Stripe dashboard) at the subscription checkout. Never for coin packs.
+	StripeAllowPromoCodes bool
+	CheckoutSuccessURL    string
+	CheckoutCancelURL     string
+	SMTPHost              string // empty = emails are only logged (development)
+	TwilioAccountSID      string // with TWILIO_AUTH_TOKEN and TWILIO_FROM: text alerts to trusted contacts
+	TwilioAuthToken       string
+	TwilioFrom            string
+	SMTPPort              int
+	SMTPUsername          string
+	SMTPPassword          string
+	SMTPFrom              string
+	SMTPAllowPlaintext    bool   // local test relays only
+	S3Endpoint            string // empty = media stays on local disk (MEDIA_DIR)
+	S3Bucket              string
+	S3AccessKey           string
+	S3SecretKey           string
+	S3Region              string
+	S3UseSSL              bool
+	S3SSE                 bool
+	PushProvider          string // stub | fcm
+	FCMProjectID          string
+	FirebaseCredentials   string // path to a service-account JSON key
+	EnableVideo           bool   // short videos and profile reels
+	AppURL                string // where links in emails open (the web app)
+	EnableInvestors       bool   // public ownership board and pledges (needs legal sign-off before production)
+	InvestorOwnerName     string // shown as the 51% holder
+	InvestorModel         string // "prorata" (default) or "fixed"
+	InvestorPriceUSD      string // dollars for 1% (default 1000)
+	InvestorPaymentNote   string // how a pledger sends the money
+	VideoScanner          string // stub | http; production needs http
+	VideoScannerURL       string
+	VideoScannerKey       string
+	LiveKitURL            string // calls need it; empty disables calls
+	FeatureCacheMS        int    // how long a server reuses the admin panel's feature switches (0 = always read)
+	LiveKitAPIKey         string
+	LiveKitAPISecret      string
+	MetricsAddr           string // private listener for /metrics; empty disables
+	SentryDSN             string // optional Sentry-compatible DSN; empty disables error reporting
+	GIFProvider           string // builtin | tenor | none
+	TenorAPIKey           string
+	TrustedProxies        []string // CIDRs/IPs of our load balancers (X-Forwarded-For is honoured only from these)
+	TrustedProxiesSet     bool     // TRUSTED_PROXY_CIDRS was given (a list, or "none")
 }
 
 // IsProduction is true for every ENV except "development" and "test",
@@ -122,63 +128,65 @@ func Load() (Config, error) {
 	}
 
 	c := Config{
-		Env:                 strings.ToLower(strings.TrimSpace(os.Getenv("ENV"))),
-		Port:                get("PORT", "8080"),
-		PostgresURL:         os.Getenv("POSTGRES_URL"),
-		RedisURL:            os.Getenv("REDIS_URL"),
-		MongoURL:            os.Getenv("MONGO_URL"),
-		JWTSecret:           os.Getenv("JWT_SECRET"),
-		StripeSecretKey:     os.Getenv("STRIPE_SECRET_KEY"),
-		StripeWebhookSecret: os.Getenv("STRIPE_WEBHOOK_SECRET"),
-		AIServiceURL:        os.Getenv("AI_SERVICE_URL"),
-		AIServiceKey:        os.Getenv("AI_SERVICE_KEY"),
-		CSAMProvider:        os.Getenv("CSAM_PROVIDER"),
-		ModerationDevBypass: os.Getenv("MODERATION_DEV_BYPASS") == "true",
-		AITextTimeoutMS:     getInt("AI_TEXT_TIMEOUT_MS", 2000),
-		AIImageTimeoutMS:    getInt("AI_IMAGE_TIMEOUT_MS", 6000),
-		MetricsAddr:         get("METRICS_ADDR", "127.0.0.1:9464"),
-		SentryDSN:           os.Getenv("SENTRY_DSN"),
-		GIFProvider:         get("GIF_PROVIDER", "builtin"),
-		TenorAPIKey:         os.Getenv("TENOR_API_KEY"),
-		SMTPHost:            os.Getenv("SMTP_HOST"),
-		TwilioAccountSID:    os.Getenv("TWILIO_ACCOUNT_SID"),
-		TwilioAuthToken:     os.Getenv("TWILIO_AUTH_TOKEN"),
-		TwilioFrom:          os.Getenv("TWILIO_FROM"),
-		SMTPPort:            getInt("SMTP_PORT", 587),
-		SMTPUsername:        os.Getenv("SMTP_USERNAME"),
-		SMTPPassword:        os.Getenv("SMTP_PASSWORD"),
-		SMTPFrom:            os.Getenv("SMTP_FROM"),
-		SMTPAllowPlaintext:  os.Getenv("SMTP_ALLOW_PLAINTEXT") == "true",
-		S3Endpoint:          os.Getenv("S3_ENDPOINT"),
-		S3Bucket:            os.Getenv("S3_BUCKET"),
-		S3AccessKey:         os.Getenv("S3_ACCESS_KEY"),
-		S3SecretKey:         os.Getenv("S3_SECRET_KEY"),
-		S3Region:            os.Getenv("S3_REGION"),
-		S3UseSSL:            get("S3_USE_SSL", "true") != "false",
-		S3SSE:               os.Getenv("S3_SSE") == "true",
-		PushProvider:        get("PUSH_PROVIDER", "stub"),
-		FCMProjectID:        os.Getenv("FCM_PROJECT_ID"),
-		FirebaseCredentials: os.Getenv("FIREBASE_CREDENTIALS"),
-		EnableVideo:         os.Getenv("ENABLE_VIDEO") == "true",
-		EnableInvestors:     os.Getenv("ENABLE_INVESTORS") == "true",
-		AppURL:              get("APP_URL", "http://localhost:8081"),
-		InvestorOwnerName:   get("INVESTOR_OWNER_NAME", "Vishal Saini"),
-		InvestorModel:       get("INVESTOR_MODEL", "prorata"),
-		InvestorPriceUSD:    get("INVESTOR_PRICE_PER_PERCENT", "1000"),
-		InvestorPaymentNote: os.Getenv("INVESTOR_PAYMENT_NOTE"),
-		VideoScanner:        get("VIDEO_SCANNER", "stub"),
-		VideoScannerURL:     os.Getenv("VIDEO_SCANNER_URL"),
-		VideoScannerKey:     os.Getenv("VIDEO_SCANNER_KEY"),
-		FeatureCacheMS:      getInt("FEATURE_CACHE_MS", 3000),
-		LiveKitURL:          os.Getenv("LIVEKIT_URL"),
-		LiveKitAPIKey:       os.Getenv("LIVEKIT_API_KEY"),
-		LiveKitAPISecret:    os.Getenv("LIVEKIT_API_SECRET"),
-		MediaDir:            get("MEDIA_DIR", "./data/media"),
-		StripeAPIBase:       get("STRIPE_API_BASE", "https://api.stripe.com"),
-		StripeAutomaticTax:  os.Getenv("STRIPE_AUTOMATIC_TAX") == "true",
-		StripeTaxBehavior:   strings.ToLower(get("STRIPE_TAX_BEHAVIOR", "exclusive")),
-		CheckoutSuccessURL:  get("CHECKOUT_SUCCESS_URL", "connectme://payments/success"),
-		CheckoutCancelURL:   get("CHECKOUT_CANCEL_URL", "connectme://payments/cancel"),
+		Env:                   strings.ToLower(strings.TrimSpace(os.Getenv("ENV"))),
+		Port:                  get("PORT", "8080"),
+		PostgresURL:           os.Getenv("POSTGRES_URL"),
+		RedisURL:              os.Getenv("REDIS_URL"),
+		MongoURL:              os.Getenv("MONGO_URL"),
+		JWTSecret:             os.Getenv("JWT_SECRET"),
+		StripeSecretKey:       os.Getenv("STRIPE_SECRET_KEY"),
+		StripeWebhookSecret:   os.Getenv("STRIPE_WEBHOOK_SECRET"),
+		AIServiceURL:          os.Getenv("AI_SERVICE_URL"),
+		AIServiceKey:          os.Getenv("AI_SERVICE_KEY"),
+		CSAMProvider:          os.Getenv("CSAM_PROVIDER"),
+		ModerationDevBypass:   os.Getenv("MODERATION_DEV_BYPASS") == "true",
+		AITextTimeoutMS:       getInt("AI_TEXT_TIMEOUT_MS", 2000),
+		AIImageTimeoutMS:      getInt("AI_IMAGE_TIMEOUT_MS", 6000),
+		MetricsAddr:           get("METRICS_ADDR", "127.0.0.1:9464"),
+		SentryDSN:             os.Getenv("SENTRY_DSN"),
+		GIFProvider:           get("GIF_PROVIDER", "builtin"),
+		TenorAPIKey:           os.Getenv("TENOR_API_KEY"),
+		SMTPHost:              os.Getenv("SMTP_HOST"),
+		TwilioAccountSID:      os.Getenv("TWILIO_ACCOUNT_SID"),
+		TwilioAuthToken:       os.Getenv("TWILIO_AUTH_TOKEN"),
+		TwilioFrom:            os.Getenv("TWILIO_FROM"),
+		SMTPPort:              getInt("SMTP_PORT", 587),
+		SMTPUsername:          os.Getenv("SMTP_USERNAME"),
+		SMTPPassword:          os.Getenv("SMTP_PASSWORD"),
+		SMTPFrom:              os.Getenv("SMTP_FROM"),
+		SMTPAllowPlaintext:    os.Getenv("SMTP_ALLOW_PLAINTEXT") == "true",
+		S3Endpoint:            os.Getenv("S3_ENDPOINT"),
+		S3Bucket:              os.Getenv("S3_BUCKET"),
+		S3AccessKey:           os.Getenv("S3_ACCESS_KEY"),
+		S3SecretKey:           os.Getenv("S3_SECRET_KEY"),
+		S3Region:              os.Getenv("S3_REGION"),
+		S3UseSSL:              get("S3_USE_SSL", "true") != "false",
+		S3SSE:                 os.Getenv("S3_SSE") == "true",
+		PushProvider:          get("PUSH_PROVIDER", "stub"),
+		FCMProjectID:          os.Getenv("FCM_PROJECT_ID"),
+		FirebaseCredentials:   os.Getenv("FIREBASE_CREDENTIALS"),
+		EnableVideo:           os.Getenv("ENABLE_VIDEO") == "true",
+		EnableInvestors:       os.Getenv("ENABLE_INVESTORS") == "true",
+		AppURL:                get("APP_URL", "http://localhost:8081"),
+		InvestorOwnerName:     get("INVESTOR_OWNER_NAME", "Vishal Saini"),
+		InvestorModel:         get("INVESTOR_MODEL", "prorata"),
+		InvestorPriceUSD:      get("INVESTOR_PRICE_PER_PERCENT", "1000"),
+		InvestorPaymentNote:   os.Getenv("INVESTOR_PAYMENT_NOTE"),
+		VideoScanner:          get("VIDEO_SCANNER", "stub"),
+		VideoScannerURL:       os.Getenv("VIDEO_SCANNER_URL"),
+		VideoScannerKey:       os.Getenv("VIDEO_SCANNER_KEY"),
+		FeatureCacheMS:        getInt("FEATURE_CACHE_MS", 3000),
+		LiveKitURL:            os.Getenv("LIVEKIT_URL"),
+		LiveKitAPIKey:         os.Getenv("LIVEKIT_API_KEY"),
+		LiveKitAPISecret:      os.Getenv("LIVEKIT_API_SECRET"),
+		MediaDir:              get("MEDIA_DIR", "./data/media"),
+		StripeAPIBase:         get("STRIPE_API_BASE", "https://api.stripe.com"),
+		StripeAutomaticTax:    os.Getenv("STRIPE_AUTOMATIC_TAX") == "true",
+		StripeTaxBehavior:     strings.ToLower(get("STRIPE_TAX_BEHAVIOR", "exclusive")),
+		StripeTrialDays:       getInt("STRIPE_TRIAL_DAYS", 0),
+		StripeAllowPromoCodes: os.Getenv("STRIPE_ALLOW_PROMO_CODES") == "true",
+		CheckoutSuccessURL:    get("CHECKOUT_SUCCESS_URL", "connectme://payments/success"),
+		CheckoutCancelURL:     get("CHECKOUT_CANCEL_URL", "connectme://payments/cancel"),
 	}
 	// TRUSTED_PROXY_CIDRS=none says "no load balancer in front of the API"; it is
 	// an explicit choice, not a blank, because a blank behind a balancer makes
@@ -235,6 +243,9 @@ func (c Config) validate() []error {
 	}
 	if c.StripeTaxBehavior != "exclusive" && c.StripeTaxBehavior != "inclusive" {
 		errs = append(errs, fmt.Errorf("STRIPE_TAX_BEHAVIOR must be exclusive or inclusive, not %q", c.StripeTaxBehavior))
+	}
+	if c.StripeTrialDays < 0 || c.StripeTrialDays > 30 {
+		errs = append(errs, fmt.Errorf("STRIPE_TRIAL_DAYS must be between 0 and 30, not %d", c.StripeTrialDays))
 	}
 	if c.IsProduction() {
 		if c.StripeSecretKey == "" || c.StripeWebhookSecret == "" {

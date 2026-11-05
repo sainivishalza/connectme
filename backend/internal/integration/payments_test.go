@@ -471,3 +471,76 @@ func TestCoinsAreGrantedForThePriceBeforeTax(t *testing.T) {
 		t.Fatal("the payment should be recorded with the tax-inclusive amount")
 	}
 }
+
+func (e *env) trialOffered(uid string) int {
+	e.t.Helper()
+	_, b := e.call("GET", "/payments/balance", nil, uid)
+	var a struct {
+		TrialDaysOffered int `json:"trial_days_offered"`
+	}
+	decodeInto(e.t, b, &a)
+	return a.TrialDaysOffered
+}
+
+func TestTrialsAndPromoCodesAreOffByDefault(t *testing.T) {
+	e, st := needPay(t)
+	u := e.user("NoTrial")
+	if e.trialOffered(u) != 0 {
+		t.Fatal("no trial should be offered unless it is turned on")
+	}
+	if c, _ := e.call("POST", "/payments/subscribe", map[string]any{"tier": "silver"}, u); c != 200 && c != 201 {
+		t.Fatalf("subscribe: %d", c)
+	}
+	f := st.last()
+	if f.Get("subscription_data[trial_period_days]") != "" || f.Get("allow_promotion_codes") != "" {
+		t.Fatalf("no trial or promo box by default: %v", f)
+	}
+}
+
+func TestFirstSubscriptionGetsTheTrialOnlyOnce(t *testing.T) {
+	e, st := needPay(t)
+	e.withTrial(7, true)
+	u := e.user("FirstTimer")
+
+	if e.trialOffered(u) != 7 {
+		t.Fatalf("a first-time member should be offered the trial, got %d days", e.trialOffered(u))
+	}
+	if c, _ := e.call("POST", "/payments/subscribe", map[string]any{"tier": "gold"}, u); c != 200 && c != 201 {
+		t.Fatalf("subscribe: %d", c)
+	}
+	f := st.last()
+	if f.Get("subscription_data[trial_period_days]") != "7" || f.Get("payment_method_collection") != "always" || f.Get("allow_promotion_codes") != "true" {
+		t.Fatalf("trial, card-up-front and promo box expected on the first subscription: %v", f)
+	}
+
+	// Coin packs never get a trial or a promo box.
+	if c, _ := e.call("POST", "/payments/coins", map[string]any{"pack_id": "small"}, u); c != 200 && c != 201 {
+		t.Fatalf("coins: %d", c)
+	}
+	if f := st.last(); f.Get("subscription_data[trial_period_days]") != "" || f.Get("allow_promotion_codes") != "" {
+		t.Fatalf("coin packs must not carry a trial or promo box: %v", f)
+	}
+
+	// The member is trialing: they have the plan's perks while it runs.
+	sub := e.subscribe(u, "gold", "trialing", 7*24*time.Hour)
+	if e.tierOf(u) != "gold" {
+		t.Fatalf("a trialing member has the plan, got %q", e.tierOf(u))
+	}
+	// Once they have had a subscription, even a cancelled one, the trial is used up.
+	e.subEvent("customer.subscription.deleted", sub, u, "gold", "canceled", 0)
+	if e.trialOffered(u) != 0 {
+		t.Fatalf("the trial must not be offered a second time, got %d", e.trialOffered(u))
+	}
+	if c, _ := e.call("POST", "/payments/subscribe", map[string]any{"tier": "gold"}, u); c != 200 && c != 201 {
+		t.Fatalf("subscribe again: %d", c)
+	}
+	if f := st.last(); f.Get("subscription_data[trial_period_days]") != "" {
+		t.Fatalf("a returning member must not get a trial: %v", f)
+	}
+	// A member who is already subscribed is not offered one either.
+	other := e.user("Subscribed")
+	e.subscribe(other, "silver", "active", 24*time.Hour)
+	if e.trialOffered(other) != 0 {
+		t.Fatal("a subscribed member is not offered a trial")
+	}
+}

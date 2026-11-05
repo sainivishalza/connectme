@@ -20,7 +20,7 @@ class _Opener implements UrlOpener {
   }
 }
 
-Account _account({String tier = '', DateTime? endsAt, bool cancelsAtEnd = false, DateTime? paymentIssueUntil}) => Account.fromJson({
+Account _account({String tier = '', DateTime? endsAt, bool cancelsAtEnd = false, DateTime? paymentIssueUntil, int trialDays = 0}) => Account.fromJson({
       'coins': 120,
       'tier': tier,
       'coin_packs': [
@@ -30,6 +30,7 @@ Account _account({String tier = '', DateTime? endsAt, bool cancelsAtEnd = false,
       'subscription_ends_at': endsAt?.toIso8601String(),
       'cancels_at_period_end': cancelsAtEnd,
       'payment_issue_until': paymentIssueUntil?.toIso8601String(),
+      'trial_days_offered': trialDays,
     });
 
 class _Rig {
@@ -121,6 +122,23 @@ void main() {
       expect(text, contains('2026'));
       expect(text, contains('keep your plan until'));
       expect(text, contains('update your card'));
+      await _end(t);
+    });
+
+    testWidgets('a free trial on offer says how long and when the card is charged', (t) async {
+      await _pump(t, const SubscriptionScreen(), _Rig(), account: _account(trialDays: 7));
+      final text = t.widget<Text>(find.byKey(const Key('trial_note'))).data!;
+      expect(text, contains('free for 7 days'));
+      expect(text, contains('card is charged when the trial ends'));
+      await _end(t);
+    });
+
+    testWidgets('no trial note without a trial, or for someone who already has a plan', (t) async {
+      await _pump(t, const SubscriptionScreen(), _Rig(), account: _account());
+      expect(find.byKey(const Key('trial_note')), findsNothing);
+      await _end(t);
+      await _pump(t, const SubscriptionScreen(), _Rig(), account: _account(tier: 'gold', endsAt: DateTime(2026, 12, 5), trialDays: 7));
+      expect(find.byKey(const Key('trial_note')), findsNothing);
       await _end(t);
     });
 

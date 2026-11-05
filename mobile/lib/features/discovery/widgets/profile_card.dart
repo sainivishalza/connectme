@@ -236,7 +236,8 @@ class _Fact extends StatelessWidget {
     return Row(mainAxisSize: MainAxisSize.min, children: [
       Icon(icon, size: 16, color: t.colorScheme.onSurfaceVariant),
       const SizedBox(width: 5),
-      Text(text, style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+      // A long fact (a hotel name, a distance at a big text size) wraps instead of running off the card.
+      Flexible(child: Text(text, style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant))),
     ]);
   }
 }

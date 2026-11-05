@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/network/api_client.dart';
+import '../../core/user_message.dart';
 import '../../l10n/app_localizations.dart';
 
 void showMessage(BuildContext context, String message) {
@@ -14,7 +15,9 @@ void showError(BuildContext context, Object error) {
       ? (AppLocalizations.of(context)?.sModerationUnavailable ?? moderationUnavailableMessage)
       : error is ApiException
           ? error.message
-          : 'Something went wrong. Please try again.';
+          : error is UserMessage
+              ? error.message
+              : 'Something went wrong. Please try again.';
   showMessage(context, msg);
 }
 

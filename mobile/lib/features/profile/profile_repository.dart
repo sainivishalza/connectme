@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -8,6 +9,7 @@ import 'package:geolocator/geolocator.dart';
 import '../../core/models.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers.dart';
+import '../../core/user_message.dart';
 
 class ProfileRepository {
   ProfileRepository(this._api);
@@ -73,8 +75,9 @@ abstract class LocationService {
   Future<({double lat, double lng})> current();
 }
 
-class LocationException implements Exception {
+class LocationException implements UserMessage {
   LocationException(this.message);
+  @override
   final String message;
   @override
   String toString() => message;
@@ -91,10 +94,14 @@ class GeolocatorService implements LocationService {
     if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
       throw LocationException('Location permission is needed. You can enable it in Settings.');
     }
-    final p = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)),
-    );
-    return (lat: p.latitude, lng: p.longitude);
+    try {
+      final p = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)),
+      );
+      return (lat: p.latitude, lng: p.longitude);
+    } on TimeoutException {
+      throw LocationException("Couldn't find your location. Try again near a window or outside.");
+    }
   }
 }
 

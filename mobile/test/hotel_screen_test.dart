@@ -3,12 +3,18 @@ import 'package:connectme/core/theme/app_theme.dart';
 import 'package:connectme/core/theme/tokens.dart';
 import 'package:connectme/features/hotel_mode/hotel_repository.dart';
 import 'package:connectme/features/hotel_mode/screens/hotel_screen.dart';
+import 'package:connectme/features/profile/profile_repository.dart';
 import 'package:connectme/shared/widgets/app_button.dart';
 import 'package:connectme/shared/widgets/brand_hero.dart';
 import 'package:connectme/shared/widgets/pill_tabs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+class _Refused implements LocationService {
+  @override
+  Future<({double lat, double lng})> current() async => throw LocationException('Location permission is needed. You can enable it in Settings.');
+}
 
 CheckIn _stay() => CheckIn(hotel: Hotel(id: 'h1', name: 'Grand Lamplight'), checkedInAt: DateTime(2026), dataDeletedAt: DateTime(2027));
 
@@ -19,12 +25,14 @@ Future<void> _pump(
   ThemeData? theme,
   double textScale = 1,
   Size? size,
+  LocationService? location,
 }) async {
   t.view.physicalSize = size ?? const Size(800, 1800);
   t.view.devicePixelRatio = size == null ? 2 : 1;
   addTearDown(t.view.reset);
   await t.pumpWidget(ProviderScope(
     overrides: [
+      if (location != null) locationServiceProvider.overrideWithValue(location),
       currentStayProvider.overrideWith((ref) async => stay),
       detectedHotelsProvider.overrideWith((ref) async => venues),
       hotelFeedProvider.overrideWith((ref, id) async => <PublicProfile>[]),
@@ -69,6 +77,17 @@ void main() {
       expect(title.right, lessThanOrEqualTo(checkout.left), reason: 'the name must not run under the button');
       expect(find.text('The Pearl River Hotel and Residences (demo)'), findsOneWidget);
       expect(t.takeException(), isNull);
+    });
+
+    testWidgets('when location is refused, it says why and what to do instead of "Something went wrong"', (t) async {
+      await _pump(t, location: _Refused());
+      await t.tap(find.byKey(const Key('detect')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text('Location permission is needed. You can enable it in Settings.'), findsOneWidget);
+      expect(find.textContaining('Something went wrong'), findsNothing);
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 6));
     });
 
     testWidgets('the page wears lamplight, not coral', (t) async {

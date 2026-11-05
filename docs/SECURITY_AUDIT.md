@@ -171,3 +171,13 @@ Each fix has a test that failed before the change and passes now; the tests are 
 - Production needs `TRUSTED_PROXY_CIDRS` (or `none`), strong database passwords, and a 16-character-or-longer `AI_SERVICE_KEY`.
 - Behind a load balancer also set `REALTIME_TRUST_PROXY=true` for the relay, otherwise its per-address limit sees only the balancer.
 - `DEV_LOG_SECRETS=true` is for a developer machine only. Your local `.env` already has `MODERATION_DEV_BYPASS=true`.
+
+## Auth audit trail (added after the second review)
+
+Staff actions were already recorded in `staff_audit_log`; ordinary accounts had no record of security events. `auth_audit_log` (migration 071) now records: sign-up, e-mail verified, sign-in succeeded or failed (with the reason), lockout, refresh-token reuse, password changed or refused, password reset asked and completed, sign-out everywhere, and account erasure (refused or done).
+
+- **What is stored:** user id (null for an unknown e-mail, and after the account is erased), a fixed event name and reason, a coarse network (IPv4 /24 or IPv6 /48), and for a sign-in to an unknown e-mail a 16-character one-way hash. There is no free-text column, so no secret, e-mail address or body can be written.
+- **Append-only:** a database trigger refuses edits, and refuses deletes of rows younger than 180 days. The one permitted change is the foreign-key `SET NULL` when a user is erased.
+- **Best effort:** a failed write is logged and never blocks the sign-in.
+- **Tests:** `TestSecurityEventsLeaveATrail`, `TestLockoutIsRecorded` (fail when the calls are removed, checked), erase cases in `internal/integration/privacy_test.go`, unit tests in `internal/authaudit`.
+- **Not done:** a job that deletes rows older than 180 days (the trigger allows it, nothing runs it yet); a screen that shows a member their own recent sign-ins; permission denials are still not recorded.

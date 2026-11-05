@@ -46,6 +46,9 @@ func TestEraseGuards(t *testing.T) {
 	if c := e.erase(u, "wrong-password", "DELETE"); c != 403 {
 		t.Fatalf("wrong password: %d", c)
 	}
+	if e.count(`SELECT COUNT(*) FROM auth_audit_log WHERE user_id=$1::uuid AND event='account_erase_failed' AND reason='bad_password'`, u) != 1 {
+		t.Fatal("a refused erasure (wrong password) must be recorded")
+	}
 	if c := e.erase(u, erasePW, "yes"); c != 422 {
 		t.Fatalf("missing confirmation word: %d", c)
 	}
@@ -157,8 +160,13 @@ func TestErasureRemovesPersonalDataEverywhere(t *testing.T) {
 	refresh, _, _ := aliceRefreshTokens.Issue(ctx, alice, "")
 
 	// ---- erase ----
+	erasedBefore := e.count(`SELECT COUNT(*) FROM auth_audit_log WHERE event='account_erased' AND user_id IS NULL`)
 	if c := e.erase(alice, erasePW, "DELETE"); c != 204 {
 		t.Fatalf("erase: %d", c)
+	}
+
+	if got := e.count(`SELECT COUNT(*) FROM auth_audit_log WHERE event='account_erased' AND user_id IS NULL`); got != erasedBefore+1 {
+		t.Fatalf("the erasure should leave exactly one audit event without a user id (before %d, after %d)", erasedBefore, got)
 	}
 
 	count := func(sql string, args ...any) int { return e.count(sql, args...) }

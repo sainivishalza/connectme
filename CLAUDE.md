@@ -33,6 +33,7 @@ These are rules, not suggestions. Each one exists because of a real finding in `
 11. **Never edit or delete an existing migration.** New migrations only; never drop or rewrite data.
 12. **Never weaken a control to make a test pass.** No skipped tests, no `//nolint`, no loosened assertions, no commented-out code. Every fix gets a test that fails before the fix and passes after.
 13. **Before you say a task is finished**, run `make check` (build, vet, `go test -race`, `flutter analyze`, `flutter test`, `pytest`, realtime tests, `govulncheck`) and state the results. If a check cannot run on your machine (for example `-race` needs a C compiler), say so plainly and do not claim it passed.
+14. **Security events leave a trail.** A new sign-in, password, session or account-erasure path records its outcome with `authaudit.Record` (`backend/internal/authaudit`): who (user id), what (a fixed event name and reason), and from where (a coarse network, never the full address). The record has no free-text field on purpose; never add one, and never put a password, token, email address or message in it. Staff actions go to `staff_audit_log` instead. Both tables are append-only.
 
 ## UI rules
 

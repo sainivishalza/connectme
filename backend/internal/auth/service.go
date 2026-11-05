@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"time"
 
+	"connectme/internal/authaudit"
 	"connectme/pkg/metrics"
 	"connectme/pkg/middleware"
 	"connectme/pkg/utils"
@@ -21,13 +22,13 @@ import (
 )
 
 const (
-	bcryptCost       = 12
-	maxLoginFailures = 10 // per email AND address: locks the guesser, not the owner
+	bcryptCost               = 12
+	maxLoginFailures         = 10 // per email AND address: locks the guesser, not the owner
 	maxLoginFailuresPerEmail = 50 // per email from anywhere: stops guessing spread over many addresses
-	loginFailWindow  = 15 * time.Minute
-	verifyTokenTTL   = 24 * time.Hour
-	resetTokenTTL    = time.Hour
-	pgUniqueViolated = "23505"
+	loginFailWindow          = 15 * time.Minute
+	verifyTokenTTL           = 24 * time.Hour
+	resetTokenTTL            = time.Hour
+	pgUniqueViolated         = "23505"
 )
 
 // dummyHash lets Login spend the same bcrypt time for unknown emails,
@@ -107,6 +108,7 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest) error {
 		return err
 	}
 	metrics.Event("signup")
+	s.audit(ctx, userID, authaudit.Signup, "", "")
 	_ = s.mailer.SendVerification(ctx, email, token) // delivery failure must not fail signup
 	return nil
 }
@@ -124,9 +126,11 @@ func (s *Service) Login(ctx context.Context, req LoginRequest) (*LoginResponse, 
 
 	if emailErr == nil {
 		if n, _ := s.rdb.Get(ctx, ipKey).Int(); n >= maxLoginFailures {
+			s.audit(ctx, "", authaudit.LoginLocked, authaudit.ReasonTooMany, email)
 			return nil, ErrTooManyAttempts
 		}
 		if n, _ := s.rdb.Get(ctx, emailKey).Int(); n >= maxLoginFailuresPerEmail {
+			s.audit(ctx, "", authaudit.LoginLocked, authaudit.ReasonTooMany, email)
 			return nil, ErrTooManyAttempts
 		}
 	}
@@ -142,19 +146,26 @@ func (s *Service) Login(ctx context.Context, req LoginRequest) (*LoginResponse, 
 		s.noteFailure(ctx, ipKey, emailErr)
 		s.noteFailure(ctx, emailKey, emailErr)
 		metrics.Event("login_failed")
+		s.audit(ctx, "", authaudit.LoginFailed, authaudit.ReasonUnknownEmail, email)
 		return nil, ErrInvalidCredentials
 	}
 	if err != nil {
 		return nil, err
 	}
-	if bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(req.Password)) != nil || u.IsBanned {
+	if wrong := bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(req.Password)) != nil; wrong || u.IsBanned {
 		s.noteFailure(ctx, ipKey, nil)
 		s.noteFailure(ctx, emailKey, nil)
 		metrics.Event("login_failed")
+		reason := authaudit.ReasonBanned
+		if wrong {
+			reason = authaudit.ReasonMismatch
+		}
+		s.audit(ctx, u.ID, authaudit.LoginFailed, reason, "")
 		return nil, ErrInvalidCredentials
 	}
 	_ = s.rdb.Del(ctx, ipKey).Err()
 	metrics.Event("login_ok")
+	s.audit(ctx, u.ID, authaudit.LoginOK, "", "")
 
 	pair, err := s.issuePair(ctx, u.ID, u.Role, "")
 	if err != nil {
@@ -176,6 +187,9 @@ func (s *Service) noteFailure(ctx context.Context, key string, emailErr error) {
 // database so changes take effect within one access-token lifetime.
 func (s *Service) Refresh(ctx context.Context, refreshToken string) (*TokenPair, error) {
 	userID, family, err := s.tokens.Rotate(ctx, refreshToken)
+	if errors.Is(err, ErrTokenReuse) {
+		s.audit(ctx, userID, authaudit.TokenReuse, "", "")
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -214,6 +228,7 @@ func (s *Service) ForgotPassword(ctx context.Context, rawEmail string) error {
 	if err != nil {
 		return err
 	}
+	s.audit(ctx, id, authaudit.PasswordResetAsked, "", "")
 	_ = s.mailer.SendPasswordReset(ctx, email, token)
 	return nil
 }
@@ -236,6 +251,7 @@ func (s *Service) ResetPassword(ctx context.Context, token, newPassword string) 
 		`UPDATE users SET password_hash=$1, updated_at=NOW() WHERE id=$2`, string(hash), userID); err != nil {
 		return err
 	}
+	s.audit(ctx, userID, authaudit.PasswordReset, "", "")
 	if err := s.tokens.RevokeAllForUser(ctx, userID); err != nil {
 		return err
 	}
@@ -247,8 +263,16 @@ func (s *Service) VerifyEmail(ctx context.Context, token string) error {
 	if err != nil {
 		return err
 	}
-	_, err = s.db.Exec(ctx, `UPDATE users SET is_verified=TRUE, updated_at=NOW() WHERE id=$1`, userID)
-	return err
+	if _, err = s.db.Exec(ctx, `UPDATE users SET is_verified=TRUE, updated_at=NOW() WHERE id=$1`, userID); err != nil {
+		return err
+	}
+	s.audit(ctx, userID, authaudit.EmailVerified, "", "")
+	return nil
+}
+
+// audit records a security event with the caller's network (see authaudit).
+func (s *Service) audit(ctx context.Context, userID, event, reason, email string) {
+	authaudit.Record(ctx, s.db, authaudit.Event{UserID: userID, Name: event, Reason: reason, Email: email, IP: clientIPFrom(ctx)})
 }
 
 func (s *Service) issuePair(ctx context.Context, userID, role, family string) (*TokenPair, error) {
@@ -320,7 +344,7 @@ type clientIPKey struct{}
 
 // WithClientIP records the caller's address for the login lockout.
 func WithClientIP(ctx context.Context, ip string) context.Context {
-	return context.WithValue(ctx, clientIPKey{}, ip)
+	return authaudit.WithClientIP(context.WithValue(ctx, clientIPKey{}, ip), ip)
 }
 
 func clientIPFrom(ctx context.Context) string {

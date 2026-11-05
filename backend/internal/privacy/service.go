@@ -3,6 +3,7 @@
 package privacy
 
 import (
+	"connectme/internal/authaudit"
 	"context"
 	"crypto/sha256"
 	"errors"
@@ -86,6 +87,7 @@ func (s *Service) Erase(ctx context.Context, userID, password string) error {
 		return err
 	}
 	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) != nil {
+		authaudit.Record(ctx, s.db, authaudit.Event{UserID: userID, Name: authaudit.AccountEraseFailed, Reason: authaudit.ReasonMismatch})
 		return ErrBadPassword
 	}
 	if role != "user" {
@@ -190,6 +192,9 @@ func (s *Service) Erase(ctx context.Context, userID, password string) error {
 	if err := tx.Commit(ctx); err != nil {
 		return err
 	}
+	// The account is gone, so the event carries no user id; it records that an
+	// erasure happened, and from which network.
+	authaudit.Record(ctx, s.db, authaudit.Event{Name: authaudit.AccountErased})
 	if err := s.sessions.RevokeAllForUser(ctx, userID); err != nil {
 		// The user row is gone, so refresh would fail anyway; just record it.
 		slog.Warn("privacy: could not revoke sessions after erasure", "err", err)

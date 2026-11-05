@@ -1,6 +1,7 @@
 package privacy
 
 import (
+	"connectme/internal/authaudit"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -41,7 +42,7 @@ func (h *Handler) erase(w http.ResponseWriter, r *http.Request) {
 		middleware.WriteError(w, http.StatusUnprocessableEntity, `type "DELETE" to confirm`)
 		return
 	}
-	switch err := h.svc.Erase(r.Context(), middleware.UserID(r.Context()), req.Password); {
+	switch err := h.svc.Erase(authaudit.WithClientIP(r.Context(), middleware.ClientIP(r)), middleware.UserID(r.Context()), req.Password); {
 	case err == nil:
 		w.WriteHeader(http.StatusNoContent)
 	case errors.Is(err, ErrBadPassword):

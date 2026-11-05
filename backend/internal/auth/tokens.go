@@ -105,7 +105,7 @@ func (s *TokenStore) Rotate(ctx context.Context, token string) (userID, family s
 	}
 	if code == 2 {
 		_ = s.RevokeFamily(ctx, family)
-		return "", "", ErrTokenReuse
+		return userID, family, ErrTokenReuse // the owner, so the event can be recorded
 	}
 	if n, err := s.rdb.Exists(ctx, revokedKey(family)).Result(); err != nil || n > 0 {
 		return "", "", ErrInvalidToken

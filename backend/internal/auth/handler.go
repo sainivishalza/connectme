@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -82,7 +83,7 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &req) {
 		return
 	}
-	if err := h.svc.Register(r.Context(), req); err != nil {
+	if err := h.svc.Register(callCtx(r), req); err != nil {
 		fail(w, err)
 		return
 	}
@@ -95,7 +96,7 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &req) {
 		return
 	}
-	res, err := h.svc.Login(WithClientIP(r.Context(), middleware.ClientIP(r)), req)
+	res, err := h.svc.Login(callCtx(r), req)
 	if err != nil {
 		fail(w, err)
 		return
@@ -108,7 +109,7 @@ func (h *Handler) refresh(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &req) {
 		return
 	}
-	pair, err := h.svc.Refresh(r.Context(), req.RefreshToken)
+	pair, err := h.svc.Refresh(callCtx(r), req.RefreshToken)
 	if err != nil {
 		fail(w, err)
 		return
@@ -121,7 +122,7 @@ func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &req) {
 		return
 	}
-	if err := h.svc.Logout(r.Context(), req.RefreshToken); err != nil {
+	if err := h.svc.Logout(callCtx(r), req.RefreshToken); err != nil {
 		fail(w, err)
 		return
 	}
@@ -133,7 +134,7 @@ func (h *Handler) forgot(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &req) {
 		return
 	}
-	if err := h.svc.ForgotPassword(r.Context(), req.Email); err != nil {
+	if err := h.svc.ForgotPassword(callCtx(r), req.Email); err != nil {
 		slog.Error("auth: forgot-password", "err", err) // never reveal to the caller
 	}
 	middleware.WriteJSON(w, http.StatusAccepted, map[string]string{
@@ -145,7 +146,7 @@ func (h *Handler) reset(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &req) {
 		return
 	}
-	if err := h.svc.ResetPassword(r.Context(), req.Token, req.NewPassword); err != nil {
+	if err := h.svc.ResetPassword(callCtx(r), req.Token, req.NewPassword); err != nil {
 		fail(w, err)
 		return
 	}
@@ -157,9 +158,15 @@ func (h *Handler) verifyEmail(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &req) {
 		return
 	}
-	if err := h.svc.VerifyEmail(r.Context(), req.Token); err != nil {
+	if err := h.svc.VerifyEmail(callCtx(r), req.Token); err != nil {
 		fail(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// callCtx is the request context plus the caller's address, which the login
+// lockout and the security audit trail both use.
+func callCtx(r *http.Request) context.Context {
+	return WithClientIP(r.Context(), middleware.ClientIP(r))
 }

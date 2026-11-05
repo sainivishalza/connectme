@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 
+	"connectme/internal/authaudit"
 	"connectme/pkg/middleware"
 	"connectme/pkg/utils"
 
@@ -39,6 +40,7 @@ func (s *Service) ChangePassword(ctx context.Context, userID string, req ChangeP
 		return nil, ErrInvalidCredentials
 	}
 	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(req.CurrentPassword)) != nil {
+		s.audit(ctx, userID, authaudit.PasswordChangeFailed, authaudit.ReasonMismatch, "")
 		return nil, ErrWrongPassword
 	}
 	if req.CurrentPassword == req.NewPassword {
@@ -51,6 +53,7 @@ func (s *Service) ChangePassword(ctx context.Context, userID string, req ChangeP
 	if _, err := s.db.Exec(ctx, `UPDATE users SET password_hash=$1, updated_at=NOW() WHERE id=$2`, string(nh), userID); err != nil {
 		return nil, err
 	}
+	s.audit(ctx, userID, authaudit.PasswordChanged, "", "")
 	if err := s.dropPushDevices(ctx, userID); err != nil {
 		return nil, err
 	}
@@ -65,6 +68,7 @@ func (s *Service) LogoutAll(ctx context.Context, userID string) error {
 	if err := s.tokens.RevokeAllForUser(ctx, userID); err != nil {
 		return err
 	}
+	s.audit(ctx, userID, authaudit.LogoutAll, "", "")
 	return s.dropPushDevices(ctx, userID)
 }
 
@@ -81,7 +85,7 @@ func (h *Handler) changePassword(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &req) {
 		return
 	}
-	pair, err := h.svc.ChangePassword(r.Context(), middleware.UserID(r.Context()), req)
+	pair, err := h.svc.ChangePassword(callCtx(r), middleware.UserID(r.Context()), req)
 	if err != nil {
 		fail(w, err)
 		return
@@ -90,7 +94,7 @@ func (h *Handler) changePassword(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) logoutAll(w http.ResponseWriter, r *http.Request) {
-	if err := h.svc.LogoutAll(r.Context(), middleware.UserID(r.Context())); err != nil {
+	if err := h.svc.LogoutAll(callCtx(r), middleware.UserID(r.Context())); err != nil {
 		fail(w, err)
 		return
 	}

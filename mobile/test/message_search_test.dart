@@ -5,6 +5,7 @@ import 'package:connectme/features/chat/data/chat_repository.dart';
 import 'package:connectme/features/chat/data/message_cache.dart';
 import 'package:connectme/features/chat/data/message_search.dart';
 import 'package:connectme/features/chat/screens/message_search_screen.dart';
+import 'package:connectme/shared/widgets/states.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -112,6 +113,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 400));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('no_results')), findsOneWidget);
+    expect(t.widget(find.byKey(const Key('no_results'))), isA<EmptyState>());
     await t.enterText(find.byKey(const Key('search_field')), 'ramen');
     await t.pump(const Duration(milliseconds: 400));
     await t.pumpAndSettle();

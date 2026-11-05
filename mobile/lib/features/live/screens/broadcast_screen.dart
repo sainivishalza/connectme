@@ -13,6 +13,7 @@ import '../widgets/live_poll_card.dart';
 import '../widgets/stage_widgets.dart';
 import '../widgets/room_theme.dart';
 import '../../../core/realtime/live_refresh.dart';
+import '../../../core/theme/tokens.dart';
 
 /// Go live: choose a title, then publish camera and microphone.
 class BroadcastScreen extends ConsumerStatefulWidget {
@@ -285,7 +286,7 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen> {
                     spacing: 8,
                     children: [
                       Chip(
-                        avatar: const Icon(Icons.sensors, color: Colors.red),
+                        avatar: const Icon(Icons.sensors, color: Palette.danger),
                         label: Text(_title.text.trim()),
                       ),
                       ValueListenableBuilder<StageState>(
@@ -352,7 +353,7 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen> {
                   padding: const EdgeInsets.all(16),
                   child: FilledButton.icon(
                     key: const Key('end_stream'),
-                    style: FilledButton.styleFrom(backgroundColor: Colors.red),
+                    style: FilledButton.styleFrom(backgroundColor: Palette.danger),
                     onPressed: _stop,
                     icon: const Icon(Icons.stop),
                     label: Text(AppLocalizations.of(context)?.sEndStream ?? 'End stream'),

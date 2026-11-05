@@ -397,7 +397,7 @@ class _LivePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(color: const Color(0xFFD7263D), borderRadius: BorderRadius.circular(Radii.pill)),
+        decoration: BoxDecoration(color: Palette.danger, borderRadius: BorderRadius.circular(Radii.pill)),
         child: Row(mainAxisSize: MainAxisSize.min, children: const [
           Icon(Icons.circle, size: 8, color: Colors.white),
           SizedBox(width: 6),

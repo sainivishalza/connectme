@@ -61,7 +61,7 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
                     _Answer(key: const Key('call_decline'), icon: Icons.call_end, label: 'Decline', color: Palette.danger, onTap: _busy ? null : _decline),
-                    _Answer(key: const Key('call_accept'), icon: c.video ? Icons.videocam : Icons.call, label: 'Accept', color: const Color(0xFF1F9D63), onTap: _busy ? null : _accept),
+                    _Answer(key: const Key('call_accept'), icon: c.video ? Icons.videocam : Icons.call, label: 'Accept', color: Palette.success, onTap: _busy ? null : _accept),
                   ],
                 ),
                 const SizedBox(height: 24),

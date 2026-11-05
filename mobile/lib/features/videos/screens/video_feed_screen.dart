@@ -10,6 +10,7 @@ import '../../social/widgets/comments_sheet.dart';
 import '../sounds.dart';
 import '../videos_repository.dart';
 import '../widgets/video_view.dart';
+import '../../../core/theme/tokens.dart';
 
 /// Short videos: swipe up for the next clip. Only Open-mode members post here.
 class VideoFeedScreen extends ConsumerStatefulWidget {
@@ -350,7 +351,7 @@ class _Page extends ConsumerWidget {
             key: Key('like_${clip.id}'),
             tooltip: clip.liked ? 'Unlike' : 'Like',
             iconSize: 32,
-            color: clip.liked ? Colors.redAccent : Colors.white,
+            color: clip.liked ? Palette.dangerOnDark : Colors.white,
             icon: Icon(clip.liked ? Icons.favorite : Icons.favorite_border),
             onPressed: onLike,
           ),

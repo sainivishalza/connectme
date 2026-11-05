@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../shared/widgets/states.dart';
 import '../chat_controller.dart';
 import '../data/chat_models.dart';
 import '../data/chat_stars.dart';
@@ -27,11 +28,11 @@ class StarredScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Starred messages')),
       body: msgs.isEmpty
-          ? const Center(
-              child: Padding(
-                padding: EdgeInsets.all(32),
-                child: Text('Nothing starred yet. Press and hold a message, then choose Star.', textAlign: TextAlign.center, key: Key('starred_empty')),
-              ),
+          ? const EmptyState(
+              key: Key('starred_empty'),
+              icon: Icons.star_outline,
+              title: 'Nothing starred yet',
+              message: 'Press and hold a message, then choose Star.',
             )
           : ListView.separated(
               itemCount: msgs.length,
@@ -40,7 +41,7 @@ class StarredScreen extends ConsumerWidget {
                 final m = msgs[i];
                 return ListTile(
                   key: Key('starred_${m.id}'),
-                  leading: const Icon(Icons.star, color: Colors.amber),
+                  leading: Icon(Icons.star, color: Theme.of(context).colorScheme.tertiary),
                   title: Text(label(m), maxLines: 3, overflow: TextOverflow.ellipsis),
                   subtitle: Text('${m.fromMe ? 'You' : 'Them'} · ${_when(m.createdAt)}'),
                   trailing: IconButton(

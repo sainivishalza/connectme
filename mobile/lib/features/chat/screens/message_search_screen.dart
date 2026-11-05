@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../shared/widgets/states.dart';
 import '../chat_providers.dart';
 import '../data/chat_models.dart';
 import '../data/chat_repository.dart';
@@ -98,7 +100,12 @@ class _MessageSearchScreenState extends ConsumerState<MessageSearchScreen> {
               ),
             )
           : _hits.isEmpty
-              ? Center(child: Text('No messages found', key: const Key('no_results'), style: t.textTheme.titleMedium))
+              ? const EmptyState(
+                  key: Key('no_results'),
+                  icon: Icons.search_off,
+                  title: 'No messages found',
+                  message: 'Search only looks at messages already on this device.',
+                )
               : ListView.separated(
                   itemCount: _hits.length,
                   separatorBuilder: (_, _) => const Divider(height: 1),
@@ -146,7 +153,7 @@ class _Snippet extends StatelessWidget {
       TextSpan(style: style, children: [
         if (from > 0) const TextSpan(text: '…'),
         TextSpan(text: t.substring(from, hit.start)),
-        TextSpan(text: t.substring(hit.start, hit.end), style: const TextStyle(fontWeight: FontWeight.w800, backgroundColor: Color(0x33FFC107))),
+        TextSpan(text: t.substring(hit.start, hit.end), style: TextStyle(fontWeight: FontWeight.w800, backgroundColor: Theme.of(context).colorScheme.tertiaryContainer)),
         TextSpan(text: t.substring(hit.end, to)),
         if (to < t.length) const TextSpan(text: '…'),
       ]),

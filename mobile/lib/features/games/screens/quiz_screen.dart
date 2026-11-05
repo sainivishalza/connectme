@@ -273,7 +273,7 @@ class _Results extends StatelessWidget {
                 Row(children: [
                   Expanded(child: Text(q.text, style: t.textTheme.titleSmall)),
                   Icon(q.same == true ? Icons.check_circle : Icons.remove_circle_outline,
-                      color: q.same == true ? const Color(0xFF1F9D63) : t.colorScheme.outline),
+                      color: q.same == true ? Palette.success : t.colorScheme.outline),
                 ]),
                 const SizedBox(height: 8),
                 Text('You: ${q.mine >= 0 ? q.options[q.mine] : '-'}', style: t.textTheme.bodyMedium),

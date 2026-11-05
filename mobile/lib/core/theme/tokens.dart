@@ -22,6 +22,7 @@ class Palette {
   static const nightText = Color(0xFFE9EAF3);
   static const nightMuted = Color(0xFFA3A5BD);
 
+  static const success = Color(0xFF1F9D63); // done, verified, accept
   static const danger = Color(0xFFC9304F);
   static const dangerOnDark = Color(0xFFFF6B88); // the red above is too dim on the dark surfaces
 }

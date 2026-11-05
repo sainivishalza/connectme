@@ -9,6 +9,7 @@ import '../../../shared/widgets/app_snack.dart';
 import '../../../shared/widgets/states.dart';
 import '../id_check_repository.dart';
 import '../profile_repository.dart';
+import '../../../core/theme/tokens.dart';
 
 /// The real camera picker. A selfie opens the front camera.
 final photoPickerProvider = Provider<PhotoPicker>((ref) => ({required bool selfie}) async {
@@ -158,7 +159,7 @@ class _IdCheckScreenState extends ConsumerState<IdCheckScreen> {
     return Card(
       child: ListTile(
         key: key,
-        leading: photo == null ? Icon(icon) : const Icon(Icons.check_circle, color: Colors.green),
+        leading: photo == null ? Icon(icon) : const Icon(Icons.check_circle, color: Palette.success),
         title: Text('$n. $title'),
         subtitle: Text(photo == null ? hint : 'Photo taken. Tap to retake.'),
         onTap: _busy ? null : onTap,

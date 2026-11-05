@@ -9,6 +9,7 @@ import 'package:connectme/features/chat/screens/media_gallery_screen.dart';
 import 'package:connectme/features/chat/screens/starred_screen.dart';
 import 'package:connectme/features/chat/widgets/message_bubble.dart';
 import 'package:connectme/features/chat/widgets/message_menu.dart';
+import 'package:connectme/shared/widgets/states.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -103,6 +104,8 @@ void main() {
       expect(find.text('second'), findsNothing);
       final shown = [for (final w in t.widgetList<ListTile>(find.byType(ListTile))) (w.title as Text).data];
       expect(shown, ['third', 'first']);
+      final star = t.widget<Icon>(find.descendant(of: find.byKey(Key('starred_${ids[2]}')), matching: find.byIcon(Icons.star)));
+      expect(star.color, Theme.of(t.element(find.byType(StarredScreen))).colorScheme.tertiary, reason: 'the star wears the theme gold, not a hard-coded colour');
 
       await t.tap(find.byKey(Key('unstar_${ids[2]}')));
       await t.pumpAndSettle();
@@ -119,6 +122,8 @@ void main() {
       await t.pumpWidget(UncontrolledProviderScope(container: rig.container, child: const MaterialApp(home: StarredScreen(convId: conv))));
       await t.pumpAndSettle();
       expect(find.byKey(const Key('starred_empty')), findsOneWidget);
+      expect(t.widget(find.byKey(const Key('starred_empty'))), isA<EmptyState>(), reason: 'the shared empty state, like every other screen');
+      expect(find.text('Nothing starred yet'), findsOneWidget);
     });
   });
 

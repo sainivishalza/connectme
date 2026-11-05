@@ -12,7 +12,7 @@ func setEnv(t *testing.T, kv map[string]string) {
 	t.Cleanup(func() { ImplementedCSAMProviders = old })
 	for _, k := range []string{"ENV", "POSTGRES_URL", "REDIS_URL", "MONGO_URL", "JWT_SECRET",
 		"JWT_ACCESS_EXPIRY", "JWT_REFRESH_EXPIRY", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "APP_ALLOWED_ORIGINS",
-		"SMTP_HOST", "SMTP_PORT", "SMTP_FROM", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_ALLOW_PLAINTEXT", "LIVEKIT_URL", "CSAM_PROVIDER", "AI_SERVICE_URL", "AI_SERVICE_KEY", "MODERATION_DEV_BYPASS", "FEATURE_CACHE_MS","LIVEKIT_API_KEY", "LIVEKIT_API_SECRET", "AI_TEXT_TIMEOUT_MS", "AI_IMAGE_TIMEOUT_MS", "TRUSTED_PROXY_CIDRS", "ENABLE_VIDEO", "VIDEO_SCANNER", "VIDEO_SCANNER_URL", "VIDEO_SCANNER_KEY", "PUSH_PROVIDER", "FCM_PROJECT_ID", "FIREBASE_CREDENTIALS"} {
+		"SMTP_HOST", "SMTP_PORT", "SMTP_FROM", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_ALLOW_PLAINTEXT", "LIVEKIT_URL", "CSAM_PROVIDER", "AI_SERVICE_URL", "AI_SERVICE_KEY", "MODERATION_DEV_BYPASS", "FEATURE_CACHE_MS", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET", "AI_TEXT_TIMEOUT_MS", "AI_IMAGE_TIMEOUT_MS", "TRUSTED_PROXY_CIDRS", "ENABLE_VIDEO", "VIDEO_SCANNER", "VIDEO_SCANNER_URL", "VIDEO_SCANNER_KEY", "PUSH_PROVIDER", "FCM_PROJECT_ID", "FIREBASE_CREDENTIALS"} {
 		t.Setenv(k, "")
 	}
 	for k, v := range kv {
@@ -25,7 +25,7 @@ func valid() map[string]string {
 		"POSTGRES_URL": "postgres://connectme:Str0ng-Postgres-9xQ@db.internal:5432/connectme?sslmode=require",
 		"REDIS_URL":    "redis://:Str0ng-Redis-9xQ-pass@cache.internal:6379",
 		"MONGO_URL":    "mongodb://connectme:Str0ng-Mongo-9xQ-pass@mongo.internal:27017",
-		"JWT_SECRET": strings.Repeat("a", 40), "ENV": "development",
+		"JWT_SECRET":   strings.Repeat("a", 40), "ENV": "development",
 	}
 }
 
@@ -229,10 +229,18 @@ func TestProductionSafetyRules(t *testing.T) {
 		{"dev bypass on", func(m map[string]string) { m["MODERATION_DEV_BYPASS"] = "true" }, "MODERATION_DEV_BYPASS must not be set"},
 		{"jwt secret placeholder", func(m map[string]string) { m["JWT_SECRET"] = "change-me" + strings.Repeat("x", 40) }, "JWT_SECRET"},
 		{"jwt secret short", func(m map[string]string) { m["JWT_SECRET"] = "short" }, "JWT_SECRET"},
-		{"postgres weak password", func(m map[string]string) { m["POSTGRES_URL"] = "postgres://connectme:password@db.internal:5432/connectme?sslmode=require" }, "POSTGRES_URL"},
-		{"postgres short password", func(m map[string]string) { m["POSTGRES_URL"] = "postgres://connectme:abc123@db.internal:5432/connectme?sslmode=require" }, "POSTGRES_URL"},
-		{"postgres without tls", func(m map[string]string) { m["POSTGRES_URL"] = "postgres://connectme:Str0ng-Postgres-9xQ@db.internal:5432/connectme?sslmode=disable" }, "POSTGRES_URL"},
-		{"postgres without tls but on localhost", func(m map[string]string) { m["POSTGRES_URL"] = "postgres://connectme:Str0ng-Postgres-9xQ@localhost:5432/connectme?sslmode=disable" }, ""},
+		{"postgres weak password", func(m map[string]string) {
+			m["POSTGRES_URL"] = "postgres://connectme:password@db.internal:5432/connectme?sslmode=require"
+		}, "POSTGRES_URL"},
+		{"postgres short password", func(m map[string]string) {
+			m["POSTGRES_URL"] = "postgres://connectme:abc123@db.internal:5432/connectme?sslmode=require"
+		}, "POSTGRES_URL"},
+		{"postgres without tls", func(m map[string]string) {
+			m["POSTGRES_URL"] = "postgres://connectme:Str0ng-Postgres-9xQ@db.internal:5432/connectme?sslmode=disable"
+		}, "POSTGRES_URL"},
+		{"postgres without tls but on localhost", func(m map[string]string) {
+			m["POSTGRES_URL"] = "postgres://connectme:Str0ng-Postgres-9xQ@localhost:5432/connectme?sslmode=disable"
+		}, ""},
 		{"redis without a password", func(m map[string]string) { m["REDIS_URL"] = "redis://cache.internal:6379" }, "REDIS_URL"},
 		{"mongo without credentials", func(m map[string]string) { m["MONGO_URL"] = "mongodb://mongo.internal:27017" }, "MONGO_URL"},
 		{"ai key too short", func(m map[string]string) { m["AI_SERVICE_KEY"] = "k" }, "AI_SERVICE_KEY"},
@@ -242,6 +250,8 @@ func TestProductionSafetyRules(t *testing.T) {
 			m["LIVEKIT_URL"] = "wss://lk.example.com"
 			m["LIVEKIT_API_KEY"], m["LIVEKIT_API_SECRET"] = "key", strings.Repeat("s", 40)
 		}, ""},
+		{"tax behavior misspelled", func(m map[string]string) { m["STRIPE_TAX_BEHAVIOR"] = "included" }, "STRIPE_TAX_BEHAVIOR"},
+		{"tax behavior inclusive", func(m map[string]string) { m["STRIPE_TAX_BEHAVIOR"] = "Inclusive" }, ""},
 		{"trusted proxies missing", func(m map[string]string) { delete(m, "TRUSTED_PROXY_CIDRS") }, "TRUSTED_PROXY_CIDRS is required"},
 		{"trusted proxies explicitly none", func(m map[string]string) { m["TRUSTED_PROXY_CIDRS"] = "none" }, ""},
 		{"trusted proxies invalid", func(m map[string]string) { m["TRUSTED_PROXY_CIDRS"] = "not-a-cidr" }, "TRUSTED_PROXY_CIDRS"},

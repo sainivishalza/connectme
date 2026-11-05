@@ -16,8 +16,8 @@ import (
 	"connectme/internal/calls"
 	"connectme/internal/chapters"
 	"connectme/internal/chat"
-	"connectme/internal/csam"
 	"connectme/internal/communities"
+	"connectme/internal/csam"
 	"connectme/internal/digest"
 	"connectme/internal/featureflags"
 	"connectme/internal/follows"
@@ -131,7 +131,8 @@ func New(d Deps) *http.Server {
 		stripeClient = payments.NewHTTPStripe(d.Cfg.StripeSecretKey, d.Cfg.StripeAPIBase)
 	}
 	paySvc := payments.NewService(d.PG, usersSvc, stripeClient, payments.Config{
-		WebhookSecret: d.Cfg.StripeWebhookSecret, SuccessURL: d.Cfg.CheckoutSuccessURL, CancelURL: d.Cfg.CheckoutCancelURL})
+		WebhookSecret: d.Cfg.StripeWebhookSecret, SuccessURL: d.Cfg.CheckoutSuccessURL, CancelURL: d.Cfg.CheckoutCancelURL,
+		AutomaticTax: d.Cfg.StripeAutomaticTax, TaxBehavior: d.Cfg.StripeTaxBehavior})
 	r.Mount("/payments", payments.Routes(paySvc, d.Redis.Client, secret))
 	r.With(flags.Gate("groups")).Mount("/groups", groups.Routes(groups.NewService(d.PG, usersSvc, groups.NewHTTPSuggester(d.Cfg.AIServiceURL, d.Cfg.AIServiceKey)),
 		d.Redis.Client, secret))

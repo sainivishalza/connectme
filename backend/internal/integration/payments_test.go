@@ -420,3 +420,54 @@ func TestAFreeTrialInvoiceRecordsNothing(t *testing.T) {
 		t.Fatal("a zero-amount invoice must not be recorded")
 	}
 }
+
+func TestCheckoutAsksStripeToCollectTaxOnlyWhenTurnedOn(t *testing.T) {
+	e, st := needPay(t)
+	u := e.user("Taxless")
+	if c, _ := e.call("POST", "/payments/coins", map[string]any{"pack_id": "medium"}, u); c != 200 && c != 201 {
+		t.Fatalf("coins checkout: %d", c)
+	}
+	if f := st.last(); f.Get("automatic_tax[enabled]") != "" || f.Get("billing_address_collection") != "" {
+		t.Fatalf("tax must be off unless it is turned on: %v", f)
+	}
+
+	e.withTax("inclusive")
+	for _, req := range []struct{ path, key, val string }{
+		{"/payments/coins", "pack_id", "medium"},
+		{"/payments/subscribe", "tier", "silver"},
+	} {
+		if c, _ := e.call("POST", req.path, map[string]any{req.key: req.val}, u); c != 200 && c != 201 {
+			t.Fatalf("%s: %d", req.path, c)
+		}
+		f := st.last()
+		if f.Get("automatic_tax[enabled]") != "true" || f.Get("billing_address_collection") != "required" ||
+			f.Get("line_items[0][price_data][tax_behavior]") != "inclusive" ||
+			f.Get("line_items[0][price_data][product_data][tax_code]") != "txcd_10000000" {
+			t.Fatalf("%s: tax settings missing from the Stripe checkout: %v", req.path, f)
+		}
+	}
+}
+
+func TestCoinsAreGrantedForThePriceBeforeTax(t *testing.T) {
+	e, _ := needPay(t)
+	u := e.user("TaxPayer")
+	pay := func(subtotal, total int64) int {
+		return e.event(uniq("evt"), "checkout.session.completed", map[string]any{"id": uniq("cs"), "mode": "payment",
+			"payment_status": "paid", "payment_intent": uniq("pi"), "amount_subtotal": subtotal, "amount_total": total,
+			"currency": "usd", "metadata": map[string]string{"user_id": u, "pack_id": "medium"}})
+	}
+	// $9.99 pack, $1.00 tax paid on top: the buyer paid $10.99 and still gets the coins.
+	pay(999, 1099)
+	if e.coins(u) != 600 {
+		t.Fatalf("a purchase with tax on top must still grant the coins, balance %d", e.coins(u))
+	}
+	// A price below the catalog is still refused, whatever the total says.
+	pay(500, 999)
+	if e.coins(u) != 600 {
+		t.Fatalf("a cheaper pack must not grant the dearer one's coins, balance %d", e.coins(u))
+	}
+	// The recorded payment is what was actually paid, tax included.
+	if e.count(`SELECT COUNT(*) FROM payments WHERE user_id=$1::uuid AND type='coins' AND amount_cents=1099`, u) != 1 {
+		t.Fatal("the payment should be recorded with the tax-inclusive amount")
+	}
+}

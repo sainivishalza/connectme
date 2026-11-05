@@ -90,8 +90,11 @@ func (s *Service) onCheckout(ctx context.Context, tx pgx.Tx, raw json.RawMessage
 		PaymentStatus string `json:"payment_status"`
 		PaymentIntent string `json:"payment_intent"`
 		AmountTotal   int64  `json:"amount_total"`
-		Currency      string `json:"currency"`
-		Metadata      struct {
+		// AmountSubtotal is the price before tax and discounts, which is what the
+		// catalog defines; the total also holds the tax the buyer paid.
+		AmountSubtotal int64  `json:"amount_subtotal"`
+		Currency       string `json:"currency"`
+		Metadata       struct {
 			UserID string `json:"user_id"`
 			PackID string `json:"pack_id"`
 		} `json:"metadata"`
@@ -108,8 +111,12 @@ func (s *Service) onCheckout(ctx context.Context, tx pgx.Tx, raw json.RawMessage
 		return nil
 	}
 	// Trust the catalog, not the payload: refuse if what was paid is not the price.
-	if o.AmountTotal != pack.Cents || o.Currency != Currency {
-		slog.Error("payments: amount mismatch, no coins granted", "session", o.ID, "paid", o.AmountTotal, "pack", pack.ID)
+	price := o.AmountSubtotal
+	if price == 0 {
+		price = o.AmountTotal // events that carry no subtotal
+	}
+	if price != pack.Cents || o.Currency != Currency {
+		slog.Error("payments: amount mismatch, no coins granted", "session", o.ID, "paid", price, "pack", pack.ID)
 		return nil
 	}
 	var exists bool
@@ -131,7 +138,7 @@ func (s *Service) onCheckout(ctx context.Context, tx pgx.Tx, raw json.RawMessage
 		INSERT INTO payments (user_id, type, amount_cents, currency, stripe_id, status, coins)
 		VALUES ($1::uuid,'coins',$2,$3,NULLIF($4,''),'succeeded',$5)
 		ON CONFLICT (stripe_id) WHERE stripe_id IS NOT NULL DO NOTHING`,
-		o.Metadata.UserID, o.AmountTotal, o.Currency, o.PaymentIntent, pack.Coins)
+		o.Metadata.UserID, o.AmountTotal, o.Currency, o.PaymentIntent, pack.Coins) // what was actually paid, tax included
 	return err
 }
 

@@ -37,6 +37,13 @@ type Config struct {
 	AIImageTimeoutMS    int
 	MediaDir            string
 	StripeAPIBase       string
+	// StripeAutomaticTax turns on Stripe Tax at checkout (VAT, GST, sales tax). It
+	// needs Stripe Tax enabled and tax registrations set up in the Stripe
+	// dashboard, so it is off unless STRIPE_AUTOMATIC_TAX=true.
+	StripeAutomaticTax bool
+	// StripeTaxBehavior is "exclusive" (tax added on top of the price, the US
+	// way) or "inclusive" (the price already contains tax, the EU way).
+	StripeTaxBehavior   string
 	CheckoutSuccessURL  string
 	CheckoutCancelURL   string
 	SMTPHost            string // empty = emails are only logged (development)
@@ -168,6 +175,8 @@ func Load() (Config, error) {
 		LiveKitAPISecret:    os.Getenv("LIVEKIT_API_SECRET"),
 		MediaDir:            get("MEDIA_DIR", "./data/media"),
 		StripeAPIBase:       get("STRIPE_API_BASE", "https://api.stripe.com"),
+		StripeAutomaticTax:  os.Getenv("STRIPE_AUTOMATIC_TAX") == "true",
+		StripeTaxBehavior:   strings.ToLower(get("STRIPE_TAX_BEHAVIOR", "exclusive")),
 		CheckoutSuccessURL:  get("CHECKOUT_SUCCESS_URL", "connectme://payments/success"),
 		CheckoutCancelURL:   get("CHECKOUT_CANCEL_URL", "connectme://payments/cancel"),
 	}
@@ -223,6 +232,9 @@ func (c Config) validate() []error {
 		errs = append(errs, fmt.Errorf("JWT_SECRET must be at least %d bytes", minJWTSecretBytes))
 	case strings.HasPrefix(strings.ToLower(c.JWTSecret), "change-me"):
 		errs = append(errs, errors.New("JWT_SECRET is still the placeholder value"))
+	}
+	if c.StripeTaxBehavior != "exclusive" && c.StripeTaxBehavior != "inclusive" {
+		errs = append(errs, fmt.Errorf("STRIPE_TAX_BEHAVIOR must be exclusive or inclusive, not %q", c.StripeTaxBehavior))
 	}
 	if c.IsProduction() {
 		if c.StripeSecretKey == "" || c.StripeWebhookSecret == "" {

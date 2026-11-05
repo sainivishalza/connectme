@@ -83,7 +83,15 @@ type CheckoutParams struct {
 	Metadata    map[string]string
 	SuccessURL  string
 	CancelURL   string
+	// AutomaticTax asks Stripe to work out and collect tax; TaxBehavior says
+	// whether the price already contains it ("inclusive") or not ("exclusive").
+	AutomaticTax bool
+	TaxBehavior  string
 }
+
+// digitalServicesTaxCode is Stripe's tax code for general electronically
+// supplied services, which is what a dating subscription or a coin pack is.
+const digitalServicesTaxCode = "txcd_10000000"
 
 // Stripe is the subset of the Stripe API this app uses.
 type Stripe interface {
@@ -141,6 +149,12 @@ func (s *HTTPStripe) CreateCheckout(ctx context.Context, p CheckoutParams) (stri
 	f.Set("line_items[0][price_data][product_data][name]", p.ProductName)
 	if p.Recurring {
 		f.Set("line_items[0][price_data][recurring][interval]", "month")
+	}
+	if p.AutomaticTax {
+		f.Set("automatic_tax[enabled]", "true")
+		f.Set("billing_address_collection", "required") // where the buyer is decides the tax
+		f.Set("line_items[0][price_data][tax_behavior]", p.TaxBehavior)
+		f.Set("line_items[0][price_data][product_data][tax_code]", digitalServicesTaxCode)
 	}
 	for k, v := range p.Metadata {
 		f.Set("metadata["+k+"]", v)

@@ -143,3 +143,10 @@ func needPay(t *testing.T) (*env, *stubStripe) {
 	e := setup(t)
 	return e, e.withStripe()
 }
+
+// withTax turns on automatic tax for the checkouts this test creates.
+func (e *env) withTax(behavior string) {
+	e.t.Helper()
+	e.deps.Cfg.StripeAutomaticTax, e.deps.Cfg.StripeTaxBehavior = true, behavior
+	e.h = server.New(e.deps).Handler
+}

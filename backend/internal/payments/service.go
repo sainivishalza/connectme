@@ -19,6 +19,9 @@ type Config struct {
 	WebhookSecret string
 	SuccessURL    string // fixed, never client-supplied (no open redirect)
 	CancelURL     string
+	// AutomaticTax and TaxBehavior come from STRIPE_AUTOMATIC_TAX / STRIPE_TAX_BEHAVIOR.
+	AutomaticTax bool
+	TaxBehavior  string
 }
 
 type Service struct {
@@ -129,6 +132,7 @@ func (s *Service) Subscribe(ctx context.Context, userID string, tier entitlement
 		Mode: "subscription", ProductName: price.Name, Cents: price.Cents, Recurring: true,
 		UserID: userID, Metadata: map[string]string{"user_id": userID, "tier": string(tier)},
 		SuccessURL: s.cfg.SuccessURL, CancelURL: s.cfg.CancelURL,
+		AutomaticTax: s.cfg.AutomaticTax, TaxBehavior: s.cfg.TaxBehavior,
 	})
 }
 
@@ -148,6 +152,7 @@ func (s *Service) BuyCoins(ctx context.Context, userID, packID string) (id, url 
 		Mode: "payment", ProductName: "ConnectMe coins", Cents: pack.Cents,
 		UserID: userID, Metadata: map[string]string{"user_id": userID, "pack_id": pack.ID},
 		SuccessURL: s.cfg.SuccessURL, CancelURL: s.cfg.CancelURL,
+		AutomaticTax: s.cfg.AutomaticTax, TaxBehavior: s.cfg.TaxBehavior,
 	})
 }
 

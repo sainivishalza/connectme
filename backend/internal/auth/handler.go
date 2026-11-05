@@ -46,6 +46,8 @@ func Routes(svc *Service, rdb *redis.Client, secret []byte) http.Handler {
 	// current-password check from being used as a guessing oracle.
 	r.With(body, middleware.Auth(secret), middleware.RateLimit(rdb, "auth:changepw", 5, time.Hour, middleware.ByUser)).Post("/change-password", h.changePassword)
 	r.With(body, middleware.Auth(secret), middleware.RateLimit(rdb, "auth:logoutall", 10, time.Hour, middleware.ByUser)).Post("/logout-all", h.logoutAll)
+	// A member's own recent sign-ins and password changes.
+	r.With(middleware.Auth(secret), middleware.RateLimit(rdb, "auth:activity", 60, time.Hour, middleware.ByUser)).Get("/activity", h.activity)
 	return r
 }
 

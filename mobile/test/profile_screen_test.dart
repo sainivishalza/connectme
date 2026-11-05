@@ -33,6 +33,7 @@ Future<List<String>> _pump(
     stub('/profile/premium'),
     stub('/profile/coins'),
     stub('/profile/edit'),
+    stub('/settings/activity'),
   ]);
   await t.pumpWidget(ProviderScope(
     overrides: [
@@ -86,6 +87,16 @@ void main() {
       await t.tap(find.byKey(const Key('edit_profile')));
       await t.pumpAndSettle();
       expect(went, ['/profile/edit']);
+    });
+
+    testWidgets('Sign-in activity is one tap from Profile', (t) async {
+      final went = await _pump(t);
+      await t.scrollUntilVisible(find.byKey(const Key('activity')), 300, scrollable: find.byType(Scrollable).first);
+      await t.ensureVisible(find.byKey(const Key('activity')));
+      await t.pump();
+      await t.tap(find.byKey(const Key('activity')));
+      await t.pumpAndSettle();
+      expect(went, ['/settings/activity']);
     });
 
     testWidgets('the settings stay reachable', (t) async {

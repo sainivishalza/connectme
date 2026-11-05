@@ -2,8 +2,10 @@ package auth
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"math/rand"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -165,5 +167,82 @@ func TestLockoutIsRecorded(t *testing.T) {
 		`SELECT COUNT(*) FROM auth_audit_log WHERE event='login_locked' AND reason='too_many_attempts' AND email_hash=$1 AND network='198.51.100.0/24'`,
 		authaudit.EmailHash(norm)).Scan(&n); err != nil || n != 1 {
 		t.Fatalf("lockout rows = %d (err %v), want 1", n, err)
+	}
+}
+
+// get is a signed-in GET from a fixed client address.
+func (e *env) get(path, bearer string) (int, map[string]any) {
+	req := httptest.NewRequest("GET", path, nil)
+	if bearer != "" {
+		req.Header.Set("Authorization", "Bearer "+bearer)
+	}
+	req.RemoteAddr = fmt.Sprintf("10.%d.%d.%d:1", rand.Intn(256), rand.Intn(256), rand.Intn(256))
+	rec := httptest.NewRecorder()
+	e.h.ServeHTTP(rec, req)
+	var out map[string]any
+	_ = json.Unmarshal(rec.Body.Bytes(), &out)
+	return rec.Code, out
+}
+
+func TestAMemberSeesOnlyTheirOwnSignInActivity(t *testing.T) {
+	e := setup(t)
+	mk := func(prefix string) (email string, access string) {
+		email = uniqueEmail(prefix)
+		e.post("/register", RegisterRequest{Email: email, Password: goodPW, DateOfBirth: "1990-05-05"}, "")
+		e.post("/verify-email", VerifyEmailRequest{Token: e.mail.verify}, "")
+		_, l := e.post("/login", LoginRequest{Email: email, Password: goodPW}, "")
+		access, _ = l["access_token"].(string)
+		return
+	}
+	aEmail, aTok := mk("activity-a")
+	_, bTok := mk("activity-b")
+
+	// Someone guesses A's password, then A changes it.
+	e.post("/login", LoginRequest{Email: aEmail, Password: "Wrong-Pass-123!"}, "")
+	e.post("/change-password", ChangePasswordRequest{CurrentPassword: goodPW, NewPassword: "Another-Strong-Pw-7?"}, aTok)
+
+	code, body := e.get("/auth/activity", aTok)
+	if code != 200 {
+		// The router is mounted at the root in this test.
+		code, body = e.get("/activity", aTok)
+	}
+	if code != 200 {
+		t.Fatalf("activity: %d", code)
+	}
+	list, _ := body["events"].([]any)
+	var seen []string
+	for _, it := range list {
+		m := it.(map[string]any)
+		seen = append(seen, fmt.Sprint(m["event"], ":", m["reason"]))
+		if _, leaks := m["email_hash"]; leaks {
+			t.Fatal("the e-mail hash must never be returned")
+		}
+		if n, _ := m["network"].(string); n != "" && !strings.HasSuffix(n, "/24") && !strings.HasSuffix(n, "/48") {
+			t.Fatalf("only a coarse network may be shown: %q", n)
+		}
+	}
+	want := []string{"password_changed:", "login_failed:bad_password", "login_ok:"} // newest first
+	if strings.Join(seen, " ") != strings.Join(want, " ") {
+		t.Fatalf("A's activity:\n got  %v\n want %v", seen, want)
+	}
+
+	// B sees none of A's events.
+	_, bBody := e.get("/activity", bTok)
+	for _, it := range bBody["events"].([]any) {
+		if ev := fmt.Sprint(it.(map[string]any)["event"]); ev == "login_failed" || ev == "password_changed" {
+			t.Fatalf("B was shown an event that belongs to A: %s", ev)
+		}
+	}
+
+	// Sign-up and e-mail steps are not part of what a member is shown.
+	for _, s := range seen {
+		if strings.HasPrefix(s, "signup") || strings.HasPrefix(s, "email_verified") || strings.HasPrefix(s, "password_reset_asked") {
+			t.Fatalf("%s should not be listed", s)
+		}
+	}
+
+	// Signed-out callers get nothing.
+	if c, _ := e.get("/activity", ""); c != 401 {
+		t.Fatalf("signed out: want 401, got %d", c)
 	}
 }

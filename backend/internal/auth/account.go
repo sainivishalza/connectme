@@ -100,3 +100,13 @@ func (h *Handler) logoutAll(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
+
+// activity lists the caller's own recent sign-ins and password changes.
+func (h *Handler) activity(w http.ResponseWriter, r *http.Request) {
+	events, err := authaudit.Recent(r.Context(), h.svc.db, middleware.UserID(r.Context()), 30)
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	middleware.WriteJSON(w, http.StatusOK, map[string]any{"events": events})
+}

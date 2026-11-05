@@ -327,6 +327,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   onTap: () => _changePassword(context),
                 ),
                 ListTile(
+                  key: const Key('activity'),
+                  leading: const Icon(Icons.history),
+                  title: const Text('Sign-in activity'),
+                  subtitle: const Text('Recent sign-ins and password changes'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/settings/activity'),
+                ),
+                ListTile(
                   key: const Key('export_data'),
                   leading: const Icon(Icons.download_outlined),
                   title: Text(AppLocalizations.of(context)?.sDownloadMyData ?? 'Download my data'),

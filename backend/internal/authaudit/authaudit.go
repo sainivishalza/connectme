@@ -15,6 +15,7 @@ import (
 	"net"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
@@ -114,4 +115,45 @@ func Network(ip string) string {
 		return v4.Mask(net.CIDRMask(24, 32)).String() + "/24"
 	}
 	return p.Mask(net.CIDRMask(48, 128)).String() + "/48"
+}
+
+// Entry is one event as a member sees it in their own sign-in activity.
+type Entry struct {
+	Event   string    `json:"event"`
+	Reason  string    `json:"reason"`
+	Network string    `json:"network"`
+	At      time.Time `json:"at"`
+}
+
+// Rows is the part of a pool that Recent needs.
+type Rows interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
+// shown are the events a member is shown about their own account: sign-ins,
+// failed attempts and password or session changes. Sign-up, e-mail checks and
+// "forgot password" requests are left out because they are not what someone
+// looking for a break-in needs to see.
+var shown = []string{LoginOK, LoginFailed, PasswordChanged, PasswordChangeFailed, PasswordReset, TokenReuse, LogoutAll}
+
+// Recent returns a member's own latest events, newest first. It never reads
+// anyone else's, and never returns the e-mail hash.
+func Recent(ctx context.Context, q Rows, userID string, limit int) ([]Entry, error) {
+	rows, err := q.Query(ctx, `
+		SELECT event, reason, network, created_at FROM auth_audit_log
+		 WHERE user_id=$1::uuid AND event = ANY($2)
+		 ORDER BY id DESC LIMIT $3`, userID, shown, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Entry{}
+	for rows.Next() {
+		var e Entry
+		if err := rows.Scan(&e.Event, &e.Reason, &e.Network, &e.At); err != nil {
+			return nil, err
+		}
+		out = append(out, e)
+	}
+	return out, rows.Err()
 }

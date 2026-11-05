@@ -16,6 +16,7 @@ Generated from the running router by `UPDATE_SECURITY_ROUTES=1 go test ./interna
 | GET | `/audio/rooms/{id}` | user | user | 120 | spot-checked: host-only actions (roles, end) filter on host_id in SQL; listeners must be verified, not banned and not blocked by the host |
 | GET | `/audio/rooms` | user | user | 300 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | POST | `/audio/rooms` | user | user | 10 | n/a: acts on the caller's own data (user id comes from the signed token) |
+| GET | `/auth/activity` | user | user | 60 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | POST | `/auth/change-password` | user | user | 5 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | POST | `/auth/forgot-password` | public | - | 5 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | POST | `/auth/login` | public | - | 20 | n/a: acts on the caller's own data (user id comes from the signed token) |

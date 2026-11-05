@@ -1,12 +1,12 @@
 package integration
 
 import (
-	"time"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 )
 
 // bolaCase is one route that takes the id of somebody else's object. The same
@@ -29,7 +29,11 @@ func (e *env) bolaFixtures(t *testing.T) (owner, partner, stranger, blocked stri
 	e.locate(owner, lat, lng)
 	e.locate(partner, lat+0.001, lng)
 
-	stranger = e.located("Stranger", lat+50, lng) // far away, no relation
+	farLat := lat + 50 // far away, no relation
+	if farLat > 85 {   // latitudes stop at 90: go the other way
+		farLat = lat - 50
+	}
+	stranger = e.located("Stranger", farLat, lng)
 	blocked = e.located("Blocked", lat+0.002, lng)
 	e.call("POST", "/moderation/blocks", map[string]string{"ref": e.refOf(blocked)}, owner)
 

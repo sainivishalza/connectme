@@ -75,7 +75,8 @@ class _PhotoCarouselState extends ConsumerState<PhotoCarousel> {
           else
             DecoratedBox(decoration: BoxDecoration(gradient: widget.light.gradient)),
           if (photo == null)
-            Center(child: Avatar(name: p.displayName, anonymous: p.anonymous, radius: 52, mode: p.mode)),
+            // Held in the upper part of the card, so it never sits behind the name and the pills.
+            Align(alignment: const Alignment(0, -0.42), child: Avatar(name: p.displayName, anonymous: p.anonymous, radius: 46, mode: p.mode)),
           if (hasPhotos && photo == null) const Center(child: CircularProgressIndicator(strokeWidth: 2)),
           if (p.anonymous && !hasPhotos)
             Positioned(

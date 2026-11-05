@@ -160,7 +160,8 @@ class _StayView extends ConsumerWidget {
         backgroundColor: Colors.transparent,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
-          title: Text(stay.hotel.name),
+          // A long hotel name shrinks to the room the Check out button leaves, instead of being cut.
+          title: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(stay.hotel.name, key: const Key('hotel_title'))),
           actions: [
             TextButton(
               key: const Key('checkout'),

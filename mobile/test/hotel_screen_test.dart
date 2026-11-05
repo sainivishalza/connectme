@@ -61,6 +61,16 @@ void main() {
       expect(body.left, lessThan(card.left + 30), reason: 'it starts at the card edge, under the icon, not beside it');
     });
 
+    testWidgets('a long hotel name is shown whole, left of the Check out button, on your phone', (t) async {
+      final stay = CheckIn(hotel: Hotel(id: 'h1', name: 'The Pearl River Hotel and Residences (demo)'), checkedInAt: DateTime(2026), dataDeletedAt: DateTime(2027));
+      await _pump(t, stay: stay, size: const Size(320, 704), textScale: 1.15);
+      final title = t.getRect(find.byKey(const Key('hotel_title')));
+      final checkout = t.getRect(find.byKey(const Key('checkout')));
+      expect(title.right, lessThanOrEqualTo(checkout.left), reason: 'the name must not run under the button');
+      expect(find.text('The Pearl River Hotel and Residences (demo)'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+
     testWidgets('the page wears lamplight, not coral', (t) async {
       await _pump(t);
       final wash = t.widget<LightWash>(find.byType(LightWash));

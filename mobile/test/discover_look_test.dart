@@ -44,6 +44,23 @@ void testCard() {
         child: MaterialApp(theme: AppTheme.light(), home: Scaffold(body: SizedBox(width: 360, height: 560, child: DeckCard(profile: p)))),
       ));
 
+  testWidgets('without a photo, the placeholder sits in the upper part of the card, clear of the name and the pills', (t) async {
+    final p = PublicProfile.fromJson({
+      ...person('a', 'Maya', details: {'goal': 'short_term', 'height_cm': 181}),
+      'mood': 'curious',
+      'intro': 'Climbing, slow mornings and bad puns.',
+    });
+    // The card as it is on a 320 dp phone: narrow, and not much taller than wide.
+    await t.pumpWidget(ProviderScope(
+      overrides: [photoBytesProvider.overrideWith((ref, path) async => png)],
+      child: MaterialApp(theme: AppTheme.light(), home: Scaffold(body: Center(child: SizedBox(width: 280, height: 340, child: DeckCard(profile: p))))),
+    ));
+    await t.pump();
+    final avatar = t.getRect(find.byType(Avatar));
+    final card = t.getRect(find.byType(DeckCard));
+    expect(avatar.center.dy, lessThan(card.center.dy - 20), reason: 'the placeholder is held in the upper part, where the name and pills are not');
+  });
+
   testWidgets('shows the name and age as one line, the facts as chips, and an edge in their light', (t) async {
     await pumpCard(t, PublicProfile.fromJson(person('a', 'Isabelle', photos: ['p1'])));
     await t.pump();

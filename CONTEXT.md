@@ -6,6 +6,20 @@ ConnectMe is a dating app where members choose how visible to be: out in the ope
 
 ## Language
 
+### People
+
+**Member**:
+Anyone with an account. Staff are Members first and keep full dating-app access.
+_Avoid_: User, customer
+
+**Staff**:
+Members who also work on safety and running the app, as a moderator or an admin. The difference between the two is permissions, not terminology: a moderator reviews reports and bans members; an admin can do that and also manage hotels and read the audit log. Say "moderator" or "admin" when only one is meant, because "Staff can manage hotels" is true only of admins. (Data note: the role column holds user, moderator or admin; "Member" and "Staff" are glossary words, not stored values.)
+_Avoid_: Employee, mod
+
+**Guest**:
+A Member on a current **Hotel stay**, as seen by others at the same hotel, who share the **Hotel board**. A Guest is derived from an active stay and is never stored as a role.
+_Avoid_: Visitor
+
 ### Likes and matches
 
 A member gives one of three answers to another: two kinds of yes (**Like**, **Super like**) and one no (**Pass**). **Boost** is a separate tool and is not an answer.
@@ -73,6 +87,23 @@ A clip of up to 30 seconds that a member records for their profile. They can rep
 Two members of an Incognito or Hotel match swapping **Voice intros** before they reveal. Each needs a voice intro of their own, and both must agree before either can hear the other. It may happen before a **Reveal** but is not required for one, and does not affect it.
 _Avoid_: Voice reveal
 
+### Conversations
+
+**Disappearing message**:
+A message, text or media, deleted a chosen time (5 seconds, 10 seconds, 30 seconds, 1 minute, 5 minutes, 1 hour or 24 hours) after the other person reads it. The timer starts on the read, so a message nobody reads never starts it and stays until the conversation itself is deleted (the match ends, a **Hotel stay**'s data is deleted, or an account is erased). The server allows it in group conversations too, where the timer starts when the first other member reads it; the app's controls for it in groups have not been checked. (Data note: stored as "burn".)
+_Avoid_: Burn, self-destruct
+
+**View-once media**:
+A photo, video or voice note that the person it was sent to can open one time. It works in one-to-one conversations only, never for text, and cannot also carry a disappearing timer. The sender sees "Opened" as a status on their own message, which the other person's app reports through a hidden encrypted notice; it is not a push notification, and if the sender's app is closed it appears the next time it refreshes.
+_Avoid_: Snap, one-time photo
+
+**Security code**:
+What two members of a one-to-one conversation can compare to be sure nobody is listening in. Group conversations have no security code, so their encryption cannot be checked by the members. (Data note: called the safety number in the code.)
+_Avoid_: Safety number, fingerprint
+
+**Key change**:
+A member's security code changing from the one the other member's app trusted, for example after the member sets up a new phone or reinstalls. The lock appears only for the other member, whose app refuses to send until they have reviewed and trusted the new code; the member whose code changed sees no lock.
+
 ### Trust
 
 Never say "verified" on its own: it means one of two different things.
@@ -112,7 +143,7 @@ The separate, optional system that scores **Compatibility**, screens content and
 _Avoid_: The AI, the bot
 
 **Wingman**:
-The optional AI helper, a part of the **AI service**. It is free to every member and has no tier or coin price, only a rate limit per member. It never sits silently in a chat: it reads only what a member puts in front of it. It does two jobs, **Reply ideas** and **Outing ideas**.
+The optional AI helper, a part of the **AI service**. It is free to every member and has no tier or coin price, only a rate limit per member. It never sits silently in a chat: it reads only what a member puts in front of it. It does two jobs, **Reply ideas** and **Outing ideas**, and both are for groups only: the app offers them only in a group match's conversation or a group's page, and the server refuses them for anything else. A one-to-one match has no AI suggestions of any kind.
 _Avoid_: Assistant, copilot
 
 **Reply ideas**:
@@ -194,6 +225,9 @@ _Avoid_: Anonymous post
 **Alias**:
 A two-word nickname (an adjective and a noun) picked at random for the author of a **Universe post**. In comments under one post a person keeps the same nickname, and it cannot be linked to the same person under another post.
 _Avoid_: Handle, username
+
+**Drink**:
+A small anonymous hello that one **Guest** sends another at the same hotel by tapping their card and confirming. The recipient sees "Someone bought you a drink" from an anonymous guest in the Drinks tab, with no name and no way to reply; they can send a drink of their own. A Drink never creates a **Match**, a **Conversation** or a **Like**. It can go to any other Guest who is **Email confirmed**, is on a current stay at that hotel and has no block with the sender either way, including a Guest the sender is already matched with. One Drink per sender and recipient per stay; a new stay starts the count again.
 
 **Missed connection**:
 A **Post** by a guest on a **Hotel stay** about someone they noticed there. Only a member on a Hotel stay at the same hotel who is **Email confirmed** can reply "that's me", never the author and never someone either side has blocked.
@@ -294,5 +328,7 @@ Remove each one when the code does it.
 
 ## Open questions
 
+- Should an unread **Disappearing message** expire after some time? Today it stays until the conversation is deleted, however long that takes.
+- A **Drink** is meant to hide who sent it, but the server sends the recipient's app the sender's profile reference, which the screen ignores. A modified app could use it to tell which anonymous guest card sent the drink. It should stop being sent.
 - Should ConnectMe ever contact emergency services itself, or only its member's trusted contacts? Today it never does, and the alert email tells the contact to.
 - Should a **Trusted contact** be able to withdraw themselves, for example with a link in every email? Today only the member can remove them, and the first email says to ignore it if unwanted.

@@ -48,6 +48,29 @@ _Avoid_: Visibility, privacy setting
 A check-in at a hotel that makes a member visible only to other guests there, and that expires. Everything tied to a stay is deleted after it ends.
 _Avoid_: Hotel mode, hotel session
 
+**Incognito match**:
+A two-person match made when at least one of the two members was Incognito at that moment (a **Hotel stay** outranks Incognito; see **Hotel match**). Both members stay anonymous to each other until both have revealed, including an Open member matched with an Incognito one. The match keeps the mode it was made in, so neither member can unmask themselves by switching their own mode. (Data note: the match mode is the stricter of the two members' modes, hotel then incognito then open, and never changes.)
+_Avoid_: Anonymous match
+
+**Hotel match**:
+A two-person match made when at least one of the two members was on a Hotel stay. It is tied to the earlier-ending stay and goes with it. Like an Incognito match, it stays anonymous until both members have revealed.
+
+**Reveal**:
+Both members of a two-person match showing who they are to each other. It happens in one of two ways: both press reveal, or one proposes a time between 1 and 72 hours ahead and the other accepts within 24 hours, and the reveal then happens by itself at that time, or at once if the time has already passed. Either member can cancel a proposal or an agreed time. A reveal cannot be taken back; only ending the match undoes it, and ending the match before an agreed time cancels it. The scheduled reveal is carried out by the server, whether or not either phone is on. Group matches have no reveal. (Data note: a match is revealed when both members have a reveal recorded. It keeps its Incognito mode, there is no separate revealed state, and one member's reveal alone shows nothing.)
+_Avoid_: Unmask, unlock
+
+### Trust
+
+Never say "verified" on its own: it means one of two different things.
+
+**Email confirmed**:
+The member followed the link sent to their email. It is required before an **ID verified** check can start, before a member can be followed, and before a member can reply "that's me" to a **Missed connection**. (Data note: the is_verified column.)
+_Avoid_: Verified, email verified
+
+**ID verified**:
+The member passed the ID check. It requires **Email confirmed** first. (Data note: the id_verified_at column.)
+_Avoid_: Verified, ID confirmed
+
 ### Profile
 
 **Prompt**:
@@ -93,12 +116,43 @@ _Avoid_: Badge, rank, status
 ### Social
 
 **Follow**:
-One member choosing to see another's **Posts** and **Clips**. It needs no approval, never creates a match or a conversation, and does not tell the followed member. Only members who appear in full can be followed. It is deleted if either member blocks the other.
+One member choosing to see another's **Posts** and **Clips**. It needs no approval, never creates a match or a conversation, and does not tell the followed member. Only a member in Open mode (so not Incognito and not on a **Hotel stay**) who is not **Invisible** and is **Email confirmed** can be followed. It is deleted if either member blocks the other.
 _Avoid_: Subscribe, friend
 
+**Invisible**:
+A switch that hides a member from nearby search and from being followed, without changing their **Mode**.
+_Avoid_: Hidden, stealth
+
 **Post**:
-An item a member shares in the feed. The kinds are still to be settled.
+An item a member shares in the feed, in one of four kinds: **Moment**, **Universe post**, **Missed connection** or **Community post**.
 _Avoid_: Status, update
+
+**Moment**:
+A **Post** pinned to where the member is, under their own name.
+_Avoid_: Story
+
+**Universe post**:
+A **Post** pinned to where the member is, under an **Alias** instead of their name.
+_Avoid_: Anonymous post
+
+**Alias**:
+A two-word nickname (an adjective and a noun) picked at random for the author of a **Universe post**. In comments under one post a person keeps the same nickname, and it cannot be linked to the same person under another post.
+_Avoid_: Handle, username
+
+**Missed connection**:
+A **Post** by a guest on a **Hotel stay** about someone they noticed there. Only a member on a Hotel stay at the same hotel who is **Email confirmed** can reply "that's me", never the author and never someone either side has blocked.
+_Avoid_: Missed match
+
+**Community**:
+A nearby interest group that people near a place can join, with a feed only its members see. Every hotel also has an automatic Community of its guests. Not a **Group**.
+_Avoid_: Forum, group
+
+**Community post**:
+A **Post** in a **Community**'s feed, seen only by its members.
+
+**Reaction**:
+A member's yes on a **Post** or a **Clip**. It never creates a match, a conversation or a **Like**. The app may say "like" on a post; docs and code say Reaction, and a bare "like" in docs always means a **Like** on a person.
+_Avoid_: Like (on a post or clip)
 
 **Clip**:
 A short video a member shares, with a caption.
@@ -142,4 +196,5 @@ Remove each one when the code does it.
 
 ## Open questions
 
-- What are the kinds of **Post**, and what should a member's yes on a post or clip be called, so it is never confused with a **Like**?
+- Should **Reveal** apply to a **Hotel match**? Today a Hotel match stays anonymous until both reveal and a reveal can be proposed on it, so guests do not simply see each other.
+- Is **Invisible** a free setting or a perk of a **Tier**?

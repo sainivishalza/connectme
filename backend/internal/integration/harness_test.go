@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"strings"
+	"sync"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -43,30 +44,53 @@ type env struct {
 	push *push.Stub    // what the server would have sent to phones
 }
 
-func setup(t *testing.T) *env {
-	t.Helper()
-	pgURL, redisURL := os.Getenv("TEST_POSTGRES_URL"), os.Getenv("TEST_REDIS_URL")
-	if pgURL == "" || redisURL == "" {
-		t.Skip("TEST_POSTGRES_URL / TEST_REDIS_URL not set")
-	}
-	levels.CacheTTL = 0 // tests read rankings right after changing them
-	ctx := context.Background()
-	db, err := database.NewPostgres(ctx, pgURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	if err := database.Migrate(ctx, db, migrations.FS); err != nil {
-		t.Fatal(err)
-	}
-	rdb, err := database.NewRedis(ctx, redisURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { rdb.Close() })
+// shared holds the connections every test in this run uses. Opening a pool, a
+// Redis client and a Mongo client per test used up the machine's local ports.
+var shared struct {
+	once    sync.Once
+	err     error
+	db      *pgxpool.Pool
+	rdb     *database.Redis
+	mongo   *database.Mongo
+	scanner *httptest.Server
+}
 
+func TestMain(m *testing.M) {
+	code := m.Run()
+	if shared.db != nil {
+		shared.db.Close()
+	}
+	if shared.rdb != nil {
+		_ = shared.rdb.Close()
+	}
+	if shared.mongo != nil {
+		shared.mongo.Close(context.Background())
+	}
+	if shared.scanner != nil {
+		shared.scanner.Close()
+	}
+	os.Exit(code)
+}
+
+func connectShared(pgURL, redisURL, mongoURL string) error {
+	ctx := context.Background()
+	var err error
+	if shared.db, err = database.NewPostgres(ctx, pgURL); err != nil {
+		return err
+	}
+	if err = database.Migrate(ctx, shared.db, migrations.FS); err != nil {
+		return err
+	}
+	if shared.rdb, err = database.NewRedis(ctx, redisURL); err != nil {
+		return err
+	}
+	if mongoURL != "" {
+		if shared.mongo, err = database.NewMongo(ctx, mongoURL); err != nil {
+			return err
+		}
+	}
 	// A stand-in video scanner: the clip's bytes decide the verdict.
-	scanner := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	shared.scanner = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
 		switch {
 		case bytes.Contains(b, []byte("BROKEN")):
@@ -79,7 +103,23 @@ func setup(t *testing.T) *env {
 			_, _ = w.Write([]byte(`{"action":"allow"}`))
 		}
 	}))
-	t.Cleanup(scanner.Close)
+	return nil
+}
+
+func setup(t *testing.T) *env {
+	t.Helper()
+	pgURL, redisURL := os.Getenv("TEST_POSTGRES_URL"), os.Getenv("TEST_REDIS_URL")
+	if pgURL == "" || redisURL == "" {
+		t.Skip("TEST_POSTGRES_URL / TEST_REDIS_URL not set")
+	}
+	levels.CacheTTL = 0 // tests read rankings right after changing them
+	ctx := context.Background()
+	shared.once.Do(func() { shared.err = connectShared(pgURL, redisURL, os.Getenv("TEST_MONGO_URL")) })
+	if shared.err != nil {
+		t.Fatal(shared.err)
+	}
+	db, rdb, scanner := shared.db, shared.rdb, shared.scanner
+
 	cfg := config.Config{Env: "development", ModerationDevBypass: true, JWTSecret: secret, JWTAccessExpiry: 15 * time.Minute,
 		JWTRefreshExpiry: time.Hour, MediaDir: t.TempDir(), EnableVideo: true, EnableInvestors: true, InvestorOwnerName: "Vishal Saini", InvestorPaymentNote: "Bank transfer details are sent by the owner.", VideoScanner: "http", VideoScannerURL: scanner.URL, VideoScannerKey: "test-key",
 		LiveKitURL: "ws://livekit.test:7880", LiveKitAPIKey: "devkey", LiveKitAPISecret: "livekit-test-secret-at-least-32-bytes!!"}
@@ -95,14 +135,7 @@ func setup(t *testing.T) *env {
 	}
 	stub := &push.Stub{}
 	deps := server.Deps{Cfg: cfg, PG: db, Redis: rdb, Push: stub}
-	if mongoURL := os.Getenv("TEST_MONGO_URL"); mongoURL != "" {
-		m, err := database.NewMongo(ctx, mongoURL)
-		if err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() { m.Close(context.Background()) })
-		deps.Mongo = m
-	}
+	deps.Mongo = shared.mongo
 	// Videos, the investor board and purchase analytics ship switched off; the feature tests need them on. The
 	// switches live in the database, so every test starts from the same state.
 	if _, err := db.Exec(ctx, `INSERT INTO feature_flags (key, enabled) VALUES ('video', true), ('investors', true), ('analytics', true)

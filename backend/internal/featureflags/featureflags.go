@@ -56,10 +56,6 @@ func needsLiveKit(c config.Config) string {
 // shows them.
 func registry() []Feature {
 	return []Feature{
-		{Key: "live", Title: "Live streams", Description: "Members go live with video, chat, gifts, polls and guests on stage.", Group: "Video and voice", Default: false, needs: needsLiveKit,
-			Risk: "Live video cannot be checked automatically. Switch it on only when moderators are available to watch reports and end streams."},
-		{Key: "audio", Title: "Audio rooms", Description: "Voice-only rooms where listeners raise a hand to speak.", Group: "Video and voice", Default: false, needs: needsLiveKit,
-			Risk: "Voice cannot be checked automatically. Switch it on only when moderators are available."},
 		{Key: "calls", Title: "Calls", Description: "Voice and video calls between matches.", Group: "Video and voice", Default: true, needs: needsLiveKit},
 		{Key: "video", Title: "Short videos and reels", Description: "A feed of short clips and a video on the profile.", Group: "Video and voice", Default: false,
 			needs: func(c config.Config) string {

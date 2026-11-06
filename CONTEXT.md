@@ -339,7 +339,7 @@ _Avoid_: Flag
 
 ## Words in the code but not in the product now
 
-These features were removed from the first launch on 2026-10-29 (decision 245). Their words still exist in the code, the data and old documents. They are not acceptable in UI copy or in new code, only in historical references. The code is kept at the git tag `archive/full-scope`; see `docs/FEATURES.md`.
+These features were removed from the first launch on 2026-10-29 (decision 245). Their words still exist in the code, the data and old documents. They are not acceptable in UI copy or in new code, only in historical references. The code is kept at the git tag `archive/full-scope`; the Live and Audio code is also still in the tree, mounted only by a setting production refuses (decision 268); see `docs/FEATURES.md`.
 
 - **Live room** (live streaming): Removed from MVP (2026-10-29). See FEATURES.md.
 - **Live stage**, **Co-host**, **Live poll**: Removed from MVP (2026-10-29). See FEATURES.md.

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../../l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/features.dart';
 
 import '../../../shared/widgets/app_snack.dart';
 import '../../../core/theme/spacing.dart';
@@ -145,8 +144,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         SwitchListTile(key: const Key('pref_messages'), title: Text(l?.sMessages ?? 'Messages'), subtitle: const Text('"You have a new message"'), value: _prefs.messages, onChanged: (v) => _set(_prefs.copyWith(messages: v))),
         SwitchListTile(key: const Key('pref_matches'), title: Text(l?.sMatches ?? 'Matches'), subtitle: const Text('"You have a new match"'), value: _prefs.matches, onChanged: (v) => _set(_prefs.copyWith(matches: v))),
         SwitchListTile(key: const Key('pref_calls'), title: Text(l?.sCalls ?? 'Calls'), subtitle: const Text('"Incoming call"'), value: _prefs.calls, onChanged: (v) => _set(_prefs.copyWith(calls: v))),
-        if (ref.watch(featuresProvider).value?.live ?? false)
-          SwitchListTile(key: const Key('pref_live'), title: const Text('People you follow go live'), subtitle: const Text('"Someone you follow is live"'), value: _prefs.live, onChanged: (v) => _set(_prefs.copyWith(live: v))),
         SwitchListTile(key: const Key('pref_comments'), title: Text(l?.sRepliesToYourPosts ?? 'Replies to your posts'), subtitle: const Text('"Someone replied to your post"'), value: _prefs.comments, onChanged: (v) => _set(_prefs.copyWith(comments: v))),
       ]),
       const SettingsHeading('By email'),

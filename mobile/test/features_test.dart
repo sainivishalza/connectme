@@ -10,12 +10,12 @@ void main() {
     for (final k in ['live', 'audio', 'video', 'investors']) {
       expect(f.allows(k), isFalse, reason: k);
     }
-    expect(f.live || f.audio || f.video, isFalse);
+    expect(f.video, isFalse);
   });
 
   test('the server answer replaces the defaults, and anything it omits is off', () {
-    final f = Features.fromJson({'live': true, 'forums': false, 'calls': 'yes'});
-    expect(f.live, isTrue);
+    final f = Features.fromJson({'video': true, 'forums': false, 'calls': 'yes'});
+    expect(f.video, isTrue);
     expect(f.allows('forums'), isFalse);
     expect(f.allows('calls'), isFalse); // not a real boolean, so not trusted
     expect(f.allows('games'), isFalse); // not mentioned

@@ -99,6 +99,7 @@ func TestWriteSecurityRoutes(t *testing.T) {
 	e := setup(t)
 	var b strings.Builder
 	b.WriteString("# Security route map\n\nGenerated from the running router by `UPDATE_SECURITY_ROUTES=1 go test ./internal/integration -run TestWriteSecurityRoutes`.\n")
+	b.WriteString("Live streams and audio rooms (`internal/live`, `internal/audio`) exist in code but are not routed unless `ENABLE_LIVE_STREAMS` is set, and production refuses that setting (decision 268), so their routes are not listed here.\n\n")
 	b.WriteString("**Auth**: `public` = on the audited allowlist, `user` = signed access token, `staff` = moderator/admin role.\n")
 	b.WriteString("**Role**: lowest role observed to get past the role check. **Rate limit**: the `X-RateLimit-Limit` the route reports to a signed-in caller; `none` is a finding.\n")
 	b.WriteString("**Ownership**: how the code proves the caller may touch that object. `reviewed` = read in the service code, `spot-checked` = looked at, not proven for every method, `UNREVIEWED` = not looked at.\n\n")

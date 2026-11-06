@@ -5,8 +5,8 @@ import 'providers.dart';
 /// Which optional features this server has switched on. The server decides
 /// (`GET /features`, flipped from the admin panel); the app only hides what is
 /// off. Until the answer arrives, or if it cannot be fetched, the features that
-/// ship switched on stay visible and the ones that ship off (live, audio,
-/// video, investors) stay hidden: a missing screen is better than one that
+/// ship switched on stay visible and the ones that ship off (video,
+/// investors) stay hidden: a missing screen is better than one that
 /// would only fail, but a whole app of hidden tabs because of a bad connection
 /// is worse.
 class Features {
@@ -35,8 +35,6 @@ class Features {
           if (e.value is bool) e.key: e.value as bool,
       });
 
-  bool get live => allows('live');
-  bool get audio => allows('audio');
   bool get video => allows('video');
 
   /// Is the feature named by a tile (or null for "always on") available?

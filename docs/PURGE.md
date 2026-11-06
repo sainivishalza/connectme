@@ -2,6 +2,8 @@
 
 Branch `mvp-purge`. The full app is kept at the git tag `archive/full-scope` (commit `f464a2b`).
 Plan and findings: `docs/PURGE_REPORT.md`. Reusable prompt: `docs/PURGE_PROMPT.md`.
+r
+> **Update, 2026-11-06 (decision 268).** The live and audio code came back into the tree on 2026-11-01 behind admin switches (`c258117`). Those switches are gone again: the routes mount only with `ENABLE_LIVE_STREAMS=true`, which production refuses, and the `live`/`audio` entries are out of the feature registry. The tables (`live_*`, `audio_*`) are kept, as migrations never rewrite data. Host payouts and partner booking stay removed as described below.
 
 ## What was removed, and why
 

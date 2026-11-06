@@ -17,7 +17,7 @@ import (
 // Races that matter for money: concurrent gifts must never overdraw a wallet
 // and a repeated request id must charge exactly once.
 func TestLiveGiftRacesNeverOverdrawOrDoubleCharge(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	host, fan := e.user("Host"), e.user("Fan")
 	room := e.goLive(host, "Race stream")
 	path := "/live/rooms/" + room.Room.ID + "/gift"
@@ -82,7 +82,7 @@ func TestLoadLiveRoom(t *testing.T) {
 	if os.Getenv("LOAD") != "1" {
 		t.Skip("set LOAD=1 to run")
 	}
-	e := setup(t)
+	e := setupLive(t)
 	host := e.user("LoadHost")
 	room := e.goLive(host, "Load stream")
 	base := "/live/rooms/" + room.Room.ID
@@ -152,7 +152,7 @@ func TestLoadLiveRoom(t *testing.T) {
 // The older money paths get the same race treatment: no deadlocks (5xx) and
 // never an overdraw.
 func TestConcurrentSpendsAcrossFeaturesNeverOverdraw(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	fan, target, _ := e.matched() // gifts are only allowed between matches
 	e.grant(fan, 20)              // two 10-coin roses
 

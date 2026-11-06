@@ -1,6 +1,8 @@
 # Security route map
 
 Generated from the running router by `UPDATE_SECURITY_ROUTES=1 go test ./internal/integration -run TestWriteSecurityRoutes`.
+Live streams and audio rooms (`internal/live`, `internal/audio`) exist in code but are not routed unless `ENABLE_LIVE_STREAMS` is set, and production refuses that setting (decision 268), so their routes are not listed here.
+
 **Auth**: `public` = on the audited allowlist, `user` = signed access token, `staff` = moderator/admin role.
 **Role**: lowest role observed to get past the role check. **Rate limit**: the `X-RateLimit-Limit` the route reports to a signed-in caller; `none` is a finding.
 **Ownership**: how the code proves the caller may touch that object. `reviewed` = read in the service code, `spot-checked` = looked at, not proven for every method, `UNREVIEWED` = not looked at.
@@ -8,14 +10,6 @@ Generated from the running router by `UPDATE_SECURITY_ROUTES=1 go test ./interna
 | Method | Path | Auth | Role | Rate limit | Ownership / object check |
 |---|---|---|---|---|---|
 | POST | `/analytics/events` | user | user | 300 | n/a: acts on the caller's own data (user id comes from the signed token) |
-| POST | `/audio/rooms/{id}/hand` | user | user | 60 | spot-checked: host-only actions (roles, end) filter on host_id in SQL; listeners must be verified, not banned and not blocked by the host |
-| POST | `/audio/rooms/{id}/join` | user | user | 120 | spot-checked: host-only actions (roles, end) filter on host_id in SQL; listeners must be verified, not banned and not blocked by the host |
-| POST | `/audio/rooms/{id}/leave` | user | user | 120 | spot-checked: host-only actions (roles, end) filter on host_id in SQL; listeners must be verified, not banned and not blocked by the host |
-| POST | `/audio/rooms/{id}/members/{member}` | user | user | 120 | spot-checked: host-only actions (roles, end) filter on host_id in SQL; listeners must be verified, not banned and not blocked by the host |
-| DELETE | `/audio/rooms/{id}` | user | user | 60 | spot-checked: host-only actions (roles, end) filter on host_id in SQL; listeners must be verified, not banned and not blocked by the host |
-| GET | `/audio/rooms/{id}` | user | user | 120 | spot-checked: host-only actions (roles, end) filter on host_id in SQL; listeners must be verified, not banned and not blocked by the host |
-| GET | `/audio/rooms` | user | user | 300 | n/a: acts on the caller's own data (user id comes from the signed token) |
-| POST | `/audio/rooms` | user | user | 10 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | GET | `/auth/activity` | user | user | 60 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | POST | `/auth/change-password` | user | user | 5 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | POST | `/auth/forgot-password` | public | - | 5 | n/a: acts on the caller's own data (user id comes from the signed token) |
@@ -157,24 +151,6 @@ Generated from the running router by `UPDATE_SECURITY_ROUTES=1 go test ./interna
 | GET | `/levels/board/{kind}` | user | user | 60 | aggregate public boards; opt-in per member; blocks applied per viewer |
 | PUT | `/levels/me/visibility` | user | user | 30 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | GET | `/levels/me` | user | user | 120 | n/a: acts on the caller's own data (user id comes from the signed token) |
-| POST | `/live/rooms/{id}/chat` | user | user | 40 | spot-checked: host-only actions (end, pin, moderate, co-hosts, polls, stage decisions) filter on host_id or co-host in SQL; viewers must be verified, not banned and not blocked; watching is public by design |
-| POST | `/live/rooms/{id}/cohosts` | user | user | 60 | spot-checked: host-only actions (end, pin, moderate, co-hosts, polls, stage decisions) filter on host_id or co-host in SQL; viewers must be verified, not banned and not blocked; watching is public by design |
-| GET | `/live/rooms/{id}/events` | user | user | 90 | spot-checked: host-only actions (end, pin, moderate, co-hosts, polls, stage decisions) filter on host_id or co-host in SQL; viewers must be verified, not banned and not blocked; watching is public by design |
-| POST | `/live/rooms/{id}/gift` | user | user | 120 | spot-checked: host-only actions (end, pin, moderate, co-hosts, polls, stage decisions) filter on host_id or co-host in SQL; viewers must be verified, not banned and not blocked; watching is public by design |
-| POST | `/live/rooms/{id}/join` | user | user | 120 | spot-checked: host-only actions (end, pin, moderate, co-hosts, polls, stage decisions) filter on host_id or co-host in SQL; viewers must be verified, not banned and not blocked; watching is public by design |
-| POST | `/live/rooms/{id}/moderate` | user | user | 120 | spot-checked: host-only actions (end, pin, moderate, co-hosts, polls, stage decisions) filter on host_id or co-host in SQL; viewers must be verified, not banned and not blocked; watching is public by design |
-| PUT | `/live/rooms/{id}/pin` | user | user | 60 | spot-checked: host-only actions (end, pin, moderate, co-hosts, polls, stage decisions) filter on host_id or co-host in SQL; viewers must be verified, not banned and not blocked; watching is public by design |
-| POST | `/live/rooms/{id}/poll/vote` | user | user | 120 | spot-checked: host-only actions (end, pin, moderate, co-hosts, polls, stage decisions) filter on host_id or co-host in SQL; viewers must be verified, not banned and not blocked; watching is public by design |
-| DELETE | `/live/rooms/{id}/poll` | user | user | 60 | spot-checked: host-only actions (end, pin, moderate, co-hosts, polls, stage decisions) filter on host_id or co-host in SQL; viewers must be verified, not banned and not blocked; watching is public by design |
-| POST | `/live/rooms/{id}/poll` | user | user | 30 | spot-checked: host-only actions (end, pin, moderate, co-hosts, polls, stage decisions) filter on host_id or co-host in SQL; viewers must be verified, not banned and not blocked; watching is public by design |
-| POST | `/live/rooms/{id}/stage/decide` | user | user | 240 | spot-checked: host-only actions (end, pin, moderate, co-hosts, polls, stage decisions) filter on host_id or co-host in SQL; viewers must be verified, not banned and not blocked; watching is public by design |
-| POST | `/live/rooms/{id}/stage/invite` | user | user | 120 | spot-checked: host-only actions (end, pin, moderate, co-hosts, polls, stage decisions) filter on host_id or co-host in SQL; viewers must be verified, not banned and not blocked; watching is public by design |
-| POST | `/live/rooms/{id}/stage/leave` | user | user | 120 | spot-checked: host-only actions (end, pin, moderate, co-hosts, polls, stage decisions) filter on host_id or co-host in SQL; viewers must be verified, not banned and not blocked; watching is public by design |
-| POST | `/live/rooms/{id}/stage/request` | user | user | 60 | spot-checked: host-only actions (end, pin, moderate, co-hosts, polls, stage decisions) filter on host_id or co-host in SQL; viewers must be verified, not banned and not blocked; watching is public by design |
-| POST | `/live/rooms/{id}/stage/respond` | user | user | 120 | spot-checked: host-only actions (end, pin, moderate, co-hosts, polls, stage decisions) filter on host_id or co-host in SQL; viewers must be verified, not banned and not blocked; watching is public by design |
-| DELETE | `/live/rooms/{id}` | user | user | 60 | spot-checked: host-only actions (end, pin, moderate, co-hosts, polls, stage decisions) filter on host_id or co-host in SQL; viewers must be verified, not banned and not blocked; watching is public by design |
-| GET | `/live/rooms` | user | user | 300 | n/a: acts on the caller's own data (user id comes from the signed token) |
-| POST | `/live/rooms` | user | user | 10 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | POST | `/matching/boost` | user | user | 10 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | GET | `/matching/likes-you` | user | user | 120 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | POST | `/matching/matches/{id}/rescore` | user | user | 10 | reviewed: caller is user1/user2 of the match, status matched |

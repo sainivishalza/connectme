@@ -202,7 +202,6 @@ void main() {
         GoRoute(path: '/explore', builder: (_, _) => const ExploreScreen()),
         GoRoute(path: '/feed/:kind', builder: (_, s) => Scaffold(body: Text('feed ${s.pathParameters['kind']}'))),
         GoRoute(path: '/random', builder: (_, _) => const Scaffold(body: Text('random'))),
-        GoRoute(path: '/live', builder: (_, _) => const Scaffold(body: Text('live'))),
       ]);
 
   Future<void> pumpExplore(WidgetTester t, Future<Features> Function() features) async {
@@ -215,11 +214,11 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  const allIds = ['moments', 'universe', 'missed', 'groups', 'random', 'masked-room', 'masked', 'videos', 'audio', 'forums', 'live'];
+  const allIds = ['moments', 'universe', 'missed', 'groups', 'random', 'masked-room', 'masked', 'videos', 'forums'];
 
   testWidgets('the explore hub links to every feed when everything is switched on', (t) async {
     await pumpExplore(t, () async => Features.fromJson({
-          for (final k in ['social', 'communities', 'forums', 'random', 'games', 'video', 'audio', 'live']) k: true,
+          for (final k in ['social', 'communities', 'forums', 'random', 'games', 'video']) k: true,
         }));
     for (final id in allIds) {
       expect(find.byKey(Key('explore_$id')), findsOneWidget, reason: id);
@@ -229,22 +228,22 @@ void main() {
     expect(find.text('feed universe'), findsOneWidget);
   });
 
-  testWidgets('a fresh server shows the everyday tiles and hides live, audio and videos', (t) async {
+  testWidgets('a fresh server shows the everyday tiles and hides videos', (t) async {
     await pumpExplore(t, () async => throw Exception('offline'));
     for (final id in ['moments', 'universe', 'missed', 'groups', 'random', 'masked-room', 'masked', 'forums']) {
       expect(find.byKey(Key('explore_$id')), findsOneWidget, reason: id);
     }
-    for (final id in ['videos', 'audio', 'live']) {
+    for (final id in ['videos']) {
       expect(find.byKey(Key('explore_$id')), findsNothing, reason: id);
     }
   });
 
   testWidgets('a tile disappears as soon as the admin panel switches its feature off', (t) async {
-    await pumpExplore(t, () async => Features.fromJson({'social': false, 'forums': false, 'games': false, 'live': true}));
+    await pumpExplore(t, () async => Features.fromJson({'social': false, 'forums': false, 'games': false, 'video': true}));
     for (final id in ['moments', 'universe', 'missed', 'forums', 'masked-room', 'masked']) {
       expect(find.byKey(Key('explore_$id')), findsNothing, reason: id);
     }
-    expect(find.byKey(const Key('explore_live')), findsOneWidget);
+    expect(find.byKey(const Key('explore_videos')), findsOneWidget);
     // The server did not mention these, so they are treated as off.
     expect(find.byKey(const Key('explore_groups')), findsNothing);
   });

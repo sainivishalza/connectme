@@ -103,9 +103,9 @@ func setup(t *testing.T) *env {
 		t.Cleanup(func() { m.Close(context.Background()) })
 		deps.Mongo = m
 	}
-	// Live, audio, videos and the investor board ship switched off; the feature tests need them on. The
+	// Videos, the investor board and purchase analytics ship switched off; the feature tests need them on. The
 	// switches live in the database, so every test starts from the same state.
-	if _, err := db.Exec(ctx, `INSERT INTO feature_flags (key, enabled) VALUES ('live', true), ('audio', true), ('video', true), ('investors', true), ('analytics', true)
+	if _, err := db.Exec(ctx, `INSERT INTO feature_flags (key, enabled) VALUES ('video', true), ('investors', true), ('analytics', true)
 		ON CONFLICT (key) DO UPDATE SET enabled = true`); err != nil {
 		t.Fatal(err)
 	}

@@ -103,7 +103,7 @@ func TestBlockingRemovesFollowsBothWays(t *testing.T) {
 }
 
 func TestFollowedHostGoingLiveAlertsFollowersAndLeadsTheList(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	host, fan, other := e.user("Live Host"), e.user("Live Fan"), e.user("Live Other")
 	e.register(fan, "fan-device-token-aaaaaaaaaaaaaaaaaa", "android")
 	e.register(other, "other-device-token-bbbbbbbbbbbbbbbb", "android")

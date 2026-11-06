@@ -36,10 +36,10 @@ Status of every feature in `prompts/0_prd_and_prompts.txt` §4. **Built** means 
 
 | # | Feature | Status | Notes |
 |---|---|---|---|
-| F2.1 | Live streaming | Removed from the MVP | with chat, host mute/kick, staff end |
+| F2.1 | Live streaming | Removed from the MVP | with chat, host mute/kick, staff end. Code stays in the tree and mounts only with `ENABLE_LIVE_STREAMS=true`, which production refuses (decision 268) |
 | F2.2 | Gifts in live streams | Removed from the MVP | 70% host / 30% platform |
 | F2.3 | Short video feed | Built, off by default | MP4/MOV up to 30 s, Open-mode posters only, likes, reports, staff review queue. Needs `ENABLE_VIDEO=true`; production also needs a real scanner behind `VIDEO_SCANNER=http` (interface built; ai-service ships a frame-sampling scanner at `/moderate/video` that needs the nudity model; not a certified provider) |
-| F2.4 | Audio rooms | Removed from the MVP | host promotes up to 7 speakers, raise hand, anonymous lounges with generated aliases. Media path not run with real audio |
+| F2.4 | Audio rooms | Removed from the MVP | host promotes up to 7 speakers, raise hand, anonymous lounges with generated aliases. Media path not run with real audio. Same rule as F2.1 (decision 268) |
 | F2.5 | Social games | Built (core) | truth, dare, icebreaker prompts from a curated bank; two-person couple quiz with a hidden-until-both-finish comparison. Truth or dare is turn-based with skips and take-over. Group games: Would you rather and Most likely to. Live rooms have host-run polls. Group truth or dare and masked rooms (3 to 5 strangers) built. Not built: party games with scoring |
 | F2.6 | Nearby groups (interest-based, hotel guests) | Built | members-only posts; interest groups within ~25 km; a group per hotel for people checked in; owner moderation |
 | F2.7 | Little Universe | Built | anonymous nicknames, 48 h posts, nearby |

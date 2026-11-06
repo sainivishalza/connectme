@@ -45,7 +45,7 @@ func (e *env) leaderboard(uid, kind, period string) (int, leaderboardJSON, strin
 }
 
 func TestLevelsAndLeaderboardsComeFromGiftsAndRespectPrivacy(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	e.exec(`DELETE FROM live_gifts`) // a clean ledger so rankings in this test are exact
 	host, host2, fan, fan2, watcher := e.user("Star Host"), e.user("Second Host"), e.user("Big Fan"), e.user("Small Fan"), e.user("Watcher")
 	r1, r2 := e.goLive(host, "Show one"), e.goLive(host2, "Show two")
@@ -159,7 +159,7 @@ func TestLevelsAndLeaderboardsComeFromGiftsAndRespectPrivacy(t *testing.T) {
 // Rankings are cached, but who may see whom never is: a block takes effect on
 // the very next request, and the viewer's own position is always theirs.
 func TestLeaderboardCacheServesTheRankingButNotBlocksOrPositions(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	e.exec(`DELETE FROM live_gifts`)
 	host, fan, other := e.user("Cache Host"), e.user("Cache Fan"), e.user("Cache Other")
 	room := e.goLive(host, "Cache show")

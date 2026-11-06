@@ -32,7 +32,7 @@ func (e *env) goLive(uid, title string) liveRoom {
 }
 
 func TestLiveTokenIsScopedToRoomAndRole(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	host, viewer := e.user("Host"), e.user("Viewer")
 	room := e.goLive(host, "Friday night chat")
 	if !room.Connect.CanPublish {
@@ -62,7 +62,7 @@ func TestLiveTokenIsScopedToRoomAndRole(t *testing.T) {
 }
 
 func TestLiveHostingRules(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	unverified := e.newUser("user", false, "Unv")
 	incog := e.user("Incog")
 	e.exec(`UPDATE profiles SET mode='incognito' WHERE user_id=$1`, incog)
@@ -84,7 +84,7 @@ func TestLiveHostingRules(t *testing.T) {
 }
 
 func TestLiveBlockedUsersCannotSeeOrJoin(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	host, viewer := e.user("Host"), e.user("Viewer")
 	room := e.goLive(host, "Evening stream")
 	e.call("POST", "/moderation/blocks", map[string]string{"ref": e.refOf(viewer)}, host)
@@ -98,7 +98,7 @@ func TestLiveBlockedUsersCannotSeeOrJoin(t *testing.T) {
 }
 
 func TestLiveEndCutsOffNewJoinsAndIsHostOnly(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	host, other := e.user("Host"), e.user("Other")
 	room := e.goLive(host, "Short stream")
 	if c, _ := e.call("DELETE", "/live/rooms/"+room.Room.ID, nil, other); c != 404 {
@@ -116,7 +116,7 @@ func TestLiveEndCutsOffNewJoinsAndIsHostOnly(t *testing.T) {
 }
 
 func TestLiveBanEndsRoom(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	host, viewer := e.user("Host"), e.user("Viewer")
 	room := e.goLive(host, "Soon banned")
 	e.exec(`UPDATE users SET is_banned=true WHERE id=$1`, host)
@@ -130,7 +130,7 @@ func TestLiveBanEndsRoom(t *testing.T) {
 }
 
 func TestLiveGiftSplitIsIdempotentAndCannotOverdraw(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	host, fan, poor := e.user("Host"), e.user("Fan"), e.user("Poor")
 	room := e.goLive(host, "Gift stream")
 	e.grant(fan, 100)
@@ -185,7 +185,7 @@ type liveEvents struct {
 }
 
 func TestLiveChatAndGiftEventsAreVisibleBlockAwareAndAnonymised(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	host, fan, shy, blocked := e.user("Host"), e.user("Fan"), e.user("Shy"), e.user("Blocked")
 	e.exec(`UPDATE profiles SET mode='incognito' WHERE user_id=$1`, shy)
 	room := e.goLive(host, "Chatty stream")
@@ -238,7 +238,7 @@ func TestLiveChatAndGiftEventsAreVisibleBlockAwareAndAnonymised(t *testing.T) {
 }
 
 func TestLiveChatValidationAndAccess(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	host, fan := e.user("Host"), e.user("Fan")
 	room := e.goLive(host, "Rules stream")
 	base := "/live/rooms/" + room.Room.ID + "/chat"
@@ -258,7 +258,7 @@ func TestLiveChatValidationAndAccess(t *testing.T) {
 }
 
 func TestStaffCanForceEndStreamWithAuditedReason(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	host, viewer := e.user("Host"), e.user("Viewer")
 	mod := e.newUser("moderator", true, "Mod")
 	room := e.goLive(host, "Rule breaking stream")
@@ -282,7 +282,7 @@ func TestStaffCanForceEndStreamWithAuditedReason(t *testing.T) {
 }
 
 func TestBanningHostEndsRoomImmediately(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	host, viewer := e.user("Host"), e.user("Viewer")
 	mod := e.newUser("moderator", true, "Mod")
 	room := e.goLive(host, "About to be banned")
@@ -297,7 +297,7 @@ func TestBanningHostEndsRoomImmediately(t *testing.T) {
 }
 
 func TestHostCanMuteAndKickViewers(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	host, loud, rude, other := e.user("Host"), e.user("Loud"), e.user("Rude"), e.user("Other")
 	room := e.goLive(host, "Moderated stream")
 	base := "/live/rooms/" + room.Room.ID
@@ -354,7 +354,7 @@ func TestHostCanMuteAndKickViewers(t *testing.T) {
 // A member who has not finished onboarding has no display name. Their chat line
 // used to break the event feed for everyone in the room.
 func TestLiveChatSurvivesAMemberWithoutADisplayName(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	host, fresh := e.user("Host Person"), e.user("Fresh")
 	e.exec(`UPDATE profiles SET display_name=NULL WHERE user_id=$1`, fresh)
 	room := e.goLive(host, "name-less guest")

@@ -16,12 +16,10 @@ class ExploreScreen extends ConsumerWidget {
     _Tile('missed', 'Missed connections', 'Find someone you saw at your venue.', Icons.hotel_outlined, '/feed/missed', 'hotel', feature: 'social'),
     _Tile('groups', 'Nearby groups', 'Join interest groups near you, or your hotel\'s guests.', Icons.groups_2_outlined, '/communities', 'open', feature: 'communities'),
     _Tile('videos', 'Short videos', 'Swipe through clips from people nearby in Open mode.', Icons.smart_display_outlined, '/videos', 'open', feature: 'video'),
-    _Tile('audio', 'Audio rooms', 'Listen in, or raise a hand and join the conversation.', Icons.graphic_eq, '/audio', 'open', feature: 'audio'),
     _Tile('random', 'Random chat', 'Talk to someone new, anonymously.', Icons.shuffle, '/random', 'incognito', feature: 'random'),
     _Tile('masked-room', 'Masked room', 'Three to five strangers, made-up names, truth or dare.', Icons.groups_2_outlined, '/masked-room', 'incognito', feature: 'games'),
     _Tile('masked', 'Masked Truth', 'Anonymous truth or dare with a stranger.', Icons.theater_comedy_outlined, '/masked', 'incognito', feature: 'games'),
     _Tile('forums', 'Forums', 'Dating advice, travel tips and city boards.', Icons.forum_outlined, '/forums', 'open', feature: 'forums'),
-    _Tile('live', 'Live', 'Watch or start a live stream.', Icons.live_tv_outlined, '/live', 'open', feature: 'live'),
   ];
 
   @override
@@ -88,6 +86,6 @@ class _Tile {
   final String route;
   final String mode;
 
-  /// Set for optional features (live, audio, video): shown only when the server has them on.
+  /// Set for optional features (video): shown only when the server has them on.
   final String? feature;
 }

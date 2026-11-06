@@ -29,7 +29,7 @@ func (e *env) roomTopics(uid, query string) map[string]string {
 }
 
 func TestLiveRoomsHaveTopicsAndHostsCanPinOneLine(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	music, chat, viewer, other := e.user("Music Host"), e.user("Chat Host"), e.user("Room Viewer"), e.user("Other Viewer")
 
 	if c, _ := e.call("POST", "/live/rooms", map[string]string{"title": "Bad topic room", "topic": "weapons"}, music); c != 422 {
@@ -80,7 +80,7 @@ func TestLiveRoomsHaveTopicsAndHostsCanPinOneLine(t *testing.T) {
 }
 
 func TestLiveRoomThemes(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	host, viewer := e.user("Theme Host"), e.user("Theme Viewer")
 	if c, _ := e.call("POST", "/live/rooms", map[string]string{"title": "Bad theme", "theme": "rainbow"}, host); c != 422 {
 		t.Errorf("unknown theme: %d", c)
@@ -102,7 +102,7 @@ func TestLiveRoomThemes(t *testing.T) {
 }
 
 func TestLivePollsAreHostRunVotedOnceAndShownLive(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	host, co, v1, v2 := e.user("Poll Host"), e.user("Poll Co"), e.user("Poll Viewer One"), e.user("Poll Viewer Two")
 	room := e.goLive(host, "Game night").Room.ID
 	e.call("POST", "/live/rooms/"+room+"/cohosts", map[string]string{"ref": e.refOf(co), "action": "add"}, host)

@@ -14,7 +14,7 @@ func setEnv(t *testing.T, kv map[string]string) {
 	t.Cleanup(func() { ImplementedCSAMProviders = old; ImplementedCSAMReporters = oldR })
 	for _, k := range []string{"ENV", "POSTGRES_URL", "REDIS_URL", "MONGO_URL", "JWT_SECRET",
 		"JWT_ACCESS_EXPIRY", "JWT_REFRESH_EXPIRY", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "APP_ALLOWED_ORIGINS",
-		"SMTP_HOST", "SMTP_PORT", "SMTP_FROM", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_ALLOW_PLAINTEXT", "LIVEKIT_URL", "CSAM_PROVIDER", "CSAM_REPORTER", "AI_SERVICE_URL", "AI_SERVICE_KEY", "MODERATION_DEV_BYPASS", "FEATURE_CACHE_MS", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET", "AI_TEXT_TIMEOUT_MS", "AI_IMAGE_TIMEOUT_MS", "TRUSTED_PROXY_CIDRS", "ENABLE_VIDEO", "VIDEO_SCANNER", "VIDEO_SCANNER_URL", "VIDEO_SCANNER_KEY", "PUSH_PROVIDER", "FCM_PROJECT_ID", "FIREBASE_CREDENTIALS"} {
+		"SMTP_HOST", "SMTP_PORT", "SMTP_FROM", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_ALLOW_PLAINTEXT", "LIVEKIT_URL", "CSAM_PROVIDER", "CSAM_REPORTER", "AI_SERVICE_URL", "AI_SERVICE_KEY", "MODERATION_DEV_BYPASS", "FEATURE_CACHE_MS", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET", "AI_TEXT_TIMEOUT_MS", "AI_IMAGE_TIMEOUT_MS", "TRUSTED_PROXY_CIDRS", "ENABLE_VIDEO", "ENABLE_LIVE_STREAMS", "VIDEO_SCANNER", "VIDEO_SCANNER_URL", "VIDEO_SCANNER_KEY", "PUSH_PROVIDER", "FCM_PROJECT_ID", "FIREBASE_CREDENTIALS"} {
 		t.Setenv(k, "")
 	}
 	for k, v := range kv {
@@ -368,5 +368,35 @@ func TestCSAMScanningNeedsAFilingAdapter(t *testing.T) {
 				t.Fatalf("want an error containing %q, got %v", c.wantErr, err)
 			}
 		})
+	}
+}
+
+// Live streams and audio rooms are removed from launch (decision 268): their
+// routes mount only when ENABLE_LIVE_STREAMS is set, and production refuses it.
+func TestProductionRefusesLiveStreams(t *testing.T) {
+	m := valid()
+	m["ENV"] = "production"
+	m["APP_ALLOWED_ORIGINS"] = "https://app.example.com"
+	m["STRIPE_SECRET_KEY"] = "sk_live_x"
+	m["STRIPE_WEBHOOK_SECRET"] = "whsec_x"
+	m["AI_SERVICE_URL"], m["AI_SERVICE_KEY"] = "http://ai-service:8000", "0123456789abcdef0123456789abcdef"
+	m["CSAM_PROVIDER"] = "photodna"
+	m["CSAM_REPORTER"] = "ncmec-test"
+	m["SMTP_HOST"], m["SMTP_FROM"] = "smtp.example.com", "ConnectMe <no-reply@example.com>"
+	m["TRUSTED_PROXY_CIDRS"] = "none"
+	setEnv(t, m)
+	if _, err := Load(); err != nil {
+		t.Fatalf("fully configured production rejected: %v", err)
+	}
+	m["ENABLE_LIVE_STREAMS"] = "true"
+	setEnv(t, m)
+	if _, err := Load(); err == nil || !strings.Contains(err.Error(), "ENABLE_LIVE_STREAMS") {
+		t.Fatalf("production with live streams on should fail naming ENABLE_LIVE_STREAMS, got %v", err)
+	}
+	m["ENV"] = "development"
+	setEnv(t, m)
+	cfg, err := Load()
+	if err != nil || !cfg.EnableLiveStreams {
+		t.Fatalf("live streams in development: %v %+v", err, cfg.EnableLiveStreams)
 	}
 }

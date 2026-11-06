@@ -2,7 +2,6 @@
 package server
 
 import (
-	"strings"
 	"connectme/internal/analytics"
 	"connectme/internal/authaudit"
 	"connectme/internal/retention"
@@ -11,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"connectme/internal/admin"
@@ -72,6 +72,12 @@ type Deps struct {
 }
 
 func New(d Deps) *http.Server {
+	// Live streams and audio rooms are removed from launch (decision 268). config.Load
+	// already refuses this combination; checking again here means a Config built
+	// some other way still cannot mount them on a production server.
+	if d.Cfg.EnableLiveStreams && d.Cfg.IsProduction() {
+		panic("ENABLE_LIVE_STREAMS must not be set in production (decision 268)")
+	}
 	// A member refused a staff-only route leaves a mark in the security audit trail.
 	auth.SetDenialRecorder(func(r *http.Request, userID string) {
 		authaudit.Record(authaudit.WithClientIP(r.Context(), middleware.ClientIP(r)), d.PG,
@@ -155,14 +161,17 @@ func New(d Deps) *http.Server {
 		callSvc = calls.NewService(d.PG, usersSvc, lk)
 		callSvc.SetNotifier(pushSvc)
 		r.With(flags.Gate("calls")).Mount("/calls", calls.Routes(callSvc, d.Redis.Client, secret))
-		// Live streams and audio rooms are built and tested but ship switched off;
-		// an admin turns them on from the dashboard (see internal/featureflags).
-		liveSvc = live.NewService(d.PG, lk)
-		liveSvc.SetVetter(usersSvc)
-		liveSvc.SetAlerts(followsSvc, pushSvc)
-		r.With(flags.Gate("live")).Mount("/live", live.Routes(liveSvc, d.Redis.Client, secret))
-		audioSvc = audio.NewService(d.PG, lk, usersSvc)
-		r.With(flags.Gate("audio")).Mount("/audio", audio.Routes(audioSvc, d.Redis.Client, secret))
+		// Live streams and audio rooms are removed from launch (decision 268). The
+		// code stays, but nothing mounts it unless ENABLE_LIVE_STREAMS is set, and
+		// production refuses that setting. There is no admin switch for them.
+		if d.Cfg.EnableLiveStreams {
+			liveSvc = live.NewService(d.PG, lk)
+			liveSvc.SetVetter(usersSvc)
+			liveSvc.SetAlerts(followsSvc, pushSvc)
+			r.Mount("/live", live.Routes(liveSvc, d.Redis.Client, secret))
+			audioSvc = audio.NewService(d.PG, lk, usersSvc)
+			r.Mount("/audio", audio.Routes(audioSvc, d.Redis.Client, secret))
+		}
 	}
 	r.Mount("/features", featureflags.Routes(flags, d.Redis.Client, secret))
 	r.With(flags.Gate("chapters")).Mount("/chapters", chapters.Routes(chapters.NewService(d.PG, usersSvc), d.Redis.Client, secret))

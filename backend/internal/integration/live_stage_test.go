@@ -6,7 +6,7 @@ import (
 )
 
 func TestViewersCanRequestToJoinAndTheHostCanInviteSeveralPeople(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	host, a, b, c, shy := e.user("Stage Host"), e.user("Guest A"), e.user("Guest B"), e.user("Guest C"), e.user("Shy Guest")
 	e.exec(`UPDATE profiles SET mode='incognito' WHERE user_id=$1`, shy)
 	room := e.goLive(host, "Open stage").Room.ID

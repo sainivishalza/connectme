@@ -6,7 +6,7 @@ import (
 )
 
 func TestVoiceRoomsHaveTopicsAndAnonymousHostsStayAnonymous(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	host, other, viewer := e.user("Topic Host"), e.user("Other Host"), e.user("Topic Viewer")
 	if c, _ := e.call("POST", "/audio/rooms", map[string]any{"title": "Bad topic", "topic": "politics"}, host); c != 422 {
 		t.Errorf("unknown topic: %d", c)

@@ -79,7 +79,7 @@ func (e *env) bolaFixtures(t *testing.T) (owner, partner, stranger, blocked stri
 }
 
 func TestCrossUserAccessIsRefused(t *testing.T) {
-	e := needChat(t)
+	e := needChat(t).withLive()
 	owner, _, stranger, blocked, ids := e.bolaFixtures(t)
 	for _, k := range []string{"match", "call", "group", "post", "contact", "photo", "liveroom", "audioroom"} {
 		if ids[k] == "" {

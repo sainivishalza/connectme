@@ -33,7 +33,7 @@ type Config struct {
 	AIServiceKey        string
 	CSAMProvider        string
 	CSAMReporter        string // the filing adapter; scanning cannot be on without one
-	ModerationDevBypass bool // development only: let content through when screening is down
+	ModerationDevBypass bool   // development only: let content through when screening is down
 	AITextTimeoutMS     int
 	AIImageTimeoutMS    int
 	MediaDir            string
@@ -73,6 +73,7 @@ type Config struct {
 	FCMProjectID          string
 	FirebaseCredentials   string // path to a service-account JSON key
 	EnableVideo           bool   // short videos and profile reels
+	EnableLiveStreams     bool   // live streams and audio rooms: removed from launch (decision 268); refused in production
 	AppURL                string // where links in emails open (the web app)
 	EnableInvestors       bool   // public ownership board and pledges (needs legal sign-off before production)
 	InvestorOwnerName     string // shown as the 51% holder
@@ -183,6 +184,7 @@ func Load() (Config, error) {
 		FCMProjectID:          os.Getenv("FCM_PROJECT_ID"),
 		FirebaseCredentials:   os.Getenv("FIREBASE_CREDENTIALS"),
 		EnableVideo:           os.Getenv("ENABLE_VIDEO") == "true",
+		EnableLiveStreams:     os.Getenv("ENABLE_LIVE_STREAMS") == "true",
 		EnableInvestors:       os.Getenv("ENABLE_INVESTORS") == "true",
 		AppURL:                get("APP_URL", "http://localhost:8081"),
 		InvestorOwnerName:     get("INVESTOR_OWNER_NAME", "Vishal Saini"),
@@ -323,6 +325,12 @@ func (c Config) validate() []error {
 		}
 	default:
 		errs = append(errs, errors.New("PUSH_PROVIDER must be stub or fcm"))
+	}
+	if c.EnableLiveStreams && c.IsProduction() {
+		// Decision 268: live streams and audio rooms are out of the first launch.
+		// Their routes exist only for development and tests. Bringing them back
+		// needs a new decision and screening of live_rooms.title first.
+		errs = append(errs, errors.New("ENABLE_LIVE_STREAMS is not allowed in production (live streams and audio rooms are removed from launch, decision 268)"))
 	}
 	if c.EnableVideo {
 		switch c.VideoScanner {

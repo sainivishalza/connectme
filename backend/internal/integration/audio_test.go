@@ -83,7 +83,7 @@ func tokenGrant(t *testing.T, tok string) (jwt.MapClaims, map[string]any) {
 }
 
 func TestAudioStageIsControlledByTheHost(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	host, guest, other := e.user("Hostess"), e.user("Guest"), e.user("Other")
 	room := e.openAudio(host, "Sunday jazz talk", false)
 	if !room.Connect.CanPublish || room.Connect.Me.Role != "host" {
@@ -141,7 +141,7 @@ func TestAudioStageIsControlledByTheHost(t *testing.T) {
 }
 
 func TestAudioStageHasLimits(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	host := e.user("Host")
 	room := e.openAudio(host, "Open mic", false)
 	var ids []string
@@ -166,7 +166,7 @@ func TestAudioStageHasLimits(t *testing.T) {
 }
 
 func TestAudioAnonymityRules(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	open1, open2, shy := e.user("Opal"), e.user("Orion"), e.user("Shy")
 	e.exec(`UPDATE profiles SET mode='incognito' WHERE user_id=$1`, shy)
 
@@ -200,7 +200,7 @@ func TestAudioAnonymityRules(t *testing.T) {
 }
 
 func TestAudioAccessRules(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	host := e.user("Host")
 	unverified := e.newUser("user", false, "Unv")
 	hotel := e.user("Hotel")
@@ -249,7 +249,7 @@ func TestAudioAccessRules(t *testing.T) {
 }
 
 func TestAudioRoomEnds(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	host, guest := e.user("Host"), e.user("Guest")
 	room := e.openAudio(host, "Short chat", false)
 	e.audioJoin(guest, room.Room.ID)

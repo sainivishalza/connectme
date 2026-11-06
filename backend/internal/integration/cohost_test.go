@@ -6,7 +6,7 @@ import (
 )
 
 func TestCohostsShareTheRoomButCannotEndItOrModerateTheHost(t *testing.T) {
-	e := setup(t)
+	e := setupLive(t)
 	host, co, co2, co3, viewer, shy := e.user("Main Host"), e.user("Co Host"), e.user("Co Host Two"), e.user("Co Host Three"), e.user("Room Viewer"), e.user("Shy Person")
 	e.exec(`UPDATE profiles SET mode='incognito' WHERE user_id=$1`, shy)
 	room := e.goLive(host, "Shared show").Room.ID

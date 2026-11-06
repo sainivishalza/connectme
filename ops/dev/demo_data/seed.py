@@ -164,6 +164,9 @@ def main():
     # Registering is limited to 10 an hour, so an earlier run's members are kept unless --reset is given.
     have = int(sql(f"select count(*) from users where email like '%@{DOMAIN}'", True))
     # --- clear any earlier run ----------------------------------------------------------
+    demo_hotels = "select id from hotels where name like '%(demo)'"
+    sql(f"delete from hotel_board_posts where hotel_id in ({demo_hotels})")
+    sql(f"delete from hotel_checkins where hotel_id in ({demo_hotels})")
     sql(f"delete from hotels where name like '%(demo)'")
     sql(f"delete from groups where created_by in (select id from users where email like '%@{DOMAIN}')")
 

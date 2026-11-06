@@ -15,7 +15,7 @@ One member's yes to another member. A like is not a match until the other member
 _Avoid_: Heart, interest, swipe right
 
 **Super like**:
-A like that costs coins and tells the other member you went out of your way.
+A like that tells the other member you went out of your way. It costs coins, except for the daily allowance that a **Tier** includes.
 _Avoid_: Premium like
 
 **Pass**:
@@ -120,7 +120,7 @@ One member choosing to see another's **Posts** and **Clips**. It needs no approv
 _Avoid_: Subscribe, friend
 
 **Invisible**:
-A switch that hides a member from nearby search and from being followed, without changing their **Mode**.
+A switch that hides a member from nearby search and from being followed, without changing their **Mode**. It is a perk of the Gold and Platinum **Tiers** and is turned off automatically when the member no longer has it.
 _Avoid_: Hidden, stealth
 
 **Post**:
@@ -197,4 +197,3 @@ Remove each one when the code does it.
 ## Open questions
 
 - Should **Reveal** apply to a **Hotel match**? Today a Hotel match stays anonymous until both reveal and a reveal can be proposed on it, so guests do not simply see each other.
-- Is **Invisible** a free setting or a perk of a **Tier**?

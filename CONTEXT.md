@@ -49,7 +49,7 @@ The encrypted message thread that belongs to a match. A match with no messages i
 _Avoid_: Chat room, inbox thread
 
 **Random pairing**:
-An anonymous conversation with a stranger that expires after 10 minutes unless both members keep it. It becomes a **Match** only when both keep it. The stranger is shown by interest tags alone, under an alias that names the pairing and not their profile (so they cannot be found among nearby cards), until both have revealed; report and block go by the pairing. (Data note: stored in the matches table with origin random, always Incognito, and not yet a match until both members are in the kept-by list.)
+An anonymous conversation with a stranger that expires after 10 minutes unless both members keep it. It becomes a **Match** only when both keep it. Until both have revealed, the stranger is shown under an alias that names the pairing and not their profile, with only the interests you share, so they cannot be found among nearby cards; report and block go by the pairing. (Data note: stored in the matches table with origin random, always Incognito, and not yet a match until both members are in the kept-by list.)
 _Avoid_: Random match, roulette
 
 ### How a member appears
@@ -67,7 +67,7 @@ Why a **Guest** is at the hotel, chosen for their stay: on a business trip, look
 _Avoid_: Mood, traveler mood
 
 **Hotel stay**:
-The period after a **Hotel check-in** in which a member is visible only to other guests of that hotel. It ends when the member checks out, reaches the longest stay allowed, or leaves the hotel's area. Everything tied to a stay is kept for 24 hours after it ends and then deleted.
+The period after a **Hotel check-in** in which a member is visible only to other guests of that hotel. It ends when the member checks out, reaches the longest stay allowed, or leaves the hotel's area. Everything tied to a stay is kept for 24 hours after it ends and then deleted, except the private note of who sent each **Drink**, kept 30 days.
 _Avoid_: Hotel mode, hotel session
 
 **Incognito match**:
@@ -94,7 +94,7 @@ _Avoid_: Voice reveal
 ### Conversations
 
 **Disappearing message**:
-A message, text or media, deleted a chosen time (5 seconds, 10 seconds, 30 seconds, 1 minute, 5 minutes, 1 hour or 24 hours) after the other person reads it. The timer starts on the read, but no message with a timer outlives 30 days from the day it was sent: it lives for the shorter of its timer from the read and 30 days from the send, read or not. This covers text and media, and group conversations too, where the timer starts when the first other member reads it (the app's controls for it in groups have not been checked). Messages already older than 30 days when the limit arrived are swept too. A conversation with an open report between its two members keeps its overdue messages until the report is closed. (Data note: stored as "burn".)
+A message, text or media, deleted a chosen time (5 seconds, 10 seconds, 30 seconds, 1 minute, 5 minutes, 1 hour or 24 hours) after the other person reads it. The timer starts on the read, but no message with a timer outlives 30 days from the day it was sent: it lives for the shorter of its timer from the read and 30 days from the send, read or not. This covers text and media, and group conversations too, where the timer starts when the first other member reads it (the app's controls for it in groups have not been checked). Messages already older than 30 days when the limit arrived are swept too. (Data note: stored as "burn".)
 _Avoid_: Burn, self-destruct
 
 **View-once media**:
@@ -170,7 +170,7 @@ The view of a profile that shows everything: name, photos, bio, intro, status, i
 _Avoid_: Full profile, shown in full (as a thing a member owns)
 
 **Anonymous card**:
-The view that shows only interest tags, intro, status, a rounded distance, the lifestyle details (goal, kids, drinking, smoking, exercise, pets, languages) and the **Quiz percentage**. It hides name, photos, bio, profile prompts, voice intro, height, job, education, hometown and zodiac. In the Hotel guest feed it also shows the hotel name and the guest's **Stay purpose**. A **Random pairing** partner is shown an even smaller card: interest tags only.
+The view that shows only interest tags, intro, status, a rounded distance, the lifestyle details (goal, kids, drinking, smoking, exercise, pets, languages) and the **Quiz percentage**. It hides name, photos, bio, profile prompts, voice intro, height, job, education, hometown and zodiac. In the Hotel guest feed it also shows the hotel name and the guest's **Stay purpose**. A **Random pairing** partner is shown an even smaller card: only the interests you share with them. An anonymous member of a group you are not in is shown only as "Anonymous", by an alias scoped to that group (`member:<group>:<n>`); n is join order and may shift when a member leaves, so it is not a stable identity.
 _Avoid_: Blurred profile
 
 **Member card**:
@@ -255,7 +255,7 @@ A two-word nickname (an adjective and a noun) picked at random for the author of
 _Avoid_: Handle, username
 
 **Drink**:
-A small anonymous hello that one **Guest** sends another at the same hotel by tapping their card and confirming. The recipient sees "Someone bought you a drink" from an anonymous guest in the Drinks tab, with no name and no way to reply; they can send a drink of their own. A Drink never creates a **Match**, a **Conversation** or a **Like**. It can go to any other Guest who is **Email confirmed**, is on a current stay at that hotel and has no block with the sender either way, including a Guest the sender is already matched with. One Drink per sender and recipient per stay; a new stay starts the count again. The recipient's app is never given anything that identifies the sender; if a Drink is reported, staff find the sender from its id, and each lookup is audited (decision 249).
+A small anonymous hello that one **Guest** sends another at the same hotel by tapping their card and confirming. The recipient sees "Someone bought you a drink" from an anonymous guest in the Drinks tab, with no name and no way to reply; they can send a drink of their own. A Drink never creates a **Match**, a **Conversation** or a **Like**. It can go to any other Guest who is **Email confirmed**, is on a current stay at that hotel and has no block with the sender either way, including a Guest the sender is already matched with. One Drink per sender and recipient per stay; a new stay starts the count again. The recipient's app is never given anything that identifies the sender. The recipient can report a Drink from the Drinks tab without learning who sent it: the server files the report against the sender at that moment. The private note of who sent it is kept for 30 days after the sender's stay ends, and longer while an open report is about it; staff can look the sender up from the Drink's id, and each lookup is audited (decision 249).
 
 **Missed connection**:
 A **Post** by a guest on a **Hotel stay** about someone they noticed there. Only a member on a Hotel stay at the same hotel who is **Email confirmed** can reply "that's me", never the author and never someone either side has blocked.
@@ -346,9 +346,9 @@ These features were removed from the first launch on 2026-10-29 (decision 245). 
 - **Audio room**: Removed from MVP (2026-10-29). See FEATURES.md.
 - **Host payout** and **Partner booking**: Removed from MVP (2026-10-29). See FEATURES.md.
 
-Parked, not removed:
+Deprecated, no longer collected:
 
-- **Looking for** (a stored value of men, women or everyone, set by a dropdown on Edit profile): nothing reads it. It is not used to show, hide or match anyone, so a member who sets it gets no effect. It is also personal data collected for no use. It is not a glossary term and must not be built on; the owner decides whether to stop collecting it (see the open decision in `docs/SECURITY_AUDIT.md`). The relationship goal is **Goal**.
+- **Looking for** (a value of men, women or everyone that Edit profile once saved): nothing ever read it, so setting it did nothing, and it is close to sexual-orientation data. The app no longer asks for it, the server accepts and drops it from older app builds, and it is no longer returned or exported. Values saved earlier stay in the database untouched until the owner approves a purge with a backup (decision 253). It is not a glossary term and must not be built on. The relationship goal is **Goal**.
 
 ## Decided, not yet built
 
@@ -363,4 +363,3 @@ Remove each one when the code does it.
 - Should members be able to say which genders they want to see, and should that work in both directions? Today only a one-way **Gender** filter the viewer sets exists.
 - Should ConnectMe ever contact emergency services itself, or only its member's trusted contacts? Today it never does, and the alert email tells the contact to.
 - Should a **Trusted contact** be able to withdraw themselves, for example with a link in every email? Today only the member can remove them, and the first email says to ignore it if unwanted.
-- Should a **Drink** be reportable from the app? Today the recipient has no way to, and the record is deleted 24 hours after the stay ends (decision 249).

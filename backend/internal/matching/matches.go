@@ -135,6 +135,13 @@ func (s *Service) Matches(ctx context.Context, userID string, limit, offset int)
 			timers = rt
 		}
 	}
+	var myTags []string
+	for _, r := range recs {
+		if r.origin == "random" {
+			myTags, _ = s.users.TagsOf(ctx, userID)
+			break
+		}
+	}
 	out := []MatchView{}
 	for _, r := range recs {
 		if rt, ok := timers[r.view.MatchID]; ok {
@@ -152,7 +159,7 @@ func (s *Service) Matches(ctx context.Context, userID string, limit, offset int)
 		if r.origin == "random" {
 			// A stranger from the random queue stays unidentifiable by reference
 			// or by detail until both have revealed (see users.PairingCard).
-			card = users.PairingCard(card, r.view.MatchID)
+			card = users.PairingCard(card, r.view.MatchID, myTags)
 		}
 		r.view.Profile = &card
 		if !card.Anonymous {

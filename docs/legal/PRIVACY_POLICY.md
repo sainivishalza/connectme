@@ -23,7 +23,7 @@ ConnectMe is for adults aged **18 or older**. We ask for your date of birth at s
 We do not sell personal data and do not use it for third-party advertising.
 
 ## 3. Hotel Mode and automatic deletion
-Hotel Mode is tied to a check-in. Data created for it (hotel board posts, hotel matches and their chats) is deleted automatically after you check out, or at a fixed maximum stay if you never check out: [24 hours after checkout / max stay value to confirm]. Deletion also removes related messages and attachments.
+Hotel Mode is tied to a check-in. Data created for it (hotel board posts, hotel matches and their chats) is deleted automatically after you check out, or at a fixed maximum stay if you never check out: [24 hours after checkout / max stay value to confirm]. Deletion also removes related messages and attachments. The one exception is a private note of who sent each anonymous drink: the recipient is never told, but we keep the note for 30 days after the sender's stay ends so that a drink can be reported and traced by our moderators, and for longer only while a report about it is open. Deleting your account deletes that note too.
 
 ## 4. How long we keep data
 - **Account data:** while your account exists.

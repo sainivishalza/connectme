@@ -1,0 +1,10 @@
+# Source files that exist on a developer's disk, are ignored by .gitignore, and
+# are meant to be: Flutter writes them at build time. Anything else that is
+# ignored and looks like source makes ops/ci/check_tracked_source.py fail.
+#
+# Each entry is one exact file path, or one exact directory ending in "/" (every
+# file under it). No patterns. Adding a line needs the code owner's review
+# (.github/CODEOWNERS), and each line needs a reason after "#".
+
+mobile/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java  # written by Flutter at build time
+mobile/ios/Flutter/ephemeral/  # Swift package and helper written by Flutter at build time

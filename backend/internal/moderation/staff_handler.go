@@ -178,3 +178,17 @@ func (h *Handler) revokeSessions(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
+
+func (h *Handler) reportDrink(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Reason string `json:"reason"`
+	}
+	if !decode(w, r, &req) {
+		return
+	}
+	if err := h.svc.ReportDrink(r.Context(), middleware.UserID(r.Context()), chi.URLParam(r, "id"), req.Reason); err != nil {
+		fail(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}

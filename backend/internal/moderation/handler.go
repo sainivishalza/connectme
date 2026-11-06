@@ -33,6 +33,7 @@ func Routes(svc *Service, rdb *redis.Client, secret []byte) http.Handler {
 	r.With(lim("block", 60, time.Hour)).Delete("/blocks/{ref}", h.unblock)
 	r.With(lim("report", 20, time.Hour)).Post("/reports", h.report)
 	r.With(lim("mine", 120, time.Hour)).Get("/reports/mine", h.myReports)
+	r.With(lim("drinkreport", 10, time.Hour)).Post("/drinks/{id}/report", h.reportDrink)
 
 	staff := r.With(auth.RequirePermission(auth.PermReviewReports), lim("staff", 600, time.Hour))
 	staff.Get("/reports", h.list)
@@ -57,6 +58,9 @@ func Routes(svc *Service, rdb *redis.Client, secret []byte) http.Handler {
 	banners.Post("/videos/{id}/approve", h.approveVideo)
 	banners.Post("/forum/{kind}/{id}/remove", h.removeForumPost)
 	r.With(auth.RequirePermission(auth.PermViewAuditLog), lim("audit", 120, time.Hour)).Get("/audit", h.audit)
+	csamAdmin := r.With(auth.RequirePermission(auth.PermViewCSAM), lim("csam", 60, time.Hour))
+	csamAdmin.Get("/csam-hits", h.csamHits)
+	csamAdmin.Post("/csam-hits/{id}/release-hold", h.releaseCSAMHold)
 	r.With(auth.RequirePermission(auth.PermViewAuditLog), lim("revoke", 60, time.Hour)).Post("/users/{ref}/revoke-sessions", h.revokeSessions)
 	return root
 }

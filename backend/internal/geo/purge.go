@@ -91,10 +91,26 @@ func (s *Service) RunOnce(ctx context.Context) (JobResult, error) {
 		if !purged {
 			continue
 		}
+		// The stay's data goes, but a drink it sent is kept (without its stay)
+		// for DrinkRecordRetention so it can still be reported and traced.
+		if _, err := s.db.Exec(ctx, `
+			UPDATE hotel_drinks SET kept_until = COALESCE((SELECT checked_out_at FROM hotel_checkins WHERE id = $1), NOW()) + $2::interval
+			 WHERE checkin_id = $1 AND kept_until IS NULL`, id, DrinkRecordRetention.String()); err != nil {
+			return res, fmt.Errorf("keep drink records: %w", err)
+		}
 		if _, err := s.db.Exec(ctx, `DELETE FROM hotel_checkins WHERE id = $1`, id); err != nil {
 			return res, fmt.Errorf("delete checkin: %w", err)
 		}
 		res.Purged++
+	}
+
+	// Drink records past their retention go, unless an open report is about one.
+	if _, err := s.db.Exec(ctx, `
+		DELETE FROM hotel_drinks d
+		 WHERE d.kept_until IS NOT NULL AND d.kept_until <= NOW()
+		   AND NOT EXISTS (SELECT 1 FROM reports r
+		                    WHERE r.ref_kind = 'drink' AND r.ref_id = d.id AND r.status IN ('open','reviewing'))`); err != nil {
+		return res, fmt.Errorf("purge drink records: %w", err)
 	}
 
 	_, err = s.db.Exec(ctx, `

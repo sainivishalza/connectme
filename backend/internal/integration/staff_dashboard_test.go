@@ -134,7 +134,7 @@ func TestStaffAnalyticsShowFunnelAndDailyActivityAsAggregatesOnly(t *testing.T) 
 		t.Errorf("ordinary member read analytics: %d", code)
 	}
 	a, b := e.user("Funnel A"), e.user("Funnel B")
-	e.swipe(a, b, "like")
+	e.swipe(a, e.refOf(b), "like") // a profile reference, not a user id: the test used to pass only on other tests' swipes
 	code, body := e.callAs("GET", "/moderation/analytics?days=14", nil, mod, "moderator")
 	if code != 200 {
 		t.Fatalf("analytics: %d %s", code, body)

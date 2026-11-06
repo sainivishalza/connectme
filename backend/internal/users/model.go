@@ -46,7 +46,6 @@ type OwnProfile struct {
 	Intro         string         `json:"intro"`
 	Age           int            `json:"age"`
 	Gender        string         `json:"gender,omitempty"`
-	LookingFor    string         `json:"looking_for,omitempty"`
 	Mood          string         `json:"mood,omitempty"`
 	Tags          []string       `json:"tags"`
 	Photos        []PhotoMeta    `json:"photos"`
@@ -64,13 +63,14 @@ type OwnProfile struct {
 
 // UpdateProfileRequest is a partial update: nil fields are left unchanged.
 type UpdateProfileRequest struct {
-	DisplayName *string   `json:"display_name"`
-	Bio         *string   `json:"bio"`
-	Intro       *string   `json:"intro"`
-	Gender      *string   `json:"gender"`
-	LookingFor  *string   `json:"looking_for"`
-	Mood        *string   `json:"mood"`
-	Tags        *[]string `json:"tags"`
+	DisplayName *string `json:"display_name"`
+	Bio         *string `json:"bio"`
+	Intro       *string `json:"intro"`
+	Gender      *string `json:"gender"`
+	// LookingFor is deprecated and ignored: older app builds still send it.
+	LookingFor *string   `json:"looking_for"`
+	Mood       *string   `json:"mood"`
+	Tags       *[]string `json:"tags"`
 }
 
 type SetModeRequest struct {

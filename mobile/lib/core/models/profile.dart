@@ -120,7 +120,6 @@ class OwnProfile {
     this.intro = '',
     this.age = 0,
     this.gender = '',
-    this.lookingFor = '',
     this.mood = '',
     this.tags = const [],
     this.photos = const [],
@@ -149,7 +148,6 @@ class OwnProfile {
   final String intro;
   final int age;
   final String gender;
-  final String lookingFor;
   final String mood;
   final List<String> tags;
   final List<OwnPhoto> photos;
@@ -167,7 +165,6 @@ class OwnProfile {
         intro: jsonString(j['intro']),
         age: jsonInt(j['age']),
         gender: jsonString(j['gender']),
-        lookingFor: jsonString(j['looking_for']),
         mood: jsonString(j['mood']),
         tags: jsonStrings(j['tags']),
         photos: jsonMaps(j['photos']).map((p) => OwnPhoto(jsonString(p['id']), jsonString(p['caption']))).toList(),

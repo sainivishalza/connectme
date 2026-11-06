@@ -55,20 +55,20 @@ func (s *Service) Export(ctx context.Context, userID string) (*Export, error) {
 		"email_verified": verified, "created_at": created, "id_verified": idVerified != nil,
 	}
 
-	var name, bio, intro, gender, looking, mood, mode *string
+	var name, bio, intro, gender, mood, mode *string
 	var tags []string
 	var photos []byte
 	var hasLoc, invisible bool
 	err = s.db.QueryRow(ctx, `
-		SELECT display_name, bio, intro, gender, looking_for, mood, mode, tags, photos,
+		SELECT display_name, bio, intro, gender, mood, mode, tags, photos,
 		       location IS NOT NULL, invisible
 		  FROM profiles WHERE user_id=$1::uuid`, userID).
-		Scan(&name, &bio, &intro, &gender, &looking, &mood, &mode, &tags, &photos, &hasLoc, &invisible)
+		Scan(&name, &bio, &intro, &gender, &mood, &mode, &tags, &photos, &hasLoc, &invisible)
 	if err == nil {
 		var ph []map[string]any
 		_ = json.Unmarshal(photos, &ph)
 		ex.Profile = map[string]any{
-			"display_name": name, "bio": bio, "intro": intro, "gender": gender, "looking_for": looking,
+			"display_name": name, "bio": bio, "intro": intro, "gender": gender,
 			"mood": mood, "mode": mode, "tags": tags, "photo_count": len(ph), "has_location": hasLoc,
 			"invisible": invisible,
 		}

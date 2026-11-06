@@ -2,6 +2,13 @@ name: ci
 on: [push, pull_request]
 permissions: {contents: read}
 jobs:
+  tracked-source:
+    # Fails in seconds when source the app needs is not in git (a broad
+    # .gitignore rule once hid mobile/lib/features/chat/data), before any build.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: python3 ops/ci/check_tracked_source.py
   secrets:
     runs-on: ubuntu-latest
     steps:
@@ -10,6 +17,7 @@ jobs:
       - name: gitleaks (full history; values are redacted in the output)
         run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.18.4 detect --source /repo --redact --no-banner --log-opts="--all"
   backend:
+    needs: tracked-source
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -67,7 +75,39 @@ jobs:
         with: {node-version: 22}
       - run: cd realtime && npm ci && npm test
       - run: cd realtime && npm audit --omit=dev
+  android-build:
+    # The debug APK is built twice: as a developer without the Firebase file
+    # would (the Google services plugin stays off and the app runs with no push),
+    # and with a placeholder file (no real key) so that the plugin runs and the
+    # push code is compiled. The real google-services.json is never committed.
+    needs: tracked-source
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        firebase_file: [none, placeholder]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with: {channel: stable}
+      - name: Use the runner's JDK 17
+        run: echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+      - name: A placeholder Firebase file (project connectme-ci-placeholder, no real key)
+        if: matrix.firebase_file == 'placeholder'
+        run: cp mobile/android/app/google-services.ci.json mobile/android/app/google-services.json
+      - run: cd mobile && flutter pub get && flutter build apk --debug
+      - name: The Firebase plugin ran if and only if the file was there
+        run: |
+          python3 - <<'PY'
+          import sys, zipfile
+          arsc = zipfile.ZipFile("mobile/build/app/outputs/flutter-apk/app-debug.apk").read("resources.arsc")
+          ran = b"google_app_id" in arsc
+          want = "${{ matrix.firebase_file }}" == "placeholder"
+          print("plugin ran:", ran, "expected:", want)
+          sys.exit(0 if ran == want else 1)
+          PY
   mobile:
+    needs: tracked-source
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

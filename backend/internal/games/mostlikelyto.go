@@ -3,8 +3,11 @@ package games
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"math/big"
+	"sort"
 	"time"
 
 	"connectme/internal/users"
@@ -42,7 +45,8 @@ var mostLikelyTo = []string{
 }
 
 // MLTCandidate is one member who can be voted for. Names appear only for
-// people shown in full; the rest are "Member".
+// people shown in full; the rest are "Member". ID is a handle that is good for
+// this round only (see mltHandle): it is never a profile reference.
 type MLTCandidate struct {
 	ID    string `json:"id"`
 	Label string `json:"label"`
@@ -70,31 +74,60 @@ func (s *Service) otherRoundRunning(ctx context.Context, groupMatchID, mine stri
 	return n > 0
 }
 
-func (s *Service) mltCandidates(ctx context.Context, groupMatchID string) ([]MLTCandidate, error) {
+// mltHandle names a candidate for one round. A profile's reference is the same
+// value in the nearby feed, in a match and in the hotel feed, so listing members
+// by it would let anyone in a group match compare an anonymous member with the
+// anonymous cards around them. The handle is a hash of the round's private salt
+// and the member's id: it cannot be turned back into either, cannot be guessed
+// without the salt, and differs from round to round, so it identifies nobody
+// outside the round it was issued in.
+func mltHandle(salt, userID string) string {
+	sum := sha256.Sum256([]byte(salt + ":" + userID))
+	return hex.EncodeToString(sum[:12])
+}
+
+// mltCand is a candidate with the member behind the handle, for use inside the
+// service only. userID never leaves it.
+type mltCand struct {
+	userID string
+	handle string
+	label  string
+}
+
+func (s *Service) mltCandidates(ctx context.Context, groupMatchID, salt string) ([]mltCand, error) {
 	rows, err := s.db.Query(ctx, `
-		SELECT p.public_ref::text, CASE WHEN p.mode='open' AND NOT p.invisible AND COALESCE(p.display_name,'') <> '' THEN p.display_name ELSE 'Member' END
+		SELECT m.user_id::text, CASE WHEN p.mode='open' AND NOT p.invisible AND COALESCE(p.display_name,'') <> '' THEN p.display_name ELSE 'Member' END
 		  FROM group_matches gm
 		  JOIN group_members m ON m.group_id IN (gm.group_a, gm.group_b)
 		  JOIN profiles p ON p.user_id = m.user_id
-		 WHERE gm.id=$1::uuid ORDER BY p.public_ref`, groupMatchID)
+		 WHERE gm.id=$1::uuid`, groupMatchID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var out []MLTCandidate
-	n := 0
+	var out []mltCand
 	for rows.Next() {
-		var c MLTCandidate
-		if err := rows.Scan(&c.ID, &c.Label); err != nil {
+		var c mltCand
+		if err := rows.Scan(&c.userID, &c.label); err != nil {
 			return nil, err
 		}
-		if c.Label == "Member" {
-			n++
-			c.Label = "Member " + string(rune('A'+(n-1)%26))
-		}
+		c.handle = mltHandle(salt, c.userID)
 		out = append(out, c)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	// Ordered by handle, which is meaningless outside this round, so the order
+	// says nothing about who is who.
+	sort.Slice(out, func(i, j int) bool { return out[i].handle < out[j].handle })
+	n := 0
+	for i := range out {
+		if out[i].label == "Member" {
+			n++
+			out[i].label = "Member " + string(rune('A'+(n-1)%26))
+		}
+	}
+	return out, nil
 }
 
 // MLTState returns the running round, or the one that just finished.
@@ -103,13 +136,13 @@ func (s *Service) MLTState(ctx context.Context, userID, groupMatchID string) (*M
 	if err != nil {
 		return nil, err
 	}
-	var id string
+	var id, salt string
 	var q int
 	var created time.Time
 	var closed *time.Time
 	err = s.db.QueryRow(ctx, `
-		SELECT id::text, question, created_at, closed_at FROM group_polls
-		 WHERE group_match_id=$1::uuid AND kind='mlt' ORDER BY created_at DESC LIMIT 1`, groupMatchID).Scan(&id, &q, &created, &closed)
+		SELECT id::text, question, created_at, closed_at, salt FROM group_polls
+		 WHERE group_match_id=$1::uuid AND kind='mlt' ORDER BY created_at DESC LIMIT 1`, groupMatchID).Scan(&id, &q, &created, &closed, &salt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return &MLTState{Members: members}, nil
 	}
@@ -118,7 +151,7 @@ func (s *Service) MLTState(ctx context.Context, userID, groupMatchID string) (*M
 	}
 	var voted int
 	var mine *string
-	if err := s.db.QueryRow(ctx, `SELECT COUNT(*)::int, (SELECT p.public_ref::text FROM group_poll_votes mv JOIN profiles p ON p.user_id = mv.voted_for WHERE mv.poll_id=$1::uuid AND mv.user_id=$2::uuid) FROM group_poll_votes WHERE poll_id=$1::uuid`, id, userID).Scan(&voted, &mine); err != nil {
+	if err := s.db.QueryRow(ctx, `SELECT COUNT(*)::int, (SELECT mv.voted_for::text FROM group_poll_votes mv WHERE mv.poll_id=$1::uuid AND mv.user_id=$2::uuid) FROM group_poll_votes WHERE poll_id=$1::uuid`, id, userID).Scan(&voted, &mine); err != nil {
 		return nil, err
 	}
 	if closed == nil && (voted >= members || time.Since(created) > wyrOpenFor) {
@@ -133,15 +166,15 @@ func (s *Service) MLTState(ctx context.Context, userID, groupMatchID string) (*M
 	}
 	st := &MLTState{Active: true, PollID: id, Prompt: mostLikelyTo[q%len(mostLikelyTo)], Closed: closed != nil, Members: members, Voted: voted}
 	if mine != nil {
-		st.MyVote = *mine
+		st.MyVote = mltHandle(salt, *mine)
 	}
-	cands, err := s.mltCandidates(ctx, groupMatchID)
+	cands, err := s.mltCandidates(ctx, groupMatchID, salt)
 	if err != nil {
 		return nil, err
 	}
 	counts := map[string]int{}
 	if mine != nil || closed != nil {
-		rows, err := s.db.Query(ctx, `SELECT p.public_ref::text, COUNT(*)::int FROM group_poll_votes v JOIN profiles p ON p.user_id = v.voted_for WHERE v.poll_id=$1::uuid GROUP BY p.public_ref`, id)
+		rows, err := s.db.Query(ctx, `SELECT voted_for::text, COUNT(*)::int FROM group_poll_votes WHERE poll_id=$1::uuid GROUP BY voted_for`, id)
 		if err != nil {
 			return nil, err
 		}
@@ -153,12 +186,16 @@ func (s *Service) MLTState(ctx context.Context, userID, groupMatchID string) (*M
 			}
 		}
 		rows.Close()
-		for i := range cands {
-			n := counts[cands[i].ID]
-			cands[i].Count = &n
-		}
 	}
-	st.Candidates = cands
+	st.Candidates = make([]MLTCandidate, 0, len(cands))
+	for _, c := range cands {
+		mc := MLTCandidate{ID: c.handle, Label: c.label}
+		if mine != nil || closed != nil {
+			n := counts[c.userID]
+			mc.Count = &n
+		}
+		st.Candidates = append(st.Candidates, mc)
+	}
 	if closed == nil {
 		end := created.Add(wyrOpenFor)
 		st.EndsAt = &end
@@ -215,7 +252,8 @@ func (s *Service) StartMLT(ctx context.Context, userID, groupMatchID string) (*M
 	return s.MLTState(ctx, userID, groupMatchID)
 }
 
-// VoteMLT records who the caller picked. The first vote stands.
+// VoteMLT records who the caller picked, by the handle this round issued. The
+// first vote stands. A profile reference is not a handle and is refused.
 func (s *Service) VoteMLT(ctx context.Context, userID, groupMatchID, pollID, candidate string) (*MLTState, error) {
 	if _, err := s.wyrAccess(ctx, userID, groupMatchID); err != nil {
 		return nil, err
@@ -223,25 +261,32 @@ func (s *Service) VoteMLT(ctx context.Context, userID, groupMatchID, pollID, can
 	if _, err := uuid.Parse(pollID); err != nil {
 		return nil, ErrNotFound
 	}
-	if _, err := uuid.Parse(candidate); err != nil {
-		return nil, users.ValidationError{Msg: "choose someone in this group"}
+	var salt string
+	err := s.db.QueryRow(ctx, `SELECT salt FROM group_polls WHERE id=$1::uuid AND group_match_id=$2::uuid AND kind='mlt'`, pollID, groupMatchID).Scan(&salt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
 	}
-	cands, err := s.mltCandidates(ctx, groupMatchID)
 	if err != nil {
 		return nil, err
 	}
-	known := false
-	for _, c := range cands {
-		known = known || c.ID == candidate
+	cands, err := s.mltCandidates(ctx, groupMatchID, salt)
+	if err != nil {
+		return nil, err
 	}
-	if !known {
+	chosen := ""
+	for _, c := range cands {
+		if c.handle == candidate {
+			chosen = c.userID
+		}
+	}
+	if chosen == "" {
 		return nil, users.ValidationError{Msg: "choose someone in this group"}
 	}
 	tag, err := s.db.Exec(ctx, `
 		INSERT INTO group_poll_votes (poll_id, user_id, choice, voted_for)
-		SELECT p.id, $3::uuid, 'a', (SELECT user_id FROM profiles WHERE public_ref=$4::uuid) FROM group_polls p
+		SELECT p.id, $3::uuid, 'a', $4::uuid FROM group_polls p
 		 WHERE p.id=$1::uuid AND p.group_match_id=$2::uuid AND p.kind='mlt' AND p.closed_at IS NULL AND p.created_at > NOW() - make_interval(secs => $5)
-		ON CONFLICT DO NOTHING`, pollID, groupMatchID, userID, candidate, wyrOpenFor.Seconds())
+		ON CONFLICT DO NOTHING`, pollID, groupMatchID, userID, chosen, wyrOpenFor.Seconds())
 	if err != nil {
 		return nil, err
 	}

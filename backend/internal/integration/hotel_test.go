@@ -191,12 +191,16 @@ func TestHotelLifecycleAndAutoDelete(t *testing.T) {
 		"match":       fmt.Sprintf(`SELECT COUNT(*) FROM matches WHERE id='%s'`, m.MatchID),
 		"reveal":      fmt.Sprintf(`SELECT COUNT(*) FROM reveal_consents WHERE match_id='%s'`, m.MatchID),
 		"board posts": fmt.Sprintf(`SELECT COUNT(*) FROM hotel_board_posts WHERE user_id='%s'`, u1),
-		"drinks":      fmt.Sprintf(`SELECT COUNT(*) FROM hotel_drinks WHERE from_id='%s'`, u1),
 		"swipes":      fmt.Sprintf(`SELECT COUNT(*) FROM swipes WHERE actor_id='%s' AND target_id='%s'`, u1, u2),
 	} {
 		if n := e.count(q); n != 0 {
 			t.Errorf("%s survived the purge (%d rows)", name, n)
 		}
+	}
+	// A drink the stay sent is the one exception: its record (not its stay) is
+	// kept for 30 days so it can still be reported, and is never shown to u2.
+	if n := e.count(`SELECT COUNT(*) FROM hotel_drinks WHERE from_id=$1 AND checkin_id IS NULL AND kept_until BETWEEN NOW() + INTERVAL '29 days' AND NOW() + INTERVAL '31 days'`, u1); n != 1 {
+		t.Errorf("the drink's record must outlive the stay's other data by 30 days from checkout, got %d", n)
 	}
 	// u2's own stay and global profile are untouched.
 	if e.count(`SELECT COUNT(*) FROM hotel_checkins WHERE user_id=$1 AND checked_out_at IS NULL`, u2) != 1 ||

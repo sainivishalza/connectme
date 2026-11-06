@@ -24,6 +24,7 @@ const (
 	PermBanUser       Permission = "users:ban"
 	PermManageHotels  Permission = "hotels:manage"
 	PermViewAuditLog  Permission = "audit:view"
+	PermViewCSAM      Permission = "csam:view" // the CSAM trail: read it, release a legal hold. Admins only.
 )
 
 // denialRecorder is told when a signed-in member is refused a staff-only route.
@@ -56,7 +57,7 @@ var rank = map[Role]int{RoleUser: 1, RoleModerator: 2, RoleAdmin: 3}
 // permissions is the permission matrix. Unknown roles get nothing.
 var permissions = map[Role]map[Permission]bool{
 	RoleModerator: {PermReviewReports: true, PermBanUser: true},
-	RoleAdmin:     {PermReviewReports: true, PermBanUser: true, PermManageHotels: true, PermViewAuditLog: true},
+	RoleAdmin:     {PermReviewReports: true, PermBanUser: true, PermManageHotels: true, PermViewAuditLog: true, PermViewCSAM: true},
 }
 
 // Can reports whether a role holds a permission.

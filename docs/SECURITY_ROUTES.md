@@ -198,6 +198,9 @@ Generated from the running router by `UPDATE_SECURITY_ROUTES=1 go test ./interna
 | GET | `/moderation/audit` | staff | admin | 120 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | DELETE | `/moderation/blocks/{ref}` | user | user | 60 | caller's own block list |
 | POST | `/moderation/blocks` | user | user | 60 | n/a: acts on the caller's own data (user id comes from the signed token) |
+| POST | `/moderation/csam-hits/{id}/release-hold` | staff | admin | 60 | reviewed: csam:view permission (admins only, enforced in middleware); every read and every hold release is written to the staff audit log |
+| GET | `/moderation/csam-hits` | staff | admin | 60 | n/a: acts on the caller's own data (user id comes from the signed token) |
+| POST | `/moderation/drinks/{id}/report` | user | user | 10 | reviewed: SQL filters id AND to_id = caller (only the recipient); anyone else gets 404 |
 | GET | `/moderation/drinks/{id}/sender` | staff | moderator | 600 | staff role enforced in middleware; per-object staff actions are audited |
 | POST | `/moderation/forum/{kind}/{id}/remove` | staff | moderator | 600 | staff role enforced in middleware; per-object staff actions are audited |
 | POST | `/moderation/live/{id}/end` | staff | moderator | 600 | staff role enforced in middleware; per-object staff actions are audited |

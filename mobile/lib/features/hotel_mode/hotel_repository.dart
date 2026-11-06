@@ -43,6 +43,11 @@ class HotelRepository {
   Future<void> sendDrink(String hotelId, String toRef) =>
       _api.post('/geo/hotels/$hotelId/drink', body: {'to_ref': toRef});
 
+  /// Reports a drink without learning who sent it: the server finds the sender
+  /// and files the report against them.
+  Future<void> reportDrink(String drinkId, String reason) =>
+      _api.post('/moderation/drinks/$drinkId/report', body: {'reason': reason});
+
   /// The ids of the drinks this guest was sent. A drink names nobody: the
   /// server sends no identifier of the sender, so there is nothing to show or leak.
   Future<List<String>> receivedDrinks(String hotelId) async => [

@@ -102,7 +102,7 @@ func (s *Service) Analytics(ctx context.Context, days int) (*Analytics, error) {
 	rows.Close()
 	rr, err := s.db.Query(ctx, `
 		SELECT reason, COUNT(*)::int FROM reports
-		 WHERE reason <> 'auto_review' AND created_at >= NOW() - make_interval(days => $1)
+		 WHERE reason NOT IN ('auto_review','csam_hit') AND created_at >= NOW() - make_interval(days => $1)
 		 GROUP BY reason ORDER BY 2 DESC, 1 LIMIT 10`, days)
 	if err != nil {
 		return nil, err

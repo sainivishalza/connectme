@@ -1,12 +1,13 @@
 package users
 
 import (
-	"connectme/internal/csam"
 	"bytes"
+	"connectme/internal/csam"
 	"context"
 	"encoding/json"
 	"fmt"
 	"image"
+	"log/slog"
 	"os"
 	"strings"
 	"testing"
@@ -323,5 +324,35 @@ func TestScannerOutageRefusesTheUploadAndStoresNothing(t *testing.T) {
 	_ = e.db.QueryRow(context.Background(), `SELECT COUNT(*) FROM csam_hits WHERE user_id=$1::uuid`, u).Scan(&n)
 	if n != 0 {
 		t.Fatal("an outage is not a hit")
+	}
+}
+
+// A CSAM match is recorded in the database, where the member's id belongs: a
+// row that can be controlled. The log line that announces it names the record,
+// not the person, because a log line is free text that travels.
+func TestCSAMHitLogNamesTheRecordNotThePerson(t *testing.T) {
+	var buf bytes.Buffer
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+
+	e := setup(t, rejectAll{})
+	u := e.user(true, "Gina", "b")
+	if c, b := e.upload(u, jpegBytes(64, 64)); c != 422 {
+		t.Fatalf("scan match: %d %s", c, b)
+	}
+	var hitID string
+	if err := e.db.QueryRow(context.Background(), `SELECT id::text FROM csam_hits WHERE user_id=$1::uuid`, u).Scan(&hitID); err != nil {
+		t.Fatalf("the hit must be recorded: %v", err)
+	}
+	out := buf.String()
+	if !strings.Contains(out, "csam: match recorded") {
+		t.Fatalf("the match must still be announced in the log: %s", out)
+	}
+	if strings.Contains(out, u) {
+		t.Errorf("the log line names the member: %s", out)
+	}
+	if !strings.Contains(out, hitID) {
+		t.Errorf("the log line should name the csam_hits record so staff can find it: %s", out)
 	}
 }

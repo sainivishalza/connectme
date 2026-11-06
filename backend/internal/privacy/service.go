@@ -19,6 +19,8 @@ import (
 var (
 	ErrBadPassword  = errors.New("incorrect password")
 	ErrStaffAccount = errors.New("staff accounts must be demoted before erasure")
+	// ErrLegalHold: the account may not be deleted. The message must not say why.
+	ErrLegalHold = errors.New("this account cannot be deleted right now; please contact support")
 	ErrNotFound     = errors.New("not found")
 )
 
@@ -92,6 +94,15 @@ func (s *Service) Erase(ctx context.Context, userID, password string) error {
 	}
 	if role != "user" {
 		return ErrStaffAccount
+	}
+	// A legal hold comes before any purge, any cancellation and any deletion: a
+	// hit is evidence, and erasing the account would sever it from the person.
+	var held bool
+	if err := s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM csam_hits WHERE user_id=$1::uuid AND hold_released_at IS NULL)`, userID).Scan(&held); err != nil {
+		return err
+	}
+	if held {
+		return ErrLegalHold
 	}
 
 	if s.billing != nil {

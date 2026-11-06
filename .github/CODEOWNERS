@@ -1,0 +1,10 @@
+# Files that decide what the checks let through. A change to one of them needs
+# the owner's review, because quietly widening them weakens the checks. This only
+# bites once branch protection on the default branch requires a code-owner review
+# (a GitHub setting; see docs/SECURITY_AUDIT.md).
+/.github/                         @sainivishalza
+/.gitignore                       @sainivishalza
+/.gitleaksignore                  @sainivishalza
+/.githooks/                       @sainivishalza
+/ops/ci/                          @sainivishalza
+/mobile/android/app/google-services.ci.json @sainivishalza

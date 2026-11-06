@@ -203,7 +203,7 @@ func (s *Service) load(ctx context.Context, groupID string) (*Group, error) {
 // withMembers attaches each member as the viewer is allowed to see them.
 func (s *Service) withMembers(ctx context.Context, viewerID string, g *Group) (*Group, error) {
 	rows, err := s.db.Query(ctx,
-		`SELECT user_id::text FROM group_members WHERE group_id=$1::uuid ORDER BY joined_at`, g.ID)
+		`SELECT user_id::text FROM group_members WHERE group_id=$1::uuid ORDER BY joined_at, user_id`, g.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -218,13 +218,24 @@ func (s *Service) withMembers(ctx context.Context, viewerID string, g *Group) (*
 	}
 	rows.Close()
 	g.Members = []users.PublicProfile{}
+	viewerIn := false
 	for _, id := range ids {
+		if id == viewerID {
+			viewerIn = true
+		}
+	}
+	for i, id := range ids {
 		card, err := s.users.Card(ctx, viewerID, id, "")
 		if errors.Is(err, users.ErrNotFound) {
 			continue
 		}
 		if err != nil {
 			return nil, err
+		}
+		if !viewerIn {
+			// Someone else's group: an anonymous member is only "Anonymous".
+			g.Members = append(g.Members, users.OtherGroupMemberCard(*card, g.ID, i))
+			continue
 		}
 		g.Members = append(g.Members, *card)
 	}

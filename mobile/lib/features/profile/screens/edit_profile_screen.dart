@@ -54,7 +54,6 @@ class _EditProfileFormState extends ConsumerState<EditProfileForm> {
   late final _tagInput = TextEditingController();
   late List<String> _tags = [...widget.profile.tags];
   late String _gender = widget.profile.gender;
-  late String _lookingFor = widget.profile.lookingFor;
   bool _busy = false;
 
   @override
@@ -84,7 +83,6 @@ class _EditProfileFormState extends ConsumerState<EditProfileForm> {
         'mood': _mood.text,
         'tags': _tags,
         if (_gender.isNotEmpty) 'gender': _gender,
-        if (_lookingFor.isNotEmpty) 'looking_for': _lookingFor,
       });
       ref.invalidate(meProvider);
     });
@@ -163,18 +161,6 @@ class _EditProfileFormState extends ConsumerState<EditProfileForm> {
                   DropdownMenuItem(value: 'other', child: Text('Other')),
                 ],
                 onChanged: (v) => setState(() => _gender = v ?? ''),
-              ),
-              const SizedBox(height: Space.x4),
-              DropdownButtonFormField<String>(
-                initialValue: _lookingFor.isEmpty ? null : _lookingFor,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Looking for'),
-                items: const [
-                  DropdownMenuItem(value: 'women', child: Text('Women')),
-                  DropdownMenuItem(value: 'men', child: Text('Men')),
-                  DropdownMenuItem(value: 'everyone', child: Text('Everyone')),
-                ],
-                onChanged: (v) => setState(() => _lookingFor = v ?? ''),
               ),
             ]),
           ),

@@ -50,6 +50,25 @@ storage. The server then:
 Nothing is auto-deleted. The hit record survives account erasure (`user_id` is
 set to null, the hash stays).
 
+The log line names the `csam_hits` record, never the member (decision 261). The
+member's id is kept in the `csam_hits` row and in the staff report.
+
+## The trail (migration 078, decisions 261 and 262)
+
+- **No filing adapter yet, and the process cannot start without one when
+  scanning is on.** `CSAM_REPORTER` must name an adapter whenever
+  `CSAM_PROVIDER` is not `stub`; `stub` files nothing and is for development.
+  A hit nobody files stays visibly unfiled (`csam_hits.filed_at` is null).
+- **Named access.** Only the permission `csam:view` (admins) reads the trail
+  (`GET /moderation/csam-hits`), every read is audited, and the `csam_hit`
+  report is hidden from the ordinary moderation views.
+- **Append-only, indefinite.** The table cannot be edited or deleted; only the
+  filing reference and the hold release can be set, once. Retention is
+  indefinite until counsel sets a period.
+- **Legal hold.** An account with an unreleased hit cannot be erased (the
+  endpoint refuses, and so does the database). Counsel's exception is
+  `POST /moderation/csam-hits/{id}/release-hold` with a counsel reference.
+
 ## What engineering does **not** do, and counsel must decide
 
 - Whether and how to **report** a match, to whom, and within what time.

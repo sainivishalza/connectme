@@ -168,6 +168,9 @@ Do not edit by hand. **Auth** is `public` only for the allowlist enforced by the
 | POST | `/moderation/forum/{kind}/{id}/remove` | staff |
 | GET | `/moderation/members` | staff |
 | POST | `/moderation/posts/{id}/remove` | staff |
+| POST | `/moderation/drinks/{id}/report` | user |
+| GET | `/moderation/csam-hits` | admin (csam:view) |
+| POST | `/moderation/csam-hits/{id}/release-hold` | admin (csam:view) |
 | GET | `/moderation/drinks/{id}/sender` | staff |
 | GET | `/moderation/queue` | staff |
 | GET | `/moderation/reports/mine` | user |

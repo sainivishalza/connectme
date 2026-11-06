@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"io"
-	"log/slog"
 	"time"
 
 	"connectme/internal/users"
@@ -147,9 +146,10 @@ const MaxDisappearingLifetime = 30 * 24 * time.Hour
 
 // sweepOverdueDisappearing deletes timer messages (text or media, one-to-one
 // or group) sent more than MaxDisappearingLifetime ago, with their attachments.
-// Messages already that old when this first runs are swept too. A conversation
-// with an open report between its two members is left alone until the report
-// is closed, and the pause is logged (counts only, no ids of people).
+// Messages already that old when this first runs are swept too. There is no
+// exception for reported conversations: the server holds ciphertext only the
+// two members can open, so keeping it would give staff nothing to read and only
+// leave unread content alive; a report carries the reporter's own evidence.
 func (s *Service) sweepOverdueDisappearing(ctx context.Context, now time.Time) (int64, error) {
 	cur, err := s.messages.Find(ctx, bson.M{
 		"burn_after_s": bson.M{"$gt": 0},
@@ -165,24 +165,8 @@ func (s *Service) sweepOverdueDisappearing(ctx context.Context, now time.Time) (
 	if len(overdue) == 0 {
 		return 0, nil
 	}
-	seen := map[string]bool{}
-	var matchIDs []string
+	var deleted int64
 	for _, d := range overdue {
-		if !seen[d.MatchID] {
-			seen[d.MatchID] = true
-			matchIDs = append(matchIDs, d.MatchID)
-		}
-	}
-	frozen, err := s.matchesWithOpenReport(ctx, matchIDs)
-	if err != nil {
-		return 0, err
-	}
-	var deleted, kept int64
-	for _, d := range overdue {
-		if frozen[d.MatchID] {
-			kept++
-			continue
-		}
 		if d.MediaID != "" {
 			if err := s.blobs.Delete(ctx, d.MediaID); err != nil {
 				return deleted, err
@@ -196,35 +180,7 @@ func (s *Service) sweepOverdueDisappearing(ctx context.Context, now time.Time) (
 		}
 		deleted++
 	}
-	if kept > 0 {
-		slog.Info("chat: overdue disappearing messages kept while a report is open", "messages", kept, "conversations", len(frozen))
-	}
 	return deleted, nil
-}
-
-// matchesWithOpenReport returns the matches (two-person) whose two members have
-// a report between them that staff have not yet closed.
-func (s *Service) matchesWithOpenReport(ctx context.Context, matchIDs []string) (map[string]bool, error) {
-	rows, err := s.db.Query(ctx, `
-		SELECT m.id::text FROM matches m
-		 WHERE m.id::text = ANY($1::text[])
-		   AND EXISTS (SELECT 1 FROM reports r
-		                WHERE r.status IN ('open','reviewing')
-		                  AND ((r.reporter_id = m.user1_id AND r.reported_id = m.user2_id)
-		                    OR (r.reporter_id = m.user2_id AND r.reported_id = m.user1_id)))`, matchIDs)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := map[string]bool{}
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		out[id] = true
-	}
-	return out, rows.Err()
 }
 
 // sweepInactiveMatches removes conversations whose match ended (unmatch,

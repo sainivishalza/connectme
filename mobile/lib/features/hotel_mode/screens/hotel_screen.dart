@@ -10,6 +10,7 @@ import '../../../shared/widgets/brand_hero.dart';
 import '../../../shared/widgets/pill_tabs.dart';
 import '../../../shared/widgets/reveal.dart';
 import '../../../shared/widgets/states.dart';
+import '../../chat/widgets/chat_sheets.dart' show pickReportReason;
 import '../../discovery/discovery_repository.dart';
 import '../../discovery/widgets/profile_card.dart';
 import '../../profile/profile_repository.dart';
@@ -241,7 +242,10 @@ class _Guests extends ConsumerWidget {
       builder: (d) => AlertDialog(
         key: const Key('drink_confirm'),
         title: const Text('Send an anonymous drink?'),
-        content: const Text('They will see that a guest at the hotel bought them a drink, not who.'),
+        content: const Text(
+          'They will see that a guest at the hotel bought them a drink, not who. '
+          'So that a drink can be reported, we keep a private note of who sent it for 30 days after your stay.',
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: Text(AppLocalizations.of(c)?.sNotNow ?? 'Not now')),
           FilledButton(key: const Key('drink_send'), onPressed: () => Navigator.pop(d, true), child: const Text('Send drink')),
@@ -335,8 +339,23 @@ class _Drinks extends ConsumerWidget {
       emptyTitle: 'No drinks yet',
       emptyMessage: 'Tap a guest in the Guests tab to buy them a drink.',
       emptyIcon: Icons.local_bar_outlined,
-      itemBuilder: (_, from) => const Card(
-        child: ListTile(leading: Icon(Icons.local_bar), title: Text('Someone bought you a drink'), subtitle: Text('Anonymous guest')),
+      itemBuilder: (c, id) => Card(
+        child: ListTile(
+          leading: const Icon(Icons.local_bar),
+          title: const Text('Someone bought you a drink'),
+          subtitle: const Text('Anonymous guest'),
+          trailing: IconButton(
+            key: Key('report_drink_$id'),
+            tooltip: 'Report this drink',
+            icon: const Icon(Icons.flag_outlined),
+            onPressed: () async {
+              final reason = await pickReportReason(c);
+              if (reason == null || !c.mounted) return;
+              final ok = await guarded(c, () => ref.read(hotelRepositoryProvider).reportDrink(id, reason));
+              if (ok && c.mounted) showMessage(c, 'Reported. We will look into it, and you will not be told who sent it.');
+            },
+          ),
+        ),
       ),
     );
   }
@@ -516,7 +535,7 @@ class _HotelIntro extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Text('Anonymous by default. Your stay data auto-deletes 24h after checkout.', style: t.textTheme.bodyMedium),
+          Text('Anonymous by default. Your stay data auto-deletes 24h after checkout, except a private note of drinks you send, kept 30 days so a drink can be reported.', style: t.textTheme.bodyMedium),
         ],
       ),
     );

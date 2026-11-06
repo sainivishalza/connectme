@@ -17,9 +17,8 @@ import (
 )
 
 var (
-	genders     = map[string]bool{"man": true, "woman": true, "nonbinary": true, "other": true}
-	lookingFors = map[string]bool{"men": true, "women": true, "everyone": true}
-	tagRE       = regexp.MustCompile(`^[\p{L}\p{N}][\p{L}\p{N} \-]{0,23}$`)
+	genders = map[string]bool{"man": true, "woman": true, "nonbinary": true, "other": true}
+	tagRE   = regexp.MustCompile(`^[\p{L}\p{N}][\p{L}\p{N} \-]{0,23}$`)
 )
 
 type Service struct {
@@ -28,8 +27,8 @@ type Service struct {
 	scan  MediaScanner
 	now   func() time.Time
 
-	checker ContentChecker // optional AI moderation
-	devBypass bool // development only: screening failures let content through
+	checker   ContentChecker // optional AI moderation
+	devBypass bool           // development only: screening failures let content through
 	revoker   csam.SessionRevoker
 }
 
@@ -42,18 +41,18 @@ func (s *Service) GetMe(ctx context.Context, userID string) (*OwnProfile, error)
 	var (
 		p                          OwnProfile
 		name, bio, intro           *string
-		gender, lookingFor, mood   *string
+		gender, mood               *string
 		photosRaw                  []byte
 		hasLoc, emailOK, idChecked bool
 	)
 	err := s.db.QueryRow(ctx, `
-		SELECT p.public_ref::text, p.mode, p.display_name, p.bio, p.intro, p.gender, p.looking_for,
+		SELECT p.public_ref::text, p.mode, p.display_name, p.bio, p.intro, p.gender,
 		       p.mood, p.tags, p.photos, p.location IS NOT NULL, p.invisible,
 		       date_part('year', age(u.date_of_birth))::int, u.is_verified, u.id_verified_at IS NOT NULL,
 		       COALESCE(p.voice_seconds, 0), p.onboarded_at IS NOT NULL
 		  FROM profiles p JOIN users u ON u.id = p.user_id
 		 WHERE p.user_id = $1`, userID).
-		Scan(&p.Ref, &p.Mode, &name, &bio, &intro, &gender, &lookingFor, &mood,
+		Scan(&p.Ref, &p.Mode, &name, &bio, &intro, &gender, &mood,
 			&p.Tags, &photosRaw, &hasLoc, &p.Invisible, &p.Age, &emailOK, &idChecked, &p.VoiceIntroS, &p.Onboarded)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
@@ -62,7 +61,7 @@ func (s *Service) GetMe(ctx context.Context, userID string) (*OwnProfile, error)
 		return nil, err
 	}
 	p.DisplayName, p.Bio, p.Intro = deref(name), deref(bio), deref(intro)
-	p.Gender, p.LookingFor, p.Mood = deref(gender), deref(lookingFor), deref(mood)
+	p.Gender, p.Mood = deref(gender), deref(mood)
 	p.HasLocation, p.EmailVerified, p.IDVerified = hasLoc, emailOK, idChecked
 	if p.Tags == nil {
 		p.Tags = []string{}
@@ -139,12 +138,10 @@ func (s *Service) UpdateProfile(ctx context.Context, userID string, req UpdatePr
 		}
 		set["gender"] = *req.Gender
 	}
-	if req.LookingFor != nil {
-		if !lookingFors[*req.LookingFor] {
-			return ValidationError{"looking_for must be one of: men, women, everyone"}
-		}
-		set["looking_for"] = *req.LookingFor
-	}
+	// looking_for is deprecated: nothing reads it, so it is no longer collected.
+	// Older app builds still send it, so it is accepted and dropped (no store,
+	// no error). Values saved earlier are left alone until a purge is approved.
+	_ = req.LookingFor
 	if req.Tags != nil {
 		tags, err := normalizeTags(*req.Tags)
 		if err != nil {

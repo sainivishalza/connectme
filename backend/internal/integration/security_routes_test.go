@@ -55,6 +55,8 @@ var ownershipRules = []struct {
 	{regexp.MustCompile(`^/levels/board/`), "aggregate public boards; opt-in per member; blocks applied per viewer"},
 	{regexp.MustCompile(`^/(gifs|sounds)/\{id\}`), "public generated assets"},
 	{regexp.MustCompile(`^/sponsors/\{id\}/click`), "any signed-in user; records a click"},
+	{regexp.MustCompile(`^/moderation/csam-hits`), "reviewed: csam:view permission (admins only, enforced in middleware); every read and every hold release is written to the staff audit log"},
+	{regexp.MustCompile(`^/moderation/drinks/\{id\}/report`), "reviewed: SQL filters id AND to_id = caller (only the recipient); anyone else gets 404"},
 	{regexp.MustCompile(`^/moderation/blocks/\{ref\}`), "caller's own block list"},
 	{regexp.MustCompile(`^/moderation/`), "staff role enforced in middleware; per-object staff actions are audited"},
 	{regexp.MustCompile(`^/idcheck/`), "member: own check; staff: role-gated queue"},

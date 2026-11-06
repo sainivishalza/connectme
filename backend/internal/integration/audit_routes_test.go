@@ -38,7 +38,7 @@ var publicRoutes = map[string]bool{
 // staffRoutes require moderator/admin permissions.
 var staffRoutes = map[string]bool{
 	"GET /moderation/reports": true, "GET /moderation/analytics": true, "GET /moderation/members": true, "POST /moderation/reports/{id}/resolve": true, "POST /geo/hotels": true, "POST /forums/boards": true, 
-	"GET /moderation/stats": true, "GET /moderation/users/{ref}": true, "GET /moderation/drinks/{id}/sender": true,
+	"GET /moderation/stats": true, "GET /moderation/users/{ref}": true, "GET /moderation/drinks/{id}/sender": true, "GET /moderation/csam-hits": true, "POST /moderation/csam-hits/{id}/release-hold": true,
 	"GET /features/admin": true, "PUT /features/admin/{key}": true,
 	"GET /moderation/users/{ref}/photos/{id}": true, "GET /moderation/audit": true,
 	"POST /moderation/users/{ref}/ban": true, "POST /moderation/users/{ref}/unban": true,

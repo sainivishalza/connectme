@@ -68,7 +68,7 @@ Handler _safetyApi({bool contacts = true, bool plans = true}) => (o) async {
       return Reply(404);
     };
 
-OwnProfile _me() => OwnProfile(ref: 'r', mode: 'open', displayName: 'Maya', age: 29, bio: 'Coffee and walks', intro: 'Hello', tags: ['coffee', 'film'], gender: 'woman', lookingFor: 'everyone');
+OwnProfile _me() => OwnProfile(ref: 'r', mode: 'open', displayName: 'Maya', age: 29, bio: 'Coffee and walks', intro: 'Hello', tags: ['coffee', 'film'], gender: 'woman');
 
 void main() {
   group('Safety center', () {
@@ -203,7 +203,8 @@ void main() {
       expect(patches.single['display_name'], 'Maya R');
       expect(patches.single['tags'], ['coffee', 'film']);
       expect(patches.single['gender'], 'woman');
-      expect(patches.single['looking_for'], 'everyone');
+      expect(patches.single.containsKey('looking_for'), isFalse, reason: 'the stored looking-for value is no longer collected');
+      expect(find.text('Looking for'), findsNothing);
       expect(find.text('HOME'), findsOneWidget, reason: 'saving goes back');
       await _end(t);
     });

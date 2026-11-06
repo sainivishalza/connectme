@@ -225,7 +225,11 @@ func (s *Service) session(ctx context.Context, userID, matchID string) (*Session
 	if err != nil {
 		return nil, err
 	}
-	peer := users.PairingCard(*card, matchID)
+	mine, err := s.users.TagsOf(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	peer := users.PairingCard(*card, matchID, mine)
 	return &Session{MatchID: matchID, ExpiresAt: expires, KeptByMe: keptMe, Kept: keptN >= 2, Peer: &peer, Style: style}, nil
 }
 

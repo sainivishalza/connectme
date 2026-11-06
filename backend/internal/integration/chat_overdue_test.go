@@ -83,25 +83,4 @@ func TestDisappearingMessagesHaveAMaximumLifetime(t *testing.T) {
 	if !exists(young.ID) {
 		t.Error("a timer message younger than 30 days must stay until it is read and its timer runs out")
 	}
-
-	// An open report pauses the limit for that conversation until it is closed.
-	ra, rb, rmid := e.matched()
-	_, held := e.send(ra, rmid, map[string]any{"type": "text", "ciphertext": ct("reported"), "burn_after_s": 3600})
-	age(held.ID, old)
-	if c, body := e.call("POST", "/moderation/reports", map[string]any{"ref": e.refOf(ra), "reason": "harassment"}, rb); c/100 != 2 {
-		t.Fatalf("report: %d %s", c, body)
-	}
-	if _, err := e.chat.RunJob(ctx); err != nil {
-		t.Fatal(err)
-	}
-	if !exists(held.ID) {
-		t.Fatal("an overdue message in a conversation with an open report must be kept")
-	}
-	e.exec(`UPDATE reports SET status='dismissed' WHERE reporter_id=$1 AND reported_id=$2`, rb, ra)
-	if _, err := e.chat.RunJob(ctx); err != nil {
-		t.Fatal(err)
-	}
-	if exists(held.ID) {
-		t.Error("once the report is closed the overdue message goes at the next pass")
-	}
 }

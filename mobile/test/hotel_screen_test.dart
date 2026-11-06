@@ -31,6 +31,7 @@ Future<void> _pump(
   Size? size,
   LocationService? location,
   List<PublicProfile> guests = const [],
+  List<String> drinks = const [],
   ApiClient? api,
 }) async {
   t.view.physicalSize = size ?? const Size(800, 1800);
@@ -44,7 +45,7 @@ Future<void> _pump(
       hotelFeedProvider.overrideWith((ref, id) async => guests),
       if (api != null) hotelRepositoryProvider.overrideWithValue(HotelRepository(api)),
       hotelBoardProvider.overrideWith((ref, id) async => <BoardPost>[]),
-      hotelDrinksProvider.overrideWith((ref, id) async => <String>[]),
+      hotelDrinksProvider.overrideWith((ref, id) async => drinks),
     ],
     child: MaterialApp(
       theme: theme ?? AppTheme.light(),
@@ -71,7 +72,7 @@ void main() {
     testWidgets('the intro card gives its explanation the whole card width on your phone', (t) async {
       await _pump(t, size: const Size(320, 704), textScale: 1.15);
       final card = t.getRect(find.byKey(const Key('hotel_intro')));
-      final body = t.getRect(find.text('Anonymous by default. Your stay data auto-deletes 24h after checkout.'));
+      final body = t.getRect(find.text('Anonymous by default. Your stay data auto-deletes 24h after checkout, except a private note of drinks you send, kept 30 days so a drink can be reported.'));
       expect(body.width, greaterThan(card.width * 0.8), reason: 'the explanation is not squeezed beside the icon');
       expect(body.left, lessThan(card.left + 30), reason: 'it starts at the card edge, under the icon, not beside it');
     });
@@ -249,6 +250,25 @@ void main() {
       await t.tap(find.byKey(const Key('drink_send')));
       await t.pumpAndSettle();
       expect(adapter.requests.map((r) => r.path), ['/geo/hotels/h1/drink']);
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 6));
+    });
+
+    testWidgets('a drink can be reported, and nothing on screen says who sent it', (t) async {
+      final client = fakeClient((o) async => Reply(204));
+      await _pump(t, stay: _stay(), api: client, drinks: ['d1'], size: const Size(320, 704));
+      await t.tap(find.text('Drinks'));
+      await t.pumpAndSettle();
+      expect(find.text('Someone bought you a drink'), findsOneWidget);
+      expect(find.byTooltip('Report this drink'), findsOneWidget);
+      await t.tap(find.byKey(const Key('report_drink_d1')));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Harassment'));
+      await t.pumpAndSettle();
+      final adapter = client.dio.httpClientAdapter as FakeAdapter;
+      expect(adapter.requests.map((r) => r.path), ['/moderation/drinks/d1/report']);
+      expect((adapter.requests.single.data as Map)['reason'], 'harassment');
+      expect(find.textContaining('you will not be told who sent it'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(seconds: 6));
     });

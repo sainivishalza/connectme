@@ -208,7 +208,7 @@ func (s *Service) List(ctx context.Context, status string, limit, offset int) ([
 		  JOIN profiles tp ON tp.user_id = r.reported_id
 		  JOIN users u ON u.id = r.reported_id
 		  LEFT JOIN profiles rp ON rp.user_id = r.reporter_id
-		 WHERE r.status = $1 ORDER BY r.created_at LIMIT $2 OFFSET $3`, status, limit, offset)
+		 WHERE r.status = $1 AND r.reason <> 'csam_hit' ORDER BY r.created_at LIMIT $2 OFFSET $3`, status, limit, offset)
 	if err != nil {
 		return nil, err
 	}
@@ -241,16 +241,19 @@ func (s *Service) Resolve(ctx context.Context, actorID, actorRole, reportID, act
 		return err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	var reported, targetRole, status string
+	var reported, targetRole, status, reason string
 	var reporter *string
 	err = tx.QueryRow(ctx, `
-		SELECT r.reported_id::text, u.role, r.status, r.reporter_id::text FROM reports r JOIN users u ON u.id = r.reported_id
-		 WHERE r.id=$1 FOR UPDATE OF r`, reportID).Scan(&reported, &targetRole, &status, &reporter)
+		SELECT r.reported_id::text, u.role, r.status, r.reporter_id::text, r.reason FROM reports r JOIN users u ON u.id = r.reported_id
+		 WHERE r.id=$1 FOR UPDATE OF r`, reportID).Scan(&reported, &targetRole, &status, &reporter, &reason)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrNotFound
 	}
 	if err != nil {
 		return err
+	}
+	if reason == "csam_hit" {
+		return ErrNotFound // the CSAM trail has its own admin-only, audited routes
 	}
 	if status != "open" && status != "reviewing" {
 		return users.ValidationError{Msg: "report already resolved"}

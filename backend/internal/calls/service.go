@@ -224,7 +224,8 @@ func (s *Service) view(ctx context.Context, userID, callID string) (*Call, error
 	if card, err := s.users.Card(ctx, userID, other, ""); err == nil {
 		c.Peer = card
 		if origin == "random" && card != nil {
-			peer := users.PairingCard(*card, c.MatchID)
+			mine, _ := s.users.TagsOf(ctx, userID)
+			peer := users.PairingCard(*card, c.MatchID, mine)
 			c.Peer = &peer
 		}
 	}

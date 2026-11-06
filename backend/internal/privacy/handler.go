@@ -47,7 +47,7 @@ func (h *Handler) erase(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	case errors.Is(err, ErrBadPassword):
 		middleware.WriteError(w, http.StatusForbidden, "incorrect password")
-	case errors.Is(err, ErrStaffAccount):
+	case errors.Is(err, ErrStaffAccount), errors.Is(err, ErrLegalHold):
 		middleware.WriteError(w, http.StatusConflict, err.Error())
 	case errors.Is(err, ErrNotFound):
 		middleware.WriteError(w, http.StatusNotFound, "not found")

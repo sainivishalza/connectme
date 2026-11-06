@@ -191,8 +191,8 @@ func (s *Service) SendDrink(ctx context.Context, userID, hotelID, toRef string) 
 		return ErrNotFound
 	}
 	tag, err := s.db.Exec(ctx, `
-		INSERT INTO hotel_drinks (checkin_id, from_id, to_id) VALUES ($1::uuid,$2::uuid,$3::uuid)
-		ON CONFLICT (checkin_id, from_id, to_id) DO NOTHING`, checkinID, userID, toID)
+		INSERT INTO hotel_drinks (checkin_id, hotel_id, from_id, to_id) VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid)
+		ON CONFLICT (checkin_id, from_id, to_id) DO NOTHING`, checkinID, hotelID, userID, toID)
 	if err != nil {
 		return err
 	}

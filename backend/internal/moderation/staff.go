@@ -87,8 +87,8 @@ func (s *Service) ViewUser(ctx context.Context, a Actor, ref string) (*StaffUser
 		       x.id_verified_at IS NOT NULL, x.created_at,
 		       (SELECT COUNT(*) FROM matches m WHERE m.user1_id=x.id OR m.user2_id=x.id),
 		       (SELECT COUNT(*) FROM group_members g WHERE g.user_id=x.id),
-		       (SELECT COUNT(*) FROM reports r WHERE r.reported_id=x.id),
-		       (SELECT COUNT(*) FROM reports r WHERE r.reported_id=x.id AND r.status IN ('open','reviewing')),
+		       (SELECT COUNT(*) FROM reports r WHERE r.reported_id=x.id AND r.reason <> 'csam_hit'),
+		       (SELECT COUNT(*) FROM reports r WHERE r.reported_id=x.id AND r.reason <> 'csam_hit' AND r.status IN ('open','reviewing')),
 		       (SELECT COUNT(*) FROM reports r WHERE r.reporter_id=x.id)
 		  FROM users x JOIN profiles p ON p.user_id = x.id WHERE x.id=$1::uuid`, id).
 		Scan(&u.Ref, &name, &bio, &intro, &mood, &u.Tags, &u.Mode, &photos, &u.Age, &u.Role, &u.Banned,
@@ -215,7 +215,7 @@ type Stats struct {
 func (s *Service) Stats(ctx context.Context) (*Stats, error) {
 	var st Stats
 	err := s.db.QueryRow(ctx, `
-		SELECT (SELECT COUNT(*) FROM reports WHERE status IN ('open','reviewing')),
+		SELECT (SELECT COUNT(*) FROM reports WHERE reason <> 'csam_hit' AND status IN ('open','reviewing')),
 		       COALESCE((SELECT EXTRACT(DAY FROM NOW() - MIN(created_at))::int FROM reports WHERE status IN ('open','reviewing')), 0),
 		       (SELECT COUNT(*) FROM reports WHERE reason='auto_review' AND created_at > NOW() - INTERVAL '24 hours'),
 		       (SELECT COUNT(*) FROM reports WHERE reason<>'auto_review' AND created_at > NOW() - INTERVAL '24 hours'),
@@ -274,7 +274,7 @@ func (s *Service) reportsFor(ctx context.Context, userID string, limit int) ([]R
 		  FROM reports r
 		  JOIN profiles tp ON tp.user_id = r.reported_id
 		  LEFT JOIN profiles rp ON rp.user_id = r.reporter_id
-		 WHERE r.reported_id=$1::uuid ORDER BY r.created_at DESC LIMIT $2`, userID, limit)
+		 WHERE r.reported_id=$1::uuid AND r.reason <> 'csam_hit' ORDER BY r.created_at DESC LIMIT $2`, userID, limit)
 	if err != nil {
 		return nil, err
 	}

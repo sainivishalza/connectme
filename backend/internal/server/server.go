@@ -2,6 +2,7 @@
 package server
 
 import (
+	"strings"
 	"connectme/internal/analytics"
 	"connectme/internal/authaudit"
 	"connectme/internal/retention"
@@ -459,6 +460,15 @@ func csamScanner(d Deps) csam.Scanner {
 	sc, err := csam.New(c.CSAMProvider, c.IsProduction())
 	if err != nil {
 		panic("csam: " + err.Error())
+	}
+	// Scanning on means a hit must be fileable. Config already refuses this
+	// combination; stopping here too makes it an invariant of the process.
+	if p := strings.TrimSpace(c.CSAMProvider); p != "" && !strings.EqualFold(p, "stub") {
+		rep, err := csam.NewReporter(c.CSAMReporter, c.IsProduction())
+		if err != nil {
+			panic("csam: " + err.Error())
+		}
+		csam.SetReporter(rep)
 	}
 	return sc
 }

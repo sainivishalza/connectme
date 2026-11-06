@@ -9,10 +9,12 @@ func setEnv(t *testing.T, kv map[string]string) {
 	t.Helper()
 	old := ImplementedCSAMProviders
 	ImplementedCSAMProviders = []string{"photodna"}
-	t.Cleanup(func() { ImplementedCSAMProviders = old })
+	oldR := ImplementedCSAMReporters
+	ImplementedCSAMReporters = []string{"ncmec-test"}
+	t.Cleanup(func() { ImplementedCSAMProviders = old; ImplementedCSAMReporters = oldR })
 	for _, k := range []string{"ENV", "POSTGRES_URL", "REDIS_URL", "MONGO_URL", "JWT_SECRET",
 		"JWT_ACCESS_EXPIRY", "JWT_REFRESH_EXPIRY", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "APP_ALLOWED_ORIGINS",
-		"SMTP_HOST", "SMTP_PORT", "SMTP_FROM", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_ALLOW_PLAINTEXT", "LIVEKIT_URL", "CSAM_PROVIDER", "AI_SERVICE_URL", "AI_SERVICE_KEY", "MODERATION_DEV_BYPASS", "FEATURE_CACHE_MS", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET", "AI_TEXT_TIMEOUT_MS", "AI_IMAGE_TIMEOUT_MS", "TRUSTED_PROXY_CIDRS", "ENABLE_VIDEO", "VIDEO_SCANNER", "VIDEO_SCANNER_URL", "VIDEO_SCANNER_KEY", "PUSH_PROVIDER", "FCM_PROJECT_ID", "FIREBASE_CREDENTIALS"} {
+		"SMTP_HOST", "SMTP_PORT", "SMTP_FROM", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_ALLOW_PLAINTEXT", "LIVEKIT_URL", "CSAM_PROVIDER", "CSAM_REPORTER", "AI_SERVICE_URL", "AI_SERVICE_KEY", "MODERATION_DEV_BYPASS", "FEATURE_CACHE_MS", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET", "AI_TEXT_TIMEOUT_MS", "AI_IMAGE_TIMEOUT_MS", "TRUSTED_PROXY_CIDRS", "ENABLE_VIDEO", "VIDEO_SCANNER", "VIDEO_SCANNER_URL", "VIDEO_SCANNER_KEY", "PUSH_PROVIDER", "FCM_PROJECT_ID", "FIREBASE_CREDENTIALS"} {
 		t.Setenv(k, "")
 	}
 	for k, v := range kv {
@@ -35,7 +37,9 @@ func prodOK(t *testing.T) map[string]string {
 	t.Helper()
 	old := ImplementedCSAMProviders
 	ImplementedCSAMProviders = []string{"photodna"}
-	t.Cleanup(func() { ImplementedCSAMProviders = old })
+	oldR := ImplementedCSAMReporters
+	ImplementedCSAMReporters = []string{"ncmec-test"}
+	t.Cleanup(func() { ImplementedCSAMProviders = old; ImplementedCSAMReporters = oldR })
 	m := valid()
 	m["ENV"] = "production"
 	m["APP_ALLOWED_ORIGINS"] = "https://app.example.com"
@@ -43,6 +47,7 @@ func prodOK(t *testing.T) map[string]string {
 	m["SMTP_HOST"], m["SMTP_FROM"] = "smtp.example.com", "ConnectMe <no-reply@example.com>"
 	m["AI_SERVICE_URL"], m["AI_SERVICE_KEY"] = "http://ai-service:8000", "0123456789abcdef0123456789abcdef"
 	m["CSAM_PROVIDER"] = "photodna"
+	m["CSAM_REPORTER"] = "ncmec-test"
 	m["TRUSTED_PROXY_CIDRS"] = "10.0.0.0/8"
 	return m
 }
@@ -88,6 +93,7 @@ func TestProductionRequiresRealEmailDelivery(t *testing.T) {
 		m["STRIPE_WEBHOOK_SECRET"] = "whsec_x"
 		m["AI_SERVICE_URL"], m["AI_SERVICE_KEY"] = "http://ai-service:8000", "0123456789abcdef0123456789abcdef"
 		m["CSAM_PROVIDER"] = "photodna"
+		m["CSAM_REPORTER"] = "ncmec-test"
 		m["TRUSTED_PROXY_CIDRS"] = "10.0.0.0/8"
 		return m
 	}
@@ -116,6 +122,7 @@ func TestProductionRefusesUnscannedVideo(t *testing.T) {
 	m["STRIPE_WEBHOOK_SECRET"] = "whsec_x"
 	m["AI_SERVICE_URL"], m["AI_SERVICE_KEY"] = "http://ai-service:8000", "0123456789abcdef0123456789abcdef"
 	m["CSAM_PROVIDER"] = "photodna"
+	m["CSAM_REPORTER"] = "ncmec-test"
 	m["SMTP_HOST"], m["SMTP_FROM"] = "smtp.example.com", "ConnectMe <no-reply@example.com>"
 	m["ENABLE_VIDEO"] = "true"
 	setEnv(t, m)
@@ -138,6 +145,7 @@ func TestVideoScannerConfiguration(t *testing.T) {
 		m["STRIPE_WEBHOOK_SECRET"] = "whsec_x"
 		m["AI_SERVICE_URL"], m["AI_SERVICE_KEY"] = "http://ai-service:8000", "0123456789abcdef0123456789abcdef"
 		m["CSAM_PROVIDER"] = "photodna"
+		m["CSAM_REPORTER"] = "ncmec-test"
 		m["TRUSTED_PROXY_CIDRS"] = "10.0.0.0/8"
 		m["SMTP_HOST"], m["SMTP_FROM"] = "smtp.example.com", "ConnectMe <no-reply@example.com>"
 		m["ENABLE_VIDEO"] = "true"
@@ -309,5 +317,56 @@ func TestDevelopmentKeepsItsConveniences(t *testing.T) {
 	c, _ = Load()
 	if c.AITextTimeoutMS != 500 || c.AIImageTimeoutMS != 9000 {
 		t.Errorf("configured timeouts: %d / %d", c.AITextTimeoutMS, c.AIImageTimeoutMS)
+	}
+}
+
+// Scanning on, nothing to file a hit with: the process must not start, in any
+// environment, so a match can never be recorded without being filed.
+func TestCSAMScanningNeedsAFilingAdapter(t *testing.T) {
+	old := ImplementedCSAMProviders
+	ImplementedCSAMProviders = []string{"photodna"}
+	oldR := ImplementedCSAMReporters
+	ImplementedCSAMReporters = []string{"ncmec-test"}
+	t.Cleanup(func() { ImplementedCSAMProviders = old; ImplementedCSAMReporters = oldR })
+
+	dev := func(provider, reporter string) map[string]string {
+		m := valid()
+		m["CSAM_PROVIDER"], m["CSAM_REPORTER"] = provider, reporter
+		return m
+	}
+	cases := map[string]struct {
+		env     map[string]string
+		wantErr string
+	}{
+		"development scanning with no reporter": {dev("photodna", ""), "no filing adapter"},
+		"development scanning, stub reporter":   {dev("photodna", "stub"), ""},
+		"development, the stub scanner":         {dev("stub", ""), ""},
+		"development, unknown reporter":         {dev("photodna", "carrier-pigeon"), "no working adapter"},
+		"development, real reporter":            {dev("photodna", "ncmec-test"), ""},
+	}
+	prod := prodOK(t)
+	prod["CSAM_REPORTER"] = ""
+	cases["production with no reporter"] = struct {
+		env     map[string]string
+		wantErr string
+	}{prod, "no filing adapter"}
+	prodStub := prodOK(t)
+	prodStub["CSAM_REPORTER"] = "stub"
+	cases["production with the stub reporter"] = struct {
+		env     map[string]string
+		wantErr string
+	}{prodStub, "not allowed in production"}
+
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			setEnv(t, c.env)
+			_, err := Load()
+			switch {
+			case c.wantErr == "" && err != nil:
+				t.Fatalf("should start: %v", err)
+			case c.wantErr != "" && (err == nil || !strings.Contains(err.Error(), c.wantErr)):
+				t.Fatalf("want an error containing %q, got %v", c.wantErr, err)
+			}
+		})
 	}
 }

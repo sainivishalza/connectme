@@ -5,7 +5,14 @@ plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
-    id("com.google.gms.google-services")
+}
+
+// Firebase (push) needs android/app/google-services.json, which belongs to a
+// Firebase project and is never committed. Without it the app still builds and
+// runs, with push switched off; with it, push works. Applying the plugin
+// unconditionally made a fresh clone fail at processDebugGoogleServices.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }
 
 // Release signing comes from android/key.properties (never committed; see

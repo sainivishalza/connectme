@@ -17,6 +17,11 @@ const (
 	// RetentionAfterCheckout is the spec's 24h: everything tied to a stay is
 	// deleted this long after checkout.
 	RetentionAfterCheckout = 24 * time.Hour
+	// DrinkRecordRetention is how long after the sender's stay ends a drink's
+	// record (who sent it, to whom) is kept on the server so it can still be
+	// reported and traced. It is never sent to the recipient's app. A drink
+	// that an open report is about is kept until the report is closed.
+	DrinkRecordRetention = 30 * 24 * time.Hour
 	// LocationFreshness bounds how old the stored location may be at check-in.
 	LocationFreshness = 10 * time.Minute
 	// ExitGrace is how far outside the fence a fresh location may drift

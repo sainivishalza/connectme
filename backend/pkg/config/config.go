@@ -32,6 +32,7 @@ type Config struct {
 	AIServiceURL        string
 	AIServiceKey        string
 	CSAMProvider        string
+	CSAMReporter        string // the filing adapter; scanning cannot be on without one
 	ModerationDevBypass bool // development only: let content through when screening is down
 	AITextTimeoutMS     int
 	AIImageTimeoutMS    int
@@ -109,6 +110,21 @@ func (c Config) IsProduction() bool {
 // other value (a skeleton adapter would reject every upload).
 var ImplementedCSAMProviders []string
 
+// ImplementedCSAMReporters lists the CSAM_REPORTER values that have a working
+// filing adapter. None exists yet: counsel decides the body, the format and the
+// deadline first (docs/CSAM_RUNBOOK.md). "stub" files nothing and is accepted
+// outside production only.
+var ImplementedCSAMReporters []string
+
+func csamReporterImplemented(name string) bool {
+	for _, p := range ImplementedCSAMReporters {
+		if strings.EqualFold(p, name) {
+			return true
+		}
+	}
+	return false
+}
+
 func csamImplemented(name string) bool {
 	for _, p := range ImplementedCSAMProviders {
 		if strings.EqualFold(p, name) {
@@ -139,6 +155,7 @@ func Load() (Config, error) {
 		AIServiceURL:          os.Getenv("AI_SERVICE_URL"),
 		AIServiceKey:          os.Getenv("AI_SERVICE_KEY"),
 		CSAMProvider:          os.Getenv("CSAM_PROVIDER"),
+		CSAMReporter:          os.Getenv("CSAM_REPORTER"),
 		ModerationDevBypass:   os.Getenv("MODERATION_DEV_BYPASS") == "true",
 		AITextTimeoutMS:       getInt("AI_TEXT_TIMEOUT_MS", 2000),
 		AIImageTimeoutMS:      getInt("AI_IMAGE_TIMEOUT_MS", 6000),
@@ -283,6 +300,19 @@ func (c Config) validate() []error {
 			errs = append(errs, errors.New("CSAM_PROVIDER must be a real provider in production (stub accepts everything)"))
 		case !csamImplemented(c.CSAMProvider):
 			errs = append(errs, fmt.Errorf("CSAM_PROVIDER %q has no working adapter yet; production cannot start until one is implemented (docs/CSAM_RUNBOOK.md)", c.CSAMProvider))
+		}
+	}
+	// "No filing adapter" is an invariant, not a fact about today: scanning may
+	// not be on unless a hit can be filed, in every environment.
+	if p := strings.TrimSpace(c.CSAMProvider); p != "" && !strings.EqualFold(p, "stub") {
+		r := strings.TrimSpace(c.CSAMReporter)
+		switch {
+		case r == "":
+			errs = append(errs, errors.New("CSAM scanning is enabled (CSAM_PROVIDER) but no filing adapter is configured (CSAM_REPORTER); refusing to start so a match can never be recorded without being filed"))
+		case strings.EqualFold(r, "stub") && c.IsProduction():
+			errs = append(errs, errors.New("CSAM_REPORTER=stub is not allowed in production (it files nothing)"))
+		case !strings.EqualFold(r, "stub") && !csamReporterImplemented(r):
+			errs = append(errs, fmt.Errorf("CSAM_REPORTER %q has no working adapter yet (docs/CSAM_RUNBOOK.md)", c.CSAMReporter))
 		}
 	}
 	switch c.PushProvider {

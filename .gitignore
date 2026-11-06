@@ -25,7 +25,18 @@ coverage/
 !.claude/skills/connectme-*/
 ops/dev/test_account_2.txt
 
-# Secrets that must never be committed
+# Secrets that must never be committed. These are the exact paths the project
+# keeps them at, so a rename or a new folder cannot make one slip through; the
+# broader patterns below stay as a second net.
+/.env
+/backend/.env
+/realtime/.env
+/ai-service/.env
+/mobile/.env
+/backend/firebase-key.json
+/mobile/android/app/google-services.json
+/mobile/android/key.properties
+/mobile/ios/Runner/GoogleService-Info.plist
 backend/firebase-key.json
 **/firebase-key.json
 **/google-services.json

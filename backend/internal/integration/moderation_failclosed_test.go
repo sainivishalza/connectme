@@ -149,6 +149,7 @@ func TestUnimplementedCSAMProviderRefusesEveryPhoto(t *testing.T) {
 	e.withAI()
 	cfg := e.deps.Cfg
 	cfg.CSAMProvider = "photodna"
+	cfg.CSAMReporter = "stub" // scanning cannot be on without a filing adapter; the stub is for development
 	e.deps.Cfg = cfg
 	e.h = server.New(e.deps).Handler
 	u := e.user("Unscanned")

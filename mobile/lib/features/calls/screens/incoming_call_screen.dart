@@ -50,15 +50,26 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
             padding: const EdgeInsets.all(28),
             child: Column(
               children: [
-                const Spacer(),
-                const Icon(Icons.person_outline, size: 84, color: Colors.white70),
-                const SizedBox(height: 18),
-                Text(c.peer?.title ?? 'Anonymous', key: const Key('incoming_name'), style: t.textTheme.displaySmall?.copyWith(color: Colors.white), textAlign: TextAlign.center),
-                const SizedBox(height: 10),
-                Text(c.video ? 'Incoming video call' : 'Incoming voice call', style: t.textTheme.titleMedium?.copyWith(color: Colors.white70)),
-                const Spacer(),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.person_outline, size: 84, color: Colors.white70),
+                          const SizedBox(height: 18),
+                          Text(c.peer?.title ?? 'Anonymous', key: const Key('incoming_name'), style: t.textTheme.displaySmall?.copyWith(color: Colors.white), textAlign: TextAlign.center),
+                          const SizedBox(height: 10),
+                          Text(c.video ? 'Incoming video call' : 'Incoming voice call', style: t.textTheme.titleMedium?.copyWith(color: Colors.white70), textAlign: TextAlign.center),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                Wrap(
+                  alignment: WrapAlignment.spaceEvenly,
+                  spacing: 16,
+                  runSpacing: 16,
                   children: [
                     _Answer(key: const Key('call_decline'), icon: Icons.call_end, label: 'Decline', color: Palette.danger, onTap: _busy ? null : _decline),
                     _Answer(key: const Key('call_accept'), icon: c.video ? Icons.videocam : Icons.call, label: 'Accept', color: Palette.success, onTap: _busy ? null : _accept),

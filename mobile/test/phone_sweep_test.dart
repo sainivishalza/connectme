@@ -1,5 +1,10 @@
 
 import 'package:connectme/core/models.dart';
+import 'package:connectme/features/calls/screens/incoming_call_screen.dart';
+import 'package:connectme/features/calls/calls_repository.dart';
+import 'package:connectme/features/forums/forums_repository.dart';
+import 'package:connectme/features/forums/screens/board_screen.dart';
+import 'package:connectme/features/chat/screens/chat_screen.dart';
 import 'package:connectme/features/settings/activity_screen.dart';
 import 'package:connectme/features/profile/screens/edit_profile_screen.dart';
 import 'package:connectme/features/profile/screens/id_check_screen.dart';
@@ -94,6 +99,9 @@ void main() {
     'Unsubscribe': const DigestUnsubscribeScreen(token: 't'),
     'Explore': const ExploreScreen(),
     'Forums': const ForumsScreen(),
+    'Incoming call': IncomingCallScreen(call: CallInfo(id: 'c1', matchId: 'm1', video: true, status: 'ringing', mine: false, peer: PublicProfile.fromJson({'ref': 'a', 'mode': 'open', 'anonymous': false, 'display_name': 'Alexandria Montgomery-Fitzgerald', 'age': 29}))),
+    'Board': BoardScreen(board: Board(slug: 'advice', title: 'Dating advice and first-date stories', description: 'A long description of what this board is for, so that it wraps.', kind: 'advice', threads: 12)),
+    'Chat': const ChatScreen(convId: 'c1', isGroup: false),
     'Activity': const ActivityScreen(),
     'Edit Profile': const EditProfileScreen(),
     'Id Check': const IdCheckScreen(),

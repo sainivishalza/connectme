@@ -162,8 +162,6 @@ Real ID/liveness and CSAM providers, a content-moderation model, Stripe test key
 
 | Deep links | Built (Android; iOS scheme declared, not run) | `connectme://app/chats/<id>`, `/groups/<id>`, `/discover`, `/hotel`, `/groups`, `/chats`, `/profile`, `/safety`, `/profile/premium`, `/profile/coins`. Only these open; ids must look like ids; a link opened while signed out is followed after sign-in. Links carry no secret and do nothing by themselves. Web links (https, verified App Links) need a domain first |
 | Offline notice | Built | a quiet banner above the whole app when the server cannot be reached; checks again every 8 seconds and goes away by itself; "Try now" checks at once. Works from the app's own calls, so it needs no extra package |
-
-> Rows marked "Removed from the MVP" are cut for the first launch. The code is kept at the git tag `archive/full-scope` (see `docs/PURGE.md`).
 | Security audit trail | Built | sign-ups, sign-ins (good and bad), lockouts, token reuse, password changes and resets, erasure and refused staff-route attempts, in an append-only table (coarse network only, no free text), kept 181 days |
 | Sign-in activity | Built | Profile > Sign-in activity: your own recent sign-ins, wrong-password attempts and password changes, suspicious ones marked |
 | Failed-payment grace | Built | a renewal that fails keeps the plan for 3 days while the card is retried; the Plan screen shows the deadline and a Manage payment method button |
@@ -175,3 +173,5 @@ Real ID/liveness and CSAM providers, a content-moderation model, Stripe test key
 | Prices and renewal terms from the server | Built | each plan card shows the server's price, that it renews monthly until cancelled, how to cancel, and any trial or tax |
 | Purchase analytics | Built, off | admin switch; fixed event names only, first-party, member id dropped on erasure; funnel queries in `MONETIZATION_METRICS.md` |
 | Day Pass and pricing ladder | Drafted, not built | `MONETIZATION_PLAN_DRAFT.md`, waiting for the owner's answers |
+
+> Rows marked "Removed from the MVP" are cut for the first launch. The code is kept at the git tag `archive/full-scope` (see `docs/PURGE.md`).

@@ -66,6 +66,13 @@ _Avoid_: Unmask, unlock
 **Revealed**:
 The state of a two-person match in which both members have revealed. It is derived, never stored, and the match keeps its Incognito or Hotel mode. One member's reveal alone shows nothing.
 
+**Voice intro**:
+A clip of up to 30 seconds that a member records for their profile. They can replace or delete it at any time, and it is erased with their account. People who see the full profile can play it. In an Incognito or Hotel match it is held back until the **Voice step**.
+
+**Voice step**:
+Two members of an Incognito or Hotel match swapping **Voice intros** before they reveal. Each needs a voice intro of their own, and both must agree before either can hear the other. It may happen before a **Reveal** but is not required for one, and does not affect it.
+_Avoid_: Voice reveal
+
 ### Trust
 
 Never say "verified" on its own: it means one of two different things.
@@ -77,6 +84,47 @@ _Avoid_: Verified, email verified
 **ID verified**:
 The member passed the ID check. It requires **Email confirmed** first. (Data note: the id_verified_at column.)
 _Avoid_: Verified, ID confirmed
+
+### Compatibility
+
+Never say "quiz" on its own: it means one of two different things.
+
+**Compatibility quiz**:
+The 30 questions a member answers once for their profile. Its questions are separate from the **Couple quiz**'s.
+_Avoid_: Quiz (alone)
+
+**Quiz percentage**:
+The share of answers two members have in common, rounded to the nearest ten, shown on member cards (anonymous cards included) only when both have answered at least 8 of the same questions. It appears on cards and never in the place of a **Compatibility score**.
+_Avoid_: Quiz match, match percentage
+
+**Compatibility score**:
+A number from 0 to 100, with reasons, that the **AI service** puts on a **Match**. It is worked out from the two members' interests, ages, schedules and how much they have talked (message counts only, never what was said), and not from **Compatibility quiz** answers. In an Incognito or Hotel match, reasons that would hint at age are left out until both have revealed.
+_Avoid_: Match score, quiz score
+
+**Couple quiz**:
+A game two matched members play together, with answers hidden until both have finished. Its questions come from its own sets, not from the **Compatibility quiz**.
+_Avoid_: Quiz (alone)
+
+### The AI service
+
+**AI service**:
+The separate, optional system that scores **Compatibility**, screens content and runs **Wingman**. If it is down, the app keeps working with simpler fallbacks (decision 37).
+_Avoid_: The AI, the bot
+
+**Wingman**:
+The optional AI helper, a part of the **AI service**. It is free to every member and has no tier or coin price, only a rate limit per member. It never sits silently in a chat: it reads only what a member puts in front of it. It does two jobs, **Reply ideas** and **Outing ideas**.
+_Avoid_: Assistant, copilot
+
+**Reply ideas**:
+Up to three suggested replies from **Wingman**, available only in a group match's conversation. The member ticks between 1 and 8 recent messages; only those, labelled as the member's or someone else's, go to the AI service with no names or ids, and they are passed on without being stored or logged. Limited to 20 requests an hour.
+
+**Outing ideas**:
+**Wingman**'s suggestions for a group date: venue kinds, **Icebreakers** and a step-by-step plan for the day. Its only input is the activity, the group size and the members' public interest tags, never names, locations or chat content. Limited to 30 requests an hour. (Data note: the app's button says "Date ideas".) Not a **Date plan**.
+_Avoid_: Date plan, itinerary
+
+**Icebreaker**:
+A suggested line or question for getting a conversation going. It comes from **Outing ideas** or from the curated bank the games use, and nothing limits it to a first message.
+_Avoid_: Opener, prompt
 
 ### Profile
 
@@ -216,7 +264,7 @@ A member's note of an upcoming meeting, sent to one trusted contact: the place (
 _Avoid_: Itinerary
 
 **Safety check-in**:
-The member telling their trusted contacts they are safe, which ends a **Date plan**; or cancelling the plan if the date is off. Always say "Safety check-in", never a bare "check-in" (see **Hotel check-in**). The member is reminded 15 minutes before the deadline and can extend it up to three times, 15 minutes to 2 hours each. If the deadline passes with no check-in, every confirmed trusted contact of the member is emailed at once (and texted, where that contact confirmed a phone number), with no grace period, the plan's own contact first. The email names the member, the place, the meeting time and the missed deadline, and tells the contact to try to reach them and, if worried, to contact emergency services themselves. It carries no live location. ConnectMe itself contacts only the member's confirmed trusted contacts, never emergency services.
+The member telling their trusted contacts they are safe, which ends a **Date plan**; or cancelling the plan if the date is off. Always say "Safety check-in", never a bare "check-in" (see **Hotel check-in**). The member is reminded 15 minutes before the deadline and can extend it only while the plan is still active, up to three times, by 15 minutes to 2 hours each time; the reminder then counts from the new deadline. An extension is not a grace period: it works only until the safety job, which runs every minute, marks the plan alerted, so at most about a minute after the deadline. If the deadline passes with no check-in, every confirmed trusted contact of the member is emailed at once (and texted, where that contact confirmed a phone number), with no grace period, the plan's own contact first. The email names the member, the place, the meeting time and the missed deadline, and tells the contact to try to reach them and, if worried, to contact emergency services themselves. It carries no live location. ConnectMe itself contacts only the member's confirmed trusted contacts, never emergency services.
 _Avoid_: Date check-in, check-in (alone)
 
 **Block**:
@@ -226,6 +274,15 @@ _Avoid_: Ban, mute
 **Report**:
 A complaint to staff about a member or a message. Reporting never blocks.
 _Avoid_: Flag
+
+## Words in the code but not in the product now
+
+These features were removed from the first launch on 2026-10-29 (decision 245). Their words still exist in the code, the data and old documents. They are not acceptable in UI copy or in new code, only in historical references. The code is kept at the git tag `archive/full-scope`; see `docs/FEATURES.md`.
+
+- **Live room** (live streaming): Removed from MVP (2026-10-29). See FEATURES.md.
+- **Live stage**, **Co-host**, **Live poll**: Removed from MVP (2026-10-29). See FEATURES.md.
+- **Audio room**: Removed from MVP (2026-10-29). See FEATURES.md.
+- **Host payout** and **Partner booking**: Removed from MVP (2026-10-29). See FEATURES.md.
 
 ## Decided, not yet built
 

@@ -1,5 +1,30 @@
 
 import 'package:connectme/core/models.dart';
+import 'package:connectme/features/settings/activity_screen.dart';
+import 'package:connectme/features/profile/screens/edit_profile_screen.dart';
+import 'package:connectme/features/profile/screens/id_check_screen.dart';
+import 'package:connectme/features/safety/my_reports_screen.dart';
+import 'package:connectme/features/auth/screens/register_screen.dart';
+import 'package:connectme/features/forums/screens/thread_screen.dart';
+import 'package:connectme/features/group_dates/screens/group_detail_screen.dart';
+import 'package:connectme/features/audio/screens/audio_list_screen.dart';
+import 'package:connectme/features/follows/screens/follows_screen.dart';
+import 'package:connectme/features/investors/invest_screen.dart';
+import 'package:connectme/features/levels/screens/levels_screen.dart';
+import 'package:connectme/features/settings/chat_privacy_screen.dart';
+import 'package:connectme/features/quiz/screens/compat_quiz_screen.dart';
+import 'package:connectme/features/safety/safety_screen.dart';
+import 'package:connectme/features/app_lock/app_lock_screen.dart';
+import 'package:connectme/features/live/screens/live_list_screen.dart';
+import 'package:connectme/features/group_dates/screens/group_dates_screen.dart';
+import 'package:connectme/features/games/screens/truth_or_dare_screen.dart';
+import 'package:connectme/features/games/screens/quiz_screen.dart';
+import 'package:connectme/features/games/screens/would_you_rather_screen.dart';
+import 'package:connectme/features/profile/screens/about_you_screen.dart';
+import 'package:connectme/features/profile/screens/prompts_screen.dart';
+import 'package:connectme/features/chat/screens/chat_list_screen.dart';
+import 'package:connectme/features/push/screens/notifications_screen.dart';
+import 'package:connectme/features/settings/appearance_screen.dart';
 import 'package:connectme/core/network/token_store.dart';
 import 'package:connectme/core/providers.dart';
 import 'package:connectme/core/theme/app_theme.dart';
@@ -69,6 +94,31 @@ void main() {
     'Unsubscribe': const DigestUnsubscribeScreen(token: 't'),
     'Explore': const ExploreScreen(),
     'Forums': const ForumsScreen(),
+    'Activity': const ActivityScreen(),
+    'Edit Profile': const EditProfileScreen(),
+    'Id Check': const IdCheckScreen(),
+    'My Reports': const MyReportsScreen(),
+    'Register': const RegisterScreen(),
+    'Thread': const ThreadScreen(threadId: 't1'),
+    'Group Detail': const GroupDetailScreen(groupId: 'g1'),
+    'Audio List': const AudioListScreen(),
+    'Follows': const FollowsScreen(),
+    'Invest': const InvestScreen(),
+    'Levels': const LevelsScreen(),
+    'Chat Privacy': const ChatPrivacyScreen(),
+    'Compat Quiz': const CompatQuizScreen(),
+    'Safety': const SafetyScreen(),
+    'App Lock': const AppLockScreen(),
+    'Live List': const LiveListScreen(),
+    'Group Dates': const GroupDatesScreen(groupId: 'g1', matchId: 'm1'),
+    'Truth Or Dare': const TruthOrDareScreen(matchId: 'm1'),
+    'Quiz': const QuizScreen(matchId: 'm1'),
+    'Would You Rather': const WouldYouRatherScreen(groupMatchId: 'm1'),
+    'About You': const AboutYouScreen(),
+    'Prompts': const PromptsScreen(),
+    'Chat List': const ChatListScreen(),
+    'Notifications': const NotificationsScreen(),
+    'Appearance': const AppearanceScreen(),
   };
   for (final e in screens.entries) {
     for (final (mode, theme) in [('light', AppTheme.light()), ('dark', AppTheme.dark())]) {

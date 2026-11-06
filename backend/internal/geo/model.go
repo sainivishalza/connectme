@@ -78,8 +78,12 @@ type DrinkRequest struct {
 	ToRef string `json:"to_ref"`
 }
 
+// Drink is what the recipient sees: that one arrived, and when. It carries no
+// identifier of the sender (no id, no profile reference, nothing joinable to a
+// card in the guest feed); staff resolve the sender from ID when a drink is
+// reported (moderation.DrinkSender).
 type Drink struct {
-	FromRef   string    `json:"from_ref"`
+	ID        string    `json:"id"`
 	CreatedAt time.Time `json:"created_at"`
 }
 

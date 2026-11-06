@@ -62,6 +62,10 @@ _Avoid_: Visibility, privacy setting
 A member arriving at a hotel, inside its area, to start a **Hotel stay**. Always say "Hotel check-in", never a bare "check-in"; the safety feature has its own (see **Safety check-in**).
 _Avoid_: Check-in (alone)
 
+**Stay purpose**:
+Why a **Guest** is at the hotel, chosen for their stay: on a business trip, looking for company, or happy to show others around. It shows on the guest's card in the Hotel guest feed and can filter that feed, and it ends with the stay. It is not a **Goal**, and "looking for company" is not the app's Goal filter. (Data note: stored as traveler mood, with the values business, company and guide.)
+_Avoid_: Mood, traveler mood
+
 **Hotel stay**:
 The period after a **Hotel check-in** in which a member is visible only to other guests of that hotel. It ends when the member checks out, reaches the longest stay allowed, or leaves the hotel's area. Everything tied to a stay is kept for 24 hours after it ends and then deleted.
 _Avoid_: Hotel mode, hotel session
@@ -159,6 +163,30 @@ _Avoid_: Opener, prompt
 
 ### Profile
 
+A member always has a whole profile. What a viewer is shown of it is a view, and there are two: the **Profile in full** and the **Anonymous card**. Never say a member "has" one or the other; they are shown one or the other.
+
+**Profile in full**:
+The view of a profile that shows everything: name, photos, bio, intro, status, interest tags, profile prompts, details (including height, job, education, hometown and zodiac), voice intro and badges. A viewer is shown it when the profile is their own; when they are matched and the match mode is Open (neither member was Incognito or on a Hotel stay when they matched) or both members have revealed; and, with no match, when the member is in Open mode. In a group, or a group match, each member is shown by their own current mode, because a group match has no mode of its own.
+_Avoid_: Full profile, shown in full (as a thing a member owns)
+
+**Anonymous card**:
+The view that shows only interest tags, intro, status, a rounded distance, the lifestyle details (goal, kids, drinking, smoking, exercise, pets, languages) and the **Quiz percentage**. It hides name, photos, bio, profile prompts, voice intro, height, job, education, hometown and zodiac. In the Hotel guest feed it also shows the hotel name and the guest's **Stay purpose**.
+_Avoid_: Blurred profile
+
+**Member card**:
+How a member is listed when browsing, searching, in likes and in groups. It is a way of laying a view out, not a third view: it carries the **Profile in full** or the **Anonymous card**, whichever applies to the viewer, and nothing more.
+
+**Status**:
+The short line, up to 50 characters, that everyone who sees the member can read. (Data note: stored as mood. A Hotel stay's **Stay purpose** is unrelated.)
+_Avoid_: Mood
+
+**Gender**:
+The member's own: man, woman, nonbinary or other, optional. Viewers can filter nearby people by it, in their own feed only. (Data note: the profile also stores a looking-for value of men, women or everyone. Nothing reads it and no screen sets it, so do not build on it.)
+
+**Goal**:
+The kind of relationship a member wants: long term, short term, casual, friends, or still figuring it out. It is on the **Anonymous card** and can be filtered on. (UI note: the app's filter sheet labels this "Looking for"; do not read that as the stored looking-for value above, or as a **Stay purpose**.)
+_Avoid_: Looking for
+
 **Prompt**:
 A question picked from a fixed list, for members to answer (not the answer; see **Profile prompt**).
 _Avoid_: Question card, icebreaker
@@ -211,7 +239,7 @@ _Avoid_: Incognito (a different thing)
 _Avoid_: Hidden, stealth
 
 **Post**:
-An item a member shares in the feed, in one of four kinds: **Moment**, **Universe post**, **Missed connection** or **Community post**.
+An item a member shares in the feed, in one of four kinds: **Moment**, **Universe post**, **Missed connection** or **Community post**. Posts expire: a Moment after 24 hours, a Universe post after 48, a Missed connection after 72, a Community post after 14 days.
 _Avoid_: Status, update
 
 **Moment**:
@@ -227,7 +255,7 @@ A two-word nickname (an adjective and a noun) picked at random for the author of
 _Avoid_: Handle, username
 
 **Drink**:
-A small anonymous hello that one **Guest** sends another at the same hotel by tapping their card and confirming. The recipient sees "Someone bought you a drink" from an anonymous guest in the Drinks tab, with no name and no way to reply; they can send a drink of their own. A Drink never creates a **Match**, a **Conversation** or a **Like**. It can go to any other Guest who is **Email confirmed**, is on a current stay at that hotel and has no block with the sender either way, including a Guest the sender is already matched with. One Drink per sender and recipient per stay; a new stay starts the count again.
+A small anonymous hello that one **Guest** sends another at the same hotel by tapping their card and confirming. The recipient sees "Someone bought you a drink" from an anonymous guest in the Drinks tab, with no name and no way to reply; they can send a drink of their own. A Drink never creates a **Match**, a **Conversation** or a **Like**. It can go to any other Guest who is **Email confirmed**, is on a current stay at that hotel and has no block with the sender either way, including a Guest the sender is already matched with. One Drink per sender and recipient per stay; a new stay starts the count again. The recipient's app is never given anything that identifies the sender; if a Drink is reported, staff find the sender from its id, and each lookup is audited (decision 249).
 
 **Missed connection**:
 A **Post** by a guest on a **Hotel stay** about someone they noticed there. Only a member on a Hotel stay at the same hotel who is **Email confirmed** can reply "that's me", never the author and never someone either side has blocked.
@@ -328,7 +356,7 @@ Remove each one when the code does it.
 
 ## Open questions
 
-- Should an unread **Disappearing message** expire after some time? Today it stays until the conversation is deleted, however long that takes.
-- A **Drink** is meant to hide who sent it, but the server sends the recipient's app the sender's profile reference, which the screen ignores. A modified app could use it to tell which anonymous guest card sent the drink. It should stop being sent.
-- Should ConnectMe ever contact emergency services itself, or only its member's trusted contacts? Today it never does, and the alert email tells the contact to.
+- Should a **Gender** preference (the stored looking-for value) be enforced when showing people, and should it work in both directions? Today only a one-way filter the viewer sets exists.
+- Should the app's "Looking for" filter label read "Goal"? It is the same word as the unused stored value and as a **Stay purpose**.
+- Should an unread **Disappearing message** expire after some time? Today it stays until the conversation is deleted, however long that takes.- Should ConnectMe ever contact emergency services itself, or only its member's trusted contacts? Today it never does, and the alert email tells the contact to.
 - Should a **Trusted contact** be able to withdraw themselves, for example with a link in every email? Today only the member can remove them, and the first email says to ignore it if unwanted.

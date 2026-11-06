@@ -129,8 +129,9 @@ func TestHotelLifecycleAndAutoDelete(t *testing.T) {
 	if c, _ := e.call("POST", "/geo/hotels/"+hotelID+"/drink", map[string]string{"to_ref": ref2}, u1); c != 409 {
 		t.Fatalf("second drink: %d", c)
 	}
-	if _, body := e.call("GET", "/geo/hotels/"+hotelID+"/drinks", nil, u2); !strings.Contains(string(body), e.refOf(u1)) {
-		t.Fatalf("drinks: %s", body)
+	if _, body := e.call("GET", "/geo/hotels/"+hotelID+"/drinks", nil, u2); !strings.Contains(string(body), `"id"`) ||
+		strings.Contains(string(body), e.refOf(u1)) {
+		t.Fatalf("drinks must list the drink without naming its sender: %s", body)
 	}
 
 	// Match inside the hotel is a hotel match bound to the stay.

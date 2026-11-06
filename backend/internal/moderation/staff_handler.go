@@ -31,6 +31,15 @@ func (h *Handler) viewUser(w http.ResponseWriter, r *http.Request) {
 	middleware.WriteJSON(w, http.StatusOK, u)
 }
 
+func (h *Handler) drinkSender(w http.ResponseWriter, r *http.Request) {
+	d, err := h.svc.ResolveDrinkSender(r.Context(), actor(r), chi.URLParam(r, "id"))
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	middleware.WriteJSON(w, http.StatusOK, d)
+}
+
 func (h *Handler) staffPhoto(w http.ResponseWriter, r *http.Request) {
 	b, err := h.svc.StaffPhoto(r.Context(), actor(r), chi.URLParam(r, "ref"), chi.URLParam(r, "id"))
 	if err != nil {

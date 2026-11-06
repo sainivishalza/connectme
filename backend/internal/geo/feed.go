@@ -208,10 +208,9 @@ func (s *Service) Drinks(ctx context.Context, userID, hotelID string) ([]Drink, 
 		return nil, err
 	}
 	rows, err := s.db.Query(ctx, `
-		SELECT p.public_ref::text, d.created_at
+		SELECT d.id::text, d.created_at
 		  FROM hotel_drinks d
 		  JOIN hotel_checkins fc ON fc.id = d.checkin_id AND fc.hotel_id = $2::uuid AND fc.checked_out_at IS NULL
-		  JOIN profiles p ON p.user_id = d.from_id
 		 WHERE d.to_id = $1::uuid AND `+users.NotBlockedSQL("d.from_id", "$1::uuid")+`
 		 ORDER BY d.created_at DESC LIMIT 50`, userID, hotelID)
 	if err != nil {
@@ -221,7 +220,7 @@ func (s *Service) Drinks(ctx context.Context, userID, hotelID string) ([]Drink, 
 	out := []Drink{}
 	for rows.Next() {
 		var d Drink
-		if err := rows.Scan(&d.FromRef, &d.CreatedAt); err != nil {
+		if err := rows.Scan(&d.ID, &d.CreatedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, d)

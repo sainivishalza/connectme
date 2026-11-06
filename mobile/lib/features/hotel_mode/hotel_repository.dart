@@ -43,9 +43,11 @@ class HotelRepository {
   Future<void> sendDrink(String hotelId, String toRef) =>
       _api.post('/geo/hotels/$hotelId/drink', body: {'to_ref': toRef});
 
-  Future<List<String>> drinksFrom(String hotelId) async => [
+  /// The ids of the drinks this guest was sent. A drink names nobody: the
+  /// server sends no identifier of the sender, so there is nothing to show or leak.
+  Future<List<String>> receivedDrinks(String hotelId) async => [
         for (final d in ((await _api.getMap('/geo/hotels/$hotelId/drinks'))['drinks'] as List? ?? []).whereType<Map>())
-          d['from_ref'] as String? ?? '',
+          d['id'] as String? ?? '',
       ];
 }
 
@@ -68,4 +70,4 @@ final hotelFeedProvider = FutureProvider.autoDispose.family<List<PublicProfile>,
 final hotelBoardProvider =
     FutureProvider.autoDispose.family<List<BoardPost>, String>((ref, id) => ref.watch(hotelRepositoryProvider).board(id));
 final hotelDrinksProvider =
-    FutureProvider.autoDispose.family<List<String>, String>((ref, id) => ref.watch(hotelRepositoryProvider).drinksFrom(id));
+    FutureProvider.autoDispose.family<List<String>, String>((ref, id) => ref.watch(hotelRepositoryProvider).receivedDrinks(id));

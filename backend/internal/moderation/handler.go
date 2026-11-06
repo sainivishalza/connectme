@@ -46,6 +46,7 @@ func Routes(svc *Service, rdb *redis.Client, secret []byte) http.Handler {
 	staff.Get("/videos/{id}/ticket", h.videoTicket)
 	staff.Get("/users/{ref}", h.viewUser)
 	staff.Get("/users/{ref}/photos/{id}", h.staffPhoto)
+	staff.Get("/drinks/{id}/sender", h.drinkSender)
 	banners := r.With(auth.RequirePermission(auth.PermBanUser), lim("staff", 600, time.Hour))
 	banners.Post("/users/{ref}/ban", h.ban(true))
 	banners.Post("/users/{ref}/unban", h.ban(false))

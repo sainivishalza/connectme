@@ -234,7 +234,7 @@ One member choosing to see another's **Posts** and **Clips**. It needs no approv
 _Avoid_: Subscribe, friend
 
 **Invisible**:
-A switch that hides a member from nearby search and from being followed, without changing their **Mode**. It is a perk of the Gold and Platinum **Tiers** and is turned off automatically when the member no longer has it. It is not a **Mode**: an Invisible member can still like and match, and the match gets its mode from the two members' modes as usual.
+A switch that keeps a member out of lists (nearby search, follows, leaderboards) and out of strangers' sight on shared surfaces such as comments and games, without changing their **Mode**. It is a perk of the Gold and Platinum **Tiers** and is turned off automatically when the member no longer has it. It is not a **Mode**: an Invisible member can still like and match, and the match gets its mode from the two members' modes as usual. What it does and does not do is decision 267.
 _Avoid_: Incognito (a different thing)
 _Avoid_: Hidden, stealth
 

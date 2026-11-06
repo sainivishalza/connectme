@@ -15,7 +15,7 @@ One member's yes to another member. A like is not a match until the other member
 _Avoid_: Heart, interest, swipe right
 
 **Super like**:
-A like that tells the other member you went out of your way. It costs coins, except for the daily allowance that a **Tier** includes.
+A like that tells the other member you went out of your way. Each day a **Tier** includes an allowance of free super likes (Silver and above get 5; free members get none); beyond it a super like costs 5 coins. A super like also counts toward the daily limit of 50 likes that applies to members without unlimited likes. The day resets at midnight UTC, not at the member's local midnight.
 _Avoid_: Premium like
 
 **Pass**:
@@ -41,11 +41,15 @@ _Avoid_: Random match, roulette
 ### How a member appears
 
 **Mode**:
-How a member appears to others: Open shows their name and photos; Incognito hides them until both sides agree. (Data note: the mode column also stores hotel for historical reasons — treat that as a Hotel stay, not a third mode.)
+How a member appears to others: Open shows their name and photos; Incognito hides them until both sides agree. **Invisible** is not a Mode and plays no part in the mode a match gets. (Data note: the mode column also stores hotel for historical reasons — treat that as a Hotel stay, not a third mode.)
 _Avoid_: Visibility, privacy setting
 
+**Hotel check-in**:
+A member arriving at a hotel, inside its area, to start a **Hotel stay**. Always say "Hotel check-in", never a bare "check-in"; the safety feature has its own (see **Safety check-in**).
+_Avoid_: Check-in (alone)
+
 **Hotel stay**:
-A check-in at a hotel that makes a member visible only to other guests there, and that expires. Everything tied to a stay is deleted after it ends.
+The period after a **Hotel check-in** in which a member is visible only to other guests of that hotel. It ends when the member checks out, reaches the longest stay allowed, or leaves the hotel's area. Everything tied to a stay is kept for 24 hours after it ends and then deleted.
 _Avoid_: Hotel mode, hotel session
 
 **Incognito match**:
@@ -53,11 +57,14 @@ A two-person match made when at least one of the two members was Incognito at th
 _Avoid_: Anonymous match
 
 **Hotel match**:
-A two-person match made when at least one of the two members was on a Hotel stay. It is tied to the earlier-ending stay and goes with it. Like an Incognito match, it stays anonymous until both members have revealed.
+A two-person match made when at least one of the two members was on a Hotel stay. Like an Incognito match, it stays anonymous until both members have revealed. It is tied to the earlier-ending stay. When that stay ends the match is not ended and nothing is revealed; for the next 24 hours the match stays anonymous and **Reveal** still works, and then the match, its conversation and any agreed reveal time are deleted with the rest of the stay's data.
 
 **Reveal**:
-Both members of a two-person match showing who they are to each other. It happens in one of two ways: both press reveal, or one proposes a time between 1 and 72 hours ahead and the other accepts within 24 hours, and the reveal then happens by itself at that time, or at once if the time has already passed. Either member can cancel a proposal or an agreed time. A reveal cannot be taken back; only ending the match undoes it, and ending the match before an agreed time cancels it. The scheduled reveal is carried out by the server, whether or not either phone is on. Group matches have no reveal. (Data note: a match is revealed when both members have a reveal recorded. It keeps its Incognito mode, there is no separate revealed state, and one member's reveal alone shows nothing.)
+Both members of a two-person Incognito or Hotel match showing who they are to each other. It shows who someone is, never where they are. It happens in one of two ways: both press reveal, or one proposes a time between 1 and 72 hours ahead and the other accepts within 24 hours, and the reveal then happens by itself at that time, or at once if the time has already passed. Either member can cancel a proposal or an agreed time. A reveal cannot be taken back; only ending the match undoes it, and ending the match before an agreed time cancels it. The scheduled reveal is carried out by the server, whether or not either phone is on. Group matches have no reveal, because a group match has no mode of its own.
 _Avoid_: Unmask, unlock
+
+**Revealed**:
+The state of a two-person match in which both members have revealed. It is derived, never stored, and the match keeps its Incognito or Hotel mode. One member's reveal alone shows nothing.
 
 ### Trust
 
@@ -120,7 +127,8 @@ One member choosing to see another's **Posts** and **Clips**. It needs no approv
 _Avoid_: Subscribe, friend
 
 **Invisible**:
-A switch that hides a member from nearby search and from being followed, without changing their **Mode**. It is a perk of the Gold and Platinum **Tiers** and is turned off automatically when the member no longer has it.
+A switch that hides a member from nearby search and from being followed, without changing their **Mode**. It is a perk of the Gold and Platinum **Tiers** and is turned off automatically when the member no longer has it. It is not a **Mode**: an Invisible member can still like and match, and the match gets its mode from the two members' modes as usual.
+_Avoid_: Incognito (a different thing)
 _Avoid_: Hidden, stealth
 
 **Post**:
@@ -158,6 +166,27 @@ _Avoid_: Like (on a post or clip)
 A short video a member shares, with a caption.
 _Avoid_: Short, reel
 
+**Hotel board**:
+The message board that the guests of one hotel share while they are on a **Hotel stay**. Each **Board message** on it belongs to its author's stay: it leaves the board as soon as that stay ends and is deleted 24 hours later, while other guests' messages stay. A Board message is not a **Post**.
+_Avoid_: Board (alone)
+
+**Board message**:
+A short note a guest leaves on a **Hotel board**. (Data note: stored as a hotel board post; it is not a **Post**.)
+_Avoid_: Board post
+
+**Forum**:
+The app's area for public discussion by topic. A Forum contains **Forum Boards**, a Forum Board contains **Threads**, and a Thread contains **Replies**.
+
+**Forum Board**:
+One topic area in the **Forum**: advice, travel or a city.
+_Avoid_: Board (alone)
+
+**Thread**:
+A topic started by a member in a **Forum Board**.
+
+**Reply**:
+A member's answer in a **Thread**.
+
 ### Money
 
 **Coin**:
@@ -165,7 +194,7 @@ The in-app currency, bought in packs and spent on super likes, boosts and group-
 _Avoid_: Credit, token
 
 **Tier**:
-A membership level (Silver, Gold or Platinum) that decides what perks a member has. Tiers are cumulative: each includes everything the one below it does. A free member has no tier at all; there is no named free tier.
+A membership level (Silver, Gold or Platinum) that decides what perks a member has. Tiers are cumulative: each includes everything the one below it does. Silver: unlimited likes, no ads and 5 free super likes a day. Gold adds seeing who liked you, **Invisible**, one free boost a week and rewind. Platinum adds priority matching, a VIP badge and unlimited free boosts. A free member has no tier at all and none of these perks; there is no named free tier.
 _Avoid_: Level, rank, free tier
 
 **Subscription**:
@@ -177,6 +206,18 @@ One tier sold for one billing period, with its price, as offered at checkout. On
 _Avoid_: Package
 
 ### Safety
+
+**Trusted contact**:
+A person a member named, with an email address, who agreed by following an emailed link. A member can have up to three. Until the person confirms, they are not a trusted contact and are sent nothing but the request. Only the member can remove a trusted contact today; the person cannot withdraw themselves.
+_Avoid_: Emergency contact
+
+**Date plan**:
+A member's note of an upcoming meeting, sent to one trusted contact: the place (free text), the time, and the time by which the member promises to check in, which is between 30 minutes and 12 hours after meeting. The member may add the name of the person they are meeting, but only if that person is shown to them in full. The person being met is never told the plan exists.
+_Avoid_: Itinerary
+
+**Safety check-in**:
+The member telling their trusted contacts they are safe, which ends a **Date plan**; or cancelling the plan if the date is off. Always say "Safety check-in", never a bare "check-in" (see **Hotel check-in**). The member is reminded 15 minutes before the deadline and can extend it up to three times, 15 minutes to 2 hours each. If the deadline passes with no check-in, every confirmed trusted contact of the member is emailed at once (and texted, where that contact confirmed a phone number), with no grace period, the plan's own contact first. The email names the member, the place, the meeting time and the missed deadline, and tells the contact to try to reach them and, if worried, to contact emergency services themselves. It carries no live location. ConnectMe itself contacts only the member's confirmed trusted contacts, never emergency services.
+_Avoid_: Date check-in, check-in (alone)
 
 **Block**:
 One member cuts another off: they stop seeing each other, any match between them ends, and its conversation is deleted. When the match is a group match, it ends for everyone in it, and the blocker's group stays as it is (see decisions 238 and 239).
@@ -196,4 +237,5 @@ Remove each one when the code does it.
 
 ## Open questions
 
-- Should **Reveal** apply to a **Hotel match**? Today a Hotel match stays anonymous until both reveal and a reveal can be proposed on it, so guests do not simply see each other.
+- Should ConnectMe ever contact emergency services itself, or only its member's trusted contacts? Today it never does, and the alert email tells the contact to.
+- Should a **Trusted contact** be able to withdraw themselves, for example with a link in every email? Today only the member can remove them, and the first email says to ignore it if unwanted.

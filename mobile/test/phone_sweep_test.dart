@@ -4,6 +4,14 @@ import 'package:connectme/core/network/token_store.dart';
 import 'package:connectme/core/providers.dart';
 import 'package:connectme/core/theme/app_theme.dart';
 import 'package:connectme/features/auth/screens/verify_screen.dart';
+import 'package:connectme/features/auth/screens/appeal_screen.dart';
+import 'package:connectme/features/chat/screens/media_gallery_screen.dart';
+import 'package:connectme/features/chat/screens/message_search_screen.dart';
+import 'package:connectme/features/chat/screens/starred_screen.dart';
+import 'package:connectme/features/communities/screens/communities_screen.dart';
+import 'package:connectme/features/digest/unsubscribe_screen.dart';
+import 'package:connectme/features/explore/explore_screen.dart';
+import 'package:connectme/features/forums/screens/forums_screen.dart';
 import 'package:connectme/features/discovery/discovery_repository.dart';
 import 'package:connectme/features/discovery/screens/discover_screen.dart';
 import 'package:connectme/features/group_dates/screens/browse_groups_screen.dart';
@@ -53,6 +61,14 @@ void main() {
     'New group': const CreateGroupScreen(),
     'Find groups nearby': const BrowseGroupsScreen(groupId: 'g1'),
     'Nearby list': const Scaffold(body: NearbyList()),
+    'Appeal': const AppealScreen(),
+    'Shared media': const MediaGalleryScreen(convId: 'c1'),
+    'Search messages': const MessageSearchScreen(convId: 'c1'),
+    'Starred messages': const StarredScreen(convId: 'c1'),
+    'Communities': const CommunitiesScreen(),
+    'Unsubscribe': const DigestUnsubscribeScreen(token: 't'),
+    'Explore': const ExploreScreen(),
+    'Forums': const ForumsScreen(),
   };
   for (final e in screens.entries) {
     for (final (mode, theme) in [('light', AppTheme.light()), ('dark', AppTheme.dark())]) {

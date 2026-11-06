@@ -84,7 +84,7 @@ class _MessageSearchScreenState extends ConsumerState<MessageSearchScreen> {
       ),
       body: !_searched
           ? Center(
-              child: Padding(
+              child: SingleChildScrollView(
                 padding: const EdgeInsets.all(32),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Icon(Icons.search, size: 48, color: t.colorScheme.onSurfaceVariant),

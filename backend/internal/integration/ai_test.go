@@ -19,18 +19,18 @@ const aiKey = "ai-test-key"
 
 // stubAI is a fake AI service whose behaviour tests can steer.
 type stubAI struct {
-	mu       sync.Mutex
-	calls    map[string]int
-	texts    []map[string]string
-	scoreIn  []map[string]any
-	badKey   int
-	failing  bool
-	delay    time.Duration // answer slowly (timeout tests)
-	unscreened bool       // image replies say no model looked at the image
-	imageAct string // allow | review | block
-	reasons  []map[string]any
-	replyIn  []string // bodies sent to /wingman/reply
-	srv      *httptest.Server
+	mu         sync.Mutex
+	calls      map[string]int
+	texts      []map[string]string
+	scoreIn    []map[string]any
+	badKey     int
+	failing    bool
+	delay      time.Duration // answer slowly (timeout tests)
+	unscreened bool          // image replies say no model looked at the image
+	imageAct   string        // allow | review | block
+	reasons    []map[string]any
+	replyIn    []string // bodies sent to /wingman/reply
+	srv        *httptest.Server
 }
 
 func (s *stubAI) count(path string) int {
@@ -71,9 +71,9 @@ func (e *env) withAI() *stubAI {
 			st.texts = append(st.texts, in)
 			act := "allow"
 			switch {
-			case strings.Contains(in["text"], "BADWORD"):
+			case strings.Contains(strings.ToUpper(in["text"]), "BADWORD"):
 				act = "block"
-			case strings.Contains(in["text"], "REVIEWME"):
+			case strings.Contains(strings.ToUpper(in["text"]), "REVIEWME"):
 				act = "review"
 			}
 			json.NewEncoder(w).Encode(map[string]any{"safe": act == "allow", "action": act, "reason": "This content breaks our community rules.", "categories": []string{"test"}})

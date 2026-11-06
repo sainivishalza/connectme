@@ -1,7 +1,7 @@
 # ConnectMe: notes for anyone (human or AI) changing this repository
 
 Go API in `backend/`, Flutter app in `mobile/`, Python FastAPI in `ai-service/`, Node realtime relay in `realtime/`. Postgres/PostGIS, Redis, MongoDB.
-Tests that touch the databases need the compose stack and these variables (otherwise they skip silently): `TEST_POSTGRES_URL`, `TEST_REDIS_URL`, `TEST_MONGO_URL`.
+Tests that touch the databases need the compose stack and these variables (otherwise they skip silently, except `backend/internal/integration/free_text_columns_test.go`, which fails: a silent skip on a safety gate is worse than no test): `TEST_POSTGRES_URL`, `TEST_REDIS_URL`, `TEST_MONGO_URL`.
 
 ## Commands
 

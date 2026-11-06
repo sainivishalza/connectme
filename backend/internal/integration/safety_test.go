@@ -38,7 +38,9 @@ func (o *outbox) to(addr string) []struct{ to, subject, body string } {
 
 func (e *env) safetySvc() (*safety.Service, *outbox) {
 	ob := &outbox{}
-	return safety.NewService(e.db, users.NewService(e.db, users.LocalStore{Dir: e.t.TempDir()}, nil), ob, "https://app.test"), ob
+	u := users.NewService(e.db, users.LocalStore{Dir: e.t.TempDir()}, nil)
+	u.SetDevBypass(true) // these tests are about alerts, not about screening names
+	return safety.NewService(e.db, u, ob, "https://app.test"), ob
 }
 
 var tokenRe = regexp.MustCompile(`token=([A-Za-z0-9_-]+)`)

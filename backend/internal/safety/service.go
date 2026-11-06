@@ -95,6 +95,10 @@ func (s *Service) AddContact(ctx context.Context, userID, name, email string) (*
 	if err != nil {
 		return nil, err
 	}
+	// The name goes into emails and texts to someone outside the app.
+	if err := s.users.VetText(ctx, userID, "name", name); err != nil {
+		return nil, err
+	}
 	addr, err := mail.ParseAddress(strings.TrimSpace(email))
 	if err != nil || strings.ContainsAny(email, "\r\n") || len(addr.Address) > 254 {
 		return nil, users.ValidationError{Msg: "enter a valid email address"}
@@ -222,6 +226,10 @@ func fmtTime(t time.Time) string { return t.UTC().Format("Mon 2 Jan, 15:04 MST")
 func (s *Service) CreatePlan(ctx context.Context, userID string, in PlanInput) (*Plan, error) {
 	place, err := cleanLine(in.Place, 120, "place")
 	if err != nil {
+		return nil, err
+	}
+	// The place is emailed to the contact, who is outside the app.
+	if err := s.users.VetText(ctx, userID, "post", place); err != nil {
 		return nil, err
 	}
 	now := s.now()

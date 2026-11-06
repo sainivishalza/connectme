@@ -111,6 +111,10 @@ func (s *Service) Create(ctx context.Context, userID string, req CreateGroupRequ
 	if err := s.users.VetText(ctx, userID, "bio", desc); err != nil {
 		return nil, err
 	}
+	// A custom activity label is shown to everyone who browses groups.
+	if err := s.users.VetText(ctx, userID, "group", label); err != nil {
+		return nil, err
+	}
 
 	tx, err := s.db.Begin(ctx)
 	if err != nil {

@@ -107,7 +107,7 @@ func (s *Service) Create(ctx context.Context, userID string, req CreateRequest) 
 		return nil, ErrForbidden
 	}
 	if s.vetter != nil {
-		for _, t := range []string{name, desc} {
+		for _, t := range []string{name, desc, tag} {
 			if t == "" {
 				continue
 			}

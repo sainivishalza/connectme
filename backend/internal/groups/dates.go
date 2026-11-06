@@ -38,6 +38,13 @@ func (s *Service) Schedule(ctx context.Context, userID, groupID string, req Sche
 	if _, err := uuid.Parse(req.GroupMatchID); err != nil {
 		return nil, ErrNotFound
 	}
+	// Both lines are shown to every member of both groups: screen them first,
+	// and refuse when screening cannot run.
+	for _, text := range []string{venue, addr} {
+		if err := s.users.VetText(ctx, userID, "post", text); err != nil {
+			return nil, err
+		}
+	}
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return nil, err

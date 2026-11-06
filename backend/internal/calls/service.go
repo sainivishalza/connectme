@@ -204,11 +204,12 @@ func (s *Service) Start(ctx context.Context, callerID, matchID string, video boo
 // view loads a call as one of its participants may see it.
 func (s *Service) view(ctx context.Context, userID, callID string) (*Call, error) {
 	var c Call
-	var caller, callee string
+	var caller, callee, origin string
 	err := s.db.QueryRow(ctx, `
-		SELECT id::text, match_id::text, video, status, caller_id::text, callee_id::text
+		SELECT id::text, match_id::text, video, status, caller_id::text, callee_id::text,
+		       COALESCE((SELECT origin FROM matches m WHERE m.id = calls.match_id), '')
 		  FROM calls WHERE id=$1::uuid AND $2::uuid IN (caller_id, callee_id)`, callID, userID).
-		Scan(&c.ID, &c.MatchID, &c.Video, &c.Status, &caller, &callee)
+		Scan(&c.ID, &c.MatchID, &c.Video, &c.Status, &caller, &callee, &origin)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -222,6 +223,10 @@ func (s *Service) view(ctx context.Context, userID, callID string) (*Call, error
 	}
 	if card, err := s.users.Card(ctx, userID, other, ""); err == nil {
 		c.Peer = card
+		if origin == "random" && card != nil {
+			peer := users.PairingCard(*card, c.MatchID)
+			c.Peer = &peer
+		}
 	}
 	return &c, nil
 }

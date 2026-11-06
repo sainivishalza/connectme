@@ -750,7 +750,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   value: 'reveal',
                   child: Text('Reveal myself'),
                 ),
-              if (!widget.isGroup && conv?.peerRef != null)
+              if (!widget.isGroup && conv?.peerRef != null && !conv!.peerIsPairing)
                 const PopupMenuItem(value: 'gift', child: Text('Send a gift')),
               if (!widget.isGroup)
                 const PopupMenuItem(value: 'verify', child: Text('Verify security')),

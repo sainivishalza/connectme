@@ -10,7 +10,10 @@ build/
 *.pem
 *.key
 *.exe
-data/
+# Runtime stores only. A bare `data/` also matched source folders named data
+# (mobile/lib/features/chat/data), which silently stayed out of git.
+/data/
+/backend/data/
 coverage/
 .claude/*
 # Shared Claude Code setup: protections, the guard hook and our own skills.

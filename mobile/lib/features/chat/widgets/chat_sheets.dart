@@ -10,6 +10,10 @@ const burnOptions = {
   86400: '1 day',
 };
 
+/// The longest a message with a timer stays on the server whether or not it is
+/// read (must match the server's MaxDisappearingLifetime).
+const maxDisappearingDays = 30;
+
 Future<int?> pickBurnSeconds(BuildContext context) => showModalBottomSheet<int>(
   context: context, useRootNavigator: true,
   builder: (c) => ListView(
@@ -18,6 +22,14 @@ Future<int?> pickBurnSeconds(BuildContext context) => showModalBottomSheet<int>(
       const ListTile(title: Text('Disappear after reading')),
       for (final e in burnOptions.entries)
         ListTile(title: Text(e.value), onTap: () => Navigator.pop(c, e.key)),
+      Padding(
+        key: const Key('burn_limit_note'),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        child: Text(
+          'A message nobody has read is deleted $maxDisappearingDays days after it was sent, at the latest.',
+          style: Theme.of(c).textTheme.bodySmall,
+        ),
+      ),
     ],
   ),
 );

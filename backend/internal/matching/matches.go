@@ -81,8 +81,9 @@ func (s *Service) Matches(ctx context.Context, userID string, limit, offset int)
 		return nil, err
 	}
 	type rec struct {
-		view  MatchView
-		other string
+		view   MatchView
+		other  string
+		origin string
 	}
 	var recs []rec
 	for rows.Next() {
@@ -98,6 +99,7 @@ func (s *Service) Matches(ctx context.Context, userID string, limit, offset int)
 			return nil, err
 		}
 		_ = json.Unmarshal(reasons, &r.view.CompatReasons)
+		r.origin = origin
 		if origin == "random" && expires != nil {
 			r.view.Random = &RandomInfo{ExpiresAt: expires, KeptByMe: keptMe}
 		}
@@ -146,6 +148,11 @@ func (s *Service) Matches(ctx context.Context, userID string, limit, offset int)
 		card, ok := cards[r.other]
 		if !ok {
 			continue // blocked, banned or unverified counterpart
+		}
+		if r.origin == "random" {
+			// A stranger from the random queue stays unidentifiable by reference
+			// or by detail until both have revealed (see users.PairingCard).
+			card = users.PairingCard(card, r.view.MatchID)
 		}
 		r.view.Profile = &card
 		if !card.Anonymous {

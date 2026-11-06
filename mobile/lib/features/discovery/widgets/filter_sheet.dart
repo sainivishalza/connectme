@@ -51,7 +51,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
           const SizedBox(height: 8),
           Text('What they want', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 4),
-          _Options(label: 'Looking for', keyPrefix: 'f_goal', options: DetailLabels.goal, value: _f.goal, onChanged: (v) => setState(() => _f = _f.copyWith(goal: v))),
+          _Options(label: 'Goal', keyPrefix: 'f_goal', options: DetailLabels.goal, value: _f.goal, onChanged: (v) => setState(() => _f = _f.copyWith(goal: v))),
           _Options(label: 'Kids', keyPrefix: 'f_kids', options: DetailLabels.kids, value: _f.kids, onChanged: (v) => setState(() => _f = _f.copyWith(kids: v))),
           _Options(label: 'Smoking', keyPrefix: 'f_smoking', options: DetailLabels.frequency, value: _f.smoking, onChanged: (v) => setState(() => _f = _f.copyWith(smoking: v))),
           _Options(label: 'Drinking', keyPrefix: 'f_drinking', options: DetailLabels.frequency, value: _f.drinking, onChanged: (v) => setState(() => _f = _f.copyWith(drinking: v))),

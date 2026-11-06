@@ -107,7 +107,7 @@ class _FormState extends ConsumerState<_Form> {
       const SettingsNote('These say what you want, not who you are, so they stay visible even in Incognito and Hotel mode.'),
       const SizedBox(height: Space.x2),
       SettingsGroup(children: [
-        _Choice(label: 'Looking for', options: DetailLabels.goal, value: _goal, keyPrefix: 'goal', onChanged: (v) => setState(() => _goal = v)),
+        _Choice(label: 'Goal', options: DetailLabels.goal, value: _goal, keyPrefix: 'goal', onChanged: (v) => setState(() => _goal = v)),
         _Choice(label: 'Kids', options: DetailLabels.kids, value: _kids, keyPrefix: 'kids', onChanged: (v) => setState(() => _kids = v)),
         _Choice(label: 'Drinking', options: DetailLabels.frequency, value: _drinking, keyPrefix: 'drinking', onChanged: (v) => setState(() => _drinking = v)),
         _Choice(label: 'Smoking', options: DetailLabels.frequency, value: _smoking, keyPrefix: 'smoking', onChanged: (v) => setState(() => _smoking = v)),

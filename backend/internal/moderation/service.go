@@ -155,7 +155,12 @@ func (s *Service) Unblock(ctx context.Context, userID, ref string) error {
 }
 
 func (s *Service) target(ctx context.Context, userID, ref string) (string, error) {
-	id, err := s.users.ResolveRef(ctx, ref)
+	// A Random pairing partner is known only by the pairing's alias, so report
+	// and block go by the pairing (see users.PairingCard).
+	id, isAlias, err := s.users.ResolvePairing(ctx, userID, ref)
+	if !isAlias {
+		id, err = s.users.ResolveRef(ctx, ref)
+	}
 	if errors.Is(err, users.ErrNotFound) {
 		return "", ErrNotFound
 	}

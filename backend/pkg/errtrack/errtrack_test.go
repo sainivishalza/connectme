@@ -185,3 +185,19 @@ func TestErrorLogsAreReportedOnceAndScrubbed(t *testing.T) {
 		t.Error("the wrapped handler stopped logging")
 	}
 }
+
+// A database error can echo the row it refused, and a row is full of ids: a
+// user id, a profile reference, the sender of an anonymous drink. None of
+// those may leave the process in a crash report.
+func TestScrubRemovesIDs(t *testing.T) {
+	msg := "insert hotel_drinks: Key (from_id)=(0b9d5b08-8f6e-4f4e-9d62-2f3c1d9a7e11) is not present in table users; ref 07FEB3B5-C151-46CA-A58A-69EE3CF45CC8"
+	got := Scrub(msg)
+	for _, id := range []string{"0b9d5b08", "8f6e-4f4e", "07FEB3B5", "69EE3CF45CC8"} {
+		if strings.Contains(got, id) {
+			t.Errorf("scrubbed text still has part of an id %q: %s", id, got)
+		}
+	}
+	if !strings.Contains(got, "[id]") || !strings.Contains(got, "is not present in table users") {
+		t.Errorf("the scrubbed text should keep its meaning and mark the ids: %s", got)
+	}
+}

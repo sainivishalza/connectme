@@ -49,7 +49,7 @@ The encrypted message thread that belongs to a match. A match with no messages i
 _Avoid_: Chat room, inbox thread
 
 **Random pairing**:
-An anonymous conversation with a stranger that expires after 10 minutes unless both members keep it. It becomes a **Match** only when both keep it. (Data note: stored in the matches table with origin random, always Incognito, and not yet a match until both members are in the kept-by list.)
+An anonymous conversation with a stranger that expires after 10 minutes unless both members keep it. It becomes a **Match** only when both keep it. The stranger is shown by interest tags alone, under an alias that names the pairing and not their profile (so they cannot be found among nearby cards), until both have revealed; report and block go by the pairing. (Data note: stored in the matches table with origin random, always Incognito, and not yet a match until both members are in the kept-by list.)
 _Avoid_: Random match, roulette
 
 ### How a member appears
@@ -94,7 +94,7 @@ _Avoid_: Voice reveal
 ### Conversations
 
 **Disappearing message**:
-A message, text or media, deleted a chosen time (5 seconds, 10 seconds, 30 seconds, 1 minute, 5 minutes, 1 hour or 24 hours) after the other person reads it. The timer starts on the read, so a message nobody reads never starts it and stays until the conversation itself is deleted (the match ends, a **Hotel stay**'s data is deleted, or an account is erased). The server allows it in group conversations too, where the timer starts when the first other member reads it; the app's controls for it in groups have not been checked. (Data note: stored as "burn".)
+A message, text or media, deleted a chosen time (5 seconds, 10 seconds, 30 seconds, 1 minute, 5 minutes, 1 hour or 24 hours) after the other person reads it. The timer starts on the read, but no message with a timer outlives 30 days from the day it was sent: it lives for the shorter of its timer from the read and 30 days from the send, read or not. This covers text and media, and group conversations too, where the timer starts when the first other member reads it (the app's controls for it in groups have not been checked). Messages already older than 30 days when the limit arrived are swept too. A conversation with an open report between its two members keeps its overdue messages until the report is closed. (Data note: stored as "burn".)
 _Avoid_: Burn, self-destruct
 
 **View-once media**:
@@ -170,7 +170,7 @@ The view of a profile that shows everything: name, photos, bio, intro, status, i
 _Avoid_: Full profile, shown in full (as a thing a member owns)
 
 **Anonymous card**:
-The view that shows only interest tags, intro, status, a rounded distance, the lifestyle details (goal, kids, drinking, smoking, exercise, pets, languages) and the **Quiz percentage**. It hides name, photos, bio, profile prompts, voice intro, height, job, education, hometown and zodiac. In the Hotel guest feed it also shows the hotel name and the guest's **Stay purpose**.
+The view that shows only interest tags, intro, status, a rounded distance, the lifestyle details (goal, kids, drinking, smoking, exercise, pets, languages) and the **Quiz percentage**. It hides name, photos, bio, profile prompts, voice intro, height, job, education, hometown and zodiac. In the Hotel guest feed it also shows the hotel name and the guest's **Stay purpose**. A **Random pairing** partner is shown an even smaller card: interest tags only.
 _Avoid_: Blurred profile
 
 **Member card**:
@@ -181,10 +181,10 @@ The short line, up to 50 characters, that everyone who sees the member can read.
 _Avoid_: Mood
 
 **Gender**:
-The member's own: man, woman, nonbinary or other, optional. Viewers can filter nearby people by it, in their own feed only. (Data note: the profile also stores a looking-for value of men, women or everyone. Nothing reads it and no screen sets it, so do not build on it.)
+The member's own: man, woman, nonbinary or other, optional. Viewers can filter nearby people by it, in their own feed only.
 
 **Goal**:
-The kind of relationship a member wants: long term, short term, casual, friends, or still figuring it out. It is on the **Anonymous card** and can be filtered on. (UI note: the app's filter sheet labels this "Looking for"; do not read that as the stored looking-for value above, or as a **Stay purpose**.)
+The kind of relationship a member wants: long term, short term, casual, friends, or still figuring it out. It is on the **Anonymous card** and can be filtered on, and the app calls it "Goal" everywhere. It is not a **Stay purpose**.
 _Avoid_: Looking for
 
 **Prompt**:
@@ -346,6 +346,10 @@ These features were removed from the first launch on 2026-10-29 (decision 245). 
 - **Audio room**: Removed from MVP (2026-10-29). See FEATURES.md.
 - **Host payout** and **Partner booking**: Removed from MVP (2026-10-29). See FEATURES.md.
 
+Parked, not removed:
+
+- **Looking for** (a stored value of men, women or everyone, set by a dropdown on Edit profile): nothing reads it. It is not used to show, hide or match anyone, so a member who sets it gets no effect. It is also personal data collected for no use. It is not a glossary term and must not be built on; the owner decides whether to stop collecting it (see the open decision in `docs/SECURITY_AUDIT.md`). The relationship goal is **Goal**.
+
 ## Decided, not yet built
 
 Remove each one when the code does it.
@@ -356,7 +360,7 @@ Remove each one when the code does it.
 
 ## Open questions
 
-- Should a **Gender** preference (the stored looking-for value) be enforced when showing people, and should it work in both directions? Today only a one-way filter the viewer sets exists.
-- Should the app's "Looking for" filter label read "Goal"? It is the same word as the unused stored value and as a **Stay purpose**.
-- Should an unread **Disappearing message** expire after some time? Today it stays until the conversation is deleted, however long that takes.- Should ConnectMe ever contact emergency services itself, or only its member's trusted contacts? Today it never does, and the alert email tells the contact to.
+- Should members be able to say which genders they want to see, and should that work in both directions? Today only a one-way **Gender** filter the viewer sets exists.
+- Should ConnectMe ever contact emergency services itself, or only its member's trusted contacts? Today it never does, and the alert email tells the contact to.
 - Should a **Trusted contact** be able to withdraw themselves, for example with a link in every email? Today only the member can remove them, and the first email says to ignore it if unwanted.
+- Should a **Drink** be reportable from the app? Today the recipient has no way to, and the record is deleted 24 hours after the stay ends (decision 249).

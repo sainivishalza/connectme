@@ -4,7 +4,7 @@
 // Privacy first: an event carries the error text, a stack trace of our own
 // code, the route pattern and an environment/release tag, and nothing about
 // the request or the person: no URL, query string, headers, body, IP, user id
-// or cookies. Error text is scrubbed of emails, tokens and long digit runs
+// or cookies. Error text is scrubbed of emails, tokens, ids and long digit runs
 // before it leaves the process (database errors can echo values). With no DSN
 // configured nothing is sent and nothing is queued.
 //
@@ -112,6 +112,7 @@ func (r *Reporter) Flush(d time.Duration) {
 var (
 	reEmail  = regexp.MustCompile(`[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}`)
 	reSecret = regexp.MustCompile(`(?i)(bearer|token|secret|password|authorization)[=: ]+\S+`)
+	reUUID   = regexp.MustCompile(`(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`)
 	reDigits = regexp.MustCompile(`\d{6,}`)
 	reQuery  = regexp.MustCompile(`\?[^\s"']+`)
 )
@@ -121,6 +122,7 @@ func Scrub(s string) string {
 	s = reEmail.ReplaceAllString(s, "[email]")
 	s = reSecret.ReplaceAllString(s, "$1=[redacted]")
 	s = reQuery.ReplaceAllString(s, "?[query]")
+	s = reUUID.ReplaceAllString(s, "[id]")
 	s = reDigits.ReplaceAllString(s, "[number]")
 	if len(s) > 500 {
 		s = s[:500]

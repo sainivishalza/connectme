@@ -225,7 +225,8 @@ func (s *Service) session(ctx context.Context, userID, matchID string) (*Session
 	if err != nil {
 		return nil, err
 	}
-	return &Session{MatchID: matchID, ExpiresAt: expires, KeptByMe: keptMe, Kept: keptN >= 2, Peer: card, Style: style}, nil
+	peer := users.PairingCard(*card, matchID)
+	return &Session{MatchID: matchID, ExpiresAt: expires, KeptByMe: keptMe, Kept: keptN >= 2, Peer: &peer, Style: style}, nil
 }
 
 // Cancel leaves the queue.

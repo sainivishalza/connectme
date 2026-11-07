@@ -18,7 +18,13 @@ const (
 	IntroRandomPairing
 	// IntroOtherGroupMember is a member of a group the viewer is not in.
 	IntroOtherGroupMember
+	// IntroDailyPicks is a member chosen for the viewer for one day.
+	IntroDailyPicks
 )
+
+// PickAliasPrefix starts the stand-in reference a daily pick is given. The alias
+// names the pick, not the profile.
+const PickAliasPrefix = "pick:"
 
 // Introduction says how, and in what context, a member is being shown.
 type Introduction struct {
@@ -72,6 +78,17 @@ var introductionRules = map[IntroductionKind]introRule{
 	IntroOtherGroupMember: {
 		ref:  func(in Introduction) string { return "member:" + in.Scope + ":" + strconv.Itoa(in.N) },
 		tags: func([]string, Introduction) []string { return []string{} },
+	},
+
+	// A daily pick is a stranger chosen for the viewer, so it is shown the way a
+	// Random pairing partner is: by an alias that names the pick (scoped to this
+	// viewer and this day), never the profile's own reference, and with only the
+	// interests the two share. Those shared interests are why the member was
+	// picked, so showing them gives the viewer a reason to say hello and nothing
+	// that finds the person's nearby card.
+	IntroDailyPicks: {
+		ref:  func(in Introduction) string { return PickAliasPrefix + in.Scope },
+		tags: func(theirs []string, in Introduction) []string { return sharedTags(theirs, in.ViewerTags) },
 	},
 }
 

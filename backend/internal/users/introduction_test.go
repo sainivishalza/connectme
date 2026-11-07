@@ -103,10 +103,13 @@ func TestIntroduceTable(t *testing.T) {
 			{"other group member, anonymous: member alias, no interests",
 				Introduction{Kind: IntroOtherGroupMember, Scope: "g1", N: 2, ViewerTags: viewer}, anon,
 				PublicProfile{Ref: "member:g1:2", Anonymous: true, Mode: mode, Tags: []string{}}},
+			{"daily pick, anonymous: pick alias, shared interests only",
+				Introduction{Kind: IntroDailyPicks, Scope: "p1", ViewerTags: viewer}, anon,
+				PublicProfile{Ref: "pick:p1", Anonymous: true, Mode: mode, Tags: []string{"Jazz", "chess"}}},
 			{"a kind with no rule shows nothing", Introduction{Kind: IntroductionKind(99), Scope: "x"}, anon,
 				PublicProfile{Anonymous: true, Mode: mode, Tags: []string{}}},
 		}
-		for _, k := range []IntroductionKind{IntroNearby, IntroRandomPairing, IntroOtherGroupMember, IntroductionKind(99)} {
+		for _, k := range []IntroductionKind{IntroNearby, IntroRandomPairing, IntroOtherGroupMember, IntroDailyPicks, IntroductionKind(99)} {
 			cases = append(cases, struct {
 				name string
 				in   Introduction

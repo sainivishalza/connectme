@@ -116,6 +116,8 @@ func TestAuditNoStringBuiltSQL(t *testing.T) {
 		"users.NotBlockedSQL": true, "notBlocked": true, "entitlements.ActiveTierSQL": true, "ActiveTierSQL": true,
 		"entitlements.ActiveCondition": true, "ActiveCondition": true,
 		"itoa": true, "videoCols": true,
+		// picks/service.go: one fixed predicate shared by the query that chooses picks and the one that reads them.
+		"showableSQL": true,
 	}
 	concat := regexp.MustCompile("`" + `\s*\+\s*([A-Za-z_][A-Za-z0-9_.]*)`)
 	seen := 0

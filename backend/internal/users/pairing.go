@@ -3,7 +3,6 @@ package users
 import (
 	"context"
 	"errors"
-	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
@@ -16,45 +15,6 @@ import (
 // queue would let anyone compare it with the anonymous cards around them and
 // learn which one the stranger is. The alias names the pairing, not the profile.
 const PairingAliasPrefix = "pairing:"
-
-// PairingCard is how a Random pairing partner is shown to one viewer while
-// the partner is still anonymous. The reference is replaced by the pairing's
-// alias, and the card keeps only the interests the two people share (something
-// to talk about, and nothing about the stranger that the viewer did not already
-// have in common). Intro, status, distance, lifestyle answers, quiz percentage
-// and badges are all dropped: any of them, set beside the same fields on a
-// nearby card, would re-identify the stranger without needing the reference,
-// and a ten-minute chat does not need them. The card is per viewer: the same
-// stranger shows two different people two different tag lists. Once both have
-// revealed there is nothing left to hide and the card is returned as it is.
-func PairingCard(c PublicProfile, matchID string, viewerTags []string) PublicProfile {
-	if !c.Anonymous {
-		return c
-	}
-	return PublicProfile{
-		Ref:       PairingAliasPrefix + matchID,
-		Anonymous: true,
-		Mode:      c.Mode,
-		Tags:      sharedTags(c.Tags, viewerTags),
-	}
-}
-
-// OtherGroupMemberCard is how an anonymous member of a group the viewer is not
-// in (the other side of a group match, or a group met while browsing) is shown:
-// as an anonymous member, by an alias scoped to that group, with nothing that
-// could find their nearby card. The group card only needs their name or
-// "Anonymous". Members of the viewer's own group keep their cards.
-func OtherGroupMemberCard(c PublicProfile, groupID string, n int) PublicProfile {
-	if !c.Anonymous {
-		return c
-	}
-	return PublicProfile{
-		Ref:       "member:" + groupID + ":" + strconv.Itoa(n),
-		Anonymous: true,
-		Mode:      c.Mode,
-		Tags:      []string{},
-	}
-}
 
 // sharedTags returns the tags in both lists, in the order of theirs. It is
 // never nil, so the card always carries a tags array.

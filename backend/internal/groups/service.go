@@ -238,7 +238,7 @@ func (s *Service) withMembers(ctx context.Context, viewerID string, g *Group) (*
 		}
 		if !viewerIn {
 			// Someone else's group: an anonymous member is only "Anonymous".
-			g.Members = append(g.Members, users.OtherGroupMemberCard(*card, g.ID, i))
+			g.Members = append(g.Members, users.Introduce(*card, users.Introduction{Kind: users.IntroOtherGroupMember, Scope: g.ID, N: i}))
 			continue
 		}
 		g.Members = append(g.Members, *card)

@@ -158,8 +158,8 @@ func (s *Service) Matches(ctx context.Context, userID string, limit, offset int)
 		}
 		if r.origin == "random" {
 			// A stranger from the random queue stays unidentifiable by reference
-			// or by detail until both have revealed (see users.PairingCard).
-			card = users.PairingCard(card, r.view.MatchID, myTags)
+			// or by detail until both have revealed (see users.Introduce).
+			card = users.Introduce(card, users.Introduction{Kind: users.IntroRandomPairing, Scope: r.view.MatchID, ViewerTags: myTags})
 		}
 		r.view.Profile = &card
 		if !card.Anonymous {

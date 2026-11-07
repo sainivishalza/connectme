@@ -100,13 +100,12 @@ func New(d Deps) *http.Server {
 	metrics.RegisterPool(d.PG)
 	secret := []byte(d.Cfg.JWTSecret)
 	flags := featureflags.New(d.PG, d.Cfg, time.Duration(d.Cfg.FeatureCacheMS)*time.Millisecond)
-	tokens := auth.NewTokenStore(d.Redis.Client, d.Cfg.JWTRefreshExpiry)
+	tokens := newTokens(d)
 	mailer := newMailer(d)
 	svc := auth.NewService(d.PG, d.Redis.Client, tokens, mailer, secret, d.Cfg.JWTAccessExpiry)
 	r.Mount("/auth", auth.Routes(svc, d.Redis.Client, secret))
 
 	usersSvc := newUsers(d)
-	usersSvc.SetSessionRevoker(tokens)
 	pushSvc := newPush(d)
 	r.With(flags.Gate("video")).Mount("/sounds", sounds.Routes(d.Redis.Client, secret))
 	r.Mount("/scamcheck", scamcheck.Routes(scamcheck.NewService(d.PG, scamcheck.NewHTTPChecker(d.Cfg.AIServiceURL, d.Cfg.AIServiceKey)), d.Redis.Client, secret))
@@ -386,12 +385,28 @@ func newMedia(d Deps, ns string) users.MediaStore {
 	return st
 }
 
-// newUsers builds the users service with content moderation attached.
+// newTokens builds the refresh-token store. It holds no state of its own (the
+// tokens live in Redis), so every copy sees the same sessions.
+func newTokens(d Deps) *auth.TokenStore {
+	return auth.NewTokenStore(d.Redis.Client, d.Cfg.JWTRefreshExpiry)
+}
+
+// UsersBuilt, when set, is told about every users service this package builds.
+// Tests use it to check each one; it is nil in production.
+var UsersBuilt func(*users.Service)
+
+// newUsers is the only place a users service is built. Every one carries the
+// session revoker, so a scanner match on a photo upload ends the member's
+// sessions whichever entry point (the router, geo, a background job) built it.
 func newUsers(d Deps) *users.Service {
 	u := users.NewService(d.PG, newMedia(d, "photos"), csamScanner(d))
+	u.SetSessionRevoker(newTokens(d))
 	u.SetDevBypass(d.Cfg.ModerationDevBypass && !d.Cfg.IsProduction())
 	if ai := newAI(d); ai != nil {
 		u.SetChecker(aiAdapter{ai})
+	}
+	if UsersBuilt != nil {
+		UsersBuilt(u)
 	}
 	return u
 }

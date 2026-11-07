@@ -30,6 +30,9 @@ func (s *Service) SetChecker(c ContentChecker) { s.checker = c }
 // SetSessionRevoker lets a scanner match end the member's sessions.
 func (s *Service) SetSessionRevoker(r csam.SessionRevoker) { s.revoker = r }
 
+// HasSessionRevoker reports whether a scanner match can end the member's sessions.
+func (s *Service) HasSessionRevoker() bool { return s.revoker != nil }
+
 // SetDevBypass lets content through unscreened when screening cannot run.
 // It exists for development and tests only: config refuses it in production.
 func (s *Service) SetDevBypass(on bool) { s.devBypass = on }

@@ -140,6 +140,7 @@ class AsyncListView<T> extends StatelessWidget {
     this.emptyIcon = Icons.inbox_outlined,
     this.emptyAction,
     this.padding = const EdgeInsets.all(16),
+    this.columns = 1,
   });
 
   final AsyncValue<List<T>> value;
@@ -151,9 +152,12 @@ class AsyncListView<T> extends StatelessWidget {
   final Widget? emptyAction;
   final EdgeInsets padding;
 
+  /// More than one lays the items out as a grid of 4:5 tiles; one is the plain list.
+  final int columns;
+
   @override
   Widget build(BuildContext context) {
-    if (!value.hasValue && value.isLoading) return const SkeletonList();
+    if (!value.hasValue && value.isLoading) return columns > 1 ? SkeletonGrid(columns: columns) : const SkeletonList();
     if (!value.hasValue && value.hasError) {
       return ErrorView(error: value.error!, onRetry: () => onRefresh());
     }
@@ -170,7 +174,16 @@ class AsyncListView<T> extends StatelessWidget {
                 ),
               ),
             )
-          : ListView.separated(
+          : columns > 1
+              ? GridView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: padding,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columns, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 4 / 5),
+                  itemCount: items.length,
+                  itemBuilder: (context, i) => itemBuilder(context, items[i]),
+                )
+              : ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: padding,
               itemCount: items.length,

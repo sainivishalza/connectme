@@ -6,7 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// the server.
 @immutable
 class DisplayPrefs {
-  const DisplayPrefs({this.theme = ThemeMode.system, this.textScale = 1.0, this.reduceMotion = false, this.language});
+  const DisplayPrefs({this.theme = ThemeMode.system, this.textScale = 1.0, this.reduceMotion = false, this.language, this.browseColumns = 2});
 
   /// Two-letter language code chosen by the member, or null to follow the phone.
   final String? language;
@@ -17,15 +17,19 @@ class DisplayPrefs {
   final double textScale;
   final bool reduceMotion;
 
+  /// How many people per row in Nearby: 1 (the big card), 2 or 3. Anything else counts as 2.
+  final int browseColumns;
+
   static const textScales = [1.0, 1.15, 1.3, 1.5];
 
   static const languages = ['en', 'hi', 'es'];
 
-  DisplayPrefs copyWith({ThemeMode? theme, double? textScale, bool? reduceMotion, String? language, bool systemLanguage = false}) => DisplayPrefs(
+  DisplayPrefs copyWith({ThemeMode? theme, double? textScale, bool? reduceMotion, String? language, bool systemLanguage = false, int? browseColumns}) => DisplayPrefs(
         theme: theme ?? this.theme,
         textScale: textScale ?? this.textScale,
         reduceMotion: reduceMotion ?? this.reduceMotion,
         language: systemLanguage ? null : (language ?? this.language),
+        browseColumns: browseColumns ?? this.browseColumns,
       );
 }
 
@@ -45,11 +49,13 @@ class SecureDisplayStore implements DisplayStore {
       final scale = double.tryParse(await _s.read(key: 'ui_text_scale') ?? '');
       final motion = await _s.read(key: 'ui_reduce_motion');
       final lang = await _s.read(key: 'ui_language');
+      final cols = int.tryParse(await _s.read(key: 'ui_browse_columns') ?? '');
       return DisplayPrefs(
         theme: ThemeMode.values.where((m) => m.name == theme).firstOrNull ?? ThemeMode.system,
         textScale: DisplayPrefs.textScales.contains(scale) ? scale! : 1.0,
         reduceMotion: motion == 'true',
         language: DisplayPrefs.languages.contains(lang) ? lang : null,
+        browseColumns: const [1, 2, 3].contains(cols) ? cols! : 2,
       );
     } catch (_) {
       return const DisplayPrefs(); // storage unavailable (private window, blocked): defaults still work
@@ -62,6 +68,7 @@ class SecureDisplayStore implements DisplayStore {
       await _s.write(key: 'ui_theme', value: p.theme.name);
       await _s.write(key: 'ui_text_scale', value: '${p.textScale}');
       await _s.write(key: 'ui_reduce_motion', value: '${p.reduceMotion}');
+      await _s.write(key: 'ui_browse_columns', value: '${p.browseColumns}');
       if (p.language == null) {
         await _s.delete(key: 'ui_language');
       } else {

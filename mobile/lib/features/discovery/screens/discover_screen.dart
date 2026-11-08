@@ -20,6 +20,10 @@ import '../widgets/deck_card.dart';
 import '../widgets/filter_sheet.dart';
 import '../widgets/match_overlay.dart';
 import '../widgets/profile_card.dart';
+import '../../../core/settings/display_settings.dart';
+import '../widgets/profile_tile.dart';
+import '../widgets/density_switch.dart';
+import '../density.dart';
 import '../widgets/profile_sheet.dart';
 import '../widgets/swipe_stack.dart';
 
@@ -395,14 +399,28 @@ class NearbyList extends ConsumerWidget {
     if (nearby.hasError && !nearby.hasValue) {
       return _NeedsSetup(error: nearby.error!, onRetry: () => ref.invalidate(nearbyProvider));
     }
-    return AsyncListView<PublicProfile>(
+    final chosen = ref.watch(displayPrefsProvider.select((p) => p.browseColumns));
+    final cols = columnsFor(
+      chosen: chosen,
+      width: MediaQuery.sizeOf(context).width,
+      textScale: MediaQuery.textScalerOf(context).scale(1),
+    );
+    final list = AsyncListView<PublicProfile>(
       value: nearby,
       onRefresh: () async => ref.refresh(nearbyProvider.future),
       emptyTitle: 'No one nearby',
       emptyMessage: 'Try a wider radius in the filters.',
       emptyIcon: Icons.people_outline,
-      itemBuilder: (_, p) => ProfileCard(profile: p),
+      columns: cols,
+      itemBuilder: (_, p) => cols == 1
+          ? ProfileCard(profile: p)
+          : ProfileTile(profile: p, dense: cols >= 3, onTap: () => showProfileSheet(context, p)),
     );
+    if (!(nearby.value?.isNotEmpty ?? false)) return list;
+    return Column(children: [
+      const Padding(padding: EdgeInsets.fromLTRB(16, 8, 16, 0), child: Align(alignment: Alignment.centerRight, child: DensitySwitch())),
+      Expanded(child: list),
+    ]);
   }
 }
 

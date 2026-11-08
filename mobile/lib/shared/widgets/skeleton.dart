@@ -102,6 +102,24 @@ class SkeletonList extends StatelessWidget {
       );
 }
 
+/// A grid of tile placeholders, in the same 4:5 shape and spacing as the real tiles.
+class SkeletonGrid extends StatelessWidget {
+  const SkeletonGrid({super.key, required this.columns, this.count = 6});
+  final int columns;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => GridView.builder(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 4 / 5),
+        itemCount: count,
+        itemBuilder: (_, _) => LayoutBuilder(
+          builder: (context, c) => Skeleton(width: c.maxWidth, height: c.maxHeight, radius: Radii.card),
+        ),
+      );
+}
+
 /// A profile card placeholder, in the same 4:5 shape as the real card.
 class SkeletonCard extends StatelessWidget {
   const SkeletonCard({super.key});

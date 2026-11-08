@@ -112,3 +112,8 @@ func tieBreak(viewerID, day, candidateID string) uint64 {
 	h := sha256.Sum256([]byte(viewerID + "|" + day + "|" + candidateID))
 	return binary.BigEndian.Uint64(h[:8])
 }
+
+// NextDayStart is when the pick day after the one t is in begins.
+func NextDayStart(t time.Time) time.Time {
+	return t.UTC().Add(-dayStartsUTC).Truncate(24 * time.Hour).Add(24*time.Hour + dayStartsUTC)
+}

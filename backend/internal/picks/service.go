@@ -7,6 +7,7 @@ import (
 
 	"connectme/internal/users"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -31,6 +32,9 @@ type Pick struct {
 	ID       string
 	TargetID string
 	Position int
+	// State is what the viewer has done about the pick: "new", "liked",
+	// "superliked", "passed" or "matched".
+	State string
 }
 
 // Day is a viewer's picks for one pick day.
@@ -182,7 +186,12 @@ func normalized(tags []string) []string {
 // load reads the day's picks, leaving out anyone who may no longer be shown.
 func (s *Service) load(ctx context.Context, viewerID, day string) ([]Pick, error) {
 	rows, err := s.db.Query(ctx, `
-		SELECT k.id::text, k.target_id::text, k.position
+		SELECT k.id::text, k.target_id::text, k.position,
+		       CASE WHEN EXISTS (SELECT 1 FROM matches m WHERE m.status = 'matched'
+		                          AND ((m.user1_id = k.viewer_id AND m.user2_id = k.target_id)
+		                            OR (m.user2_id = k.viewer_id AND m.user1_id = k.target_id))) THEN 'matched'
+		            ELSE COALESCE((SELECT CASE w.action WHEN 'like' THEN 'liked' WHEN 'superlike' THEN 'superliked' ELSE 'passed' END
+		                             FROM swipes w WHERE w.actor_id = k.viewer_id AND w.target_id = k.target_id), 'new') END
 		  FROM daily_picks k
 		  JOIN profiles p ON p.user_id = k.target_id
 		  JOIN users u ON u.id = k.target_id
@@ -195,10 +204,39 @@ func (s *Service) load(ctx context.Context, viewerID, day string) ([]Pick, error
 	out := []Pick{}
 	for rows.Next() {
 		var p Pick
-		if err := rows.Scan(&p.ID, &p.TargetID, &p.Position); err != nil {
+		if err := rows.Scan(&p.ID, &p.TargetID, &p.Position, &p.State); err != nil {
 			return nil, err
 		}
 		out = append(out, p)
 	}
 	return out, rows.Err()
+}
+
+// ErrNotFound is returned for a pick that is not the viewer's, is not today's,
+// or whose member may not be shown any more. The three look the same on purpose.
+var ErrNotFound = errors.New("pick not found")
+
+// SwipeRef returns the profile reference to swipe on for one of the viewer's
+// picks today. It is for the server's own use and is never sent to the app.
+func (s *Service) SwipeRef(ctx context.Context, viewerID, pickID string) (string, error) {
+	if _, err := uuid.Parse(pickID); err != nil {
+		return "", ErrNotFound
+	}
+	var ref string
+	err := s.db.QueryRow(ctx, `
+		SELECT p.public_ref::text
+		  FROM daily_picks k
+		  JOIN profiles p ON p.user_id = k.target_id
+		  JOIN users u ON u.id = k.target_id
+		 WHERE k.id = $2::uuid AND k.viewer_id = $1::uuid AND k.pick_day = $3::date AND `+showableSQL, viewerID, pickID, PickDay(s.now())).Scan(&ref)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrNotFound
+	}
+	return ref, err
+}
+
+// Tags returns a member's own interests, for the cards of their picks.
+func (s *Service) Tags(ctx context.Context, userID string) ([]string, error) {
+	p, err := s.person(ctx, userID)
+	return p.Tags, err
 }

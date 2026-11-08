@@ -159,6 +159,10 @@ func (s *Service) target(ctx context.Context, userID, ref string) (string, error
 	// and block go by the pairing (see users.Introduce).
 	id, isAlias, err := s.users.ResolvePairing(ctx, userID, ref)
 	if !isAlias {
+		// A daily pick is known only by its own alias, the same way.
+		id, isAlias, err = s.users.ResolvePick(ctx, userID, ref)
+	}
+	if !isAlias {
 		id, err = s.users.ResolveRef(ctx, ref)
 	}
 	if errors.Is(err, users.ErrNotFound) {

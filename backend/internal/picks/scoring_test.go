@@ -146,3 +146,24 @@ func ids(cs []Candidate) []string {
 	}
 	return out
 }
+
+func TestNextDayStartIsTheNextSixUTC(t *testing.T) {
+	cases := []struct{ at, want string }{
+		{"2026-11-07T05:59:59Z", "2026-11-07T06:00:00Z"},
+		{"2026-11-07T06:00:00Z", "2026-11-08T06:00:00Z"},
+		{"2026-11-07T23:00:00Z", "2026-11-08T06:00:00Z"},
+		{"2026-12-31T20:00:00Z", "2027-01-01T06:00:00Z"},
+		{"2026-11-07T11:30:00+05:30", "2026-11-08T06:00:00Z"},
+	}
+	for _, c := range cases {
+		at, _ := time.Parse(time.RFC3339, c.at)
+		want, _ := time.Parse(time.RFC3339, c.want)
+		got := NextDayStart(at)
+		if !got.Equal(want) {
+			t.Errorf("NextDayStart(%s) = %s, want %s", c.at, got.Format(time.RFC3339), c.want)
+		}
+		if PickDay(got) == PickDay(at) {
+			t.Errorf("NextDayStart(%s) is still in the same pick day", c.at)
+		}
+	}
+}

@@ -33,8 +33,8 @@ func (e *env) switchAs(uid, role, key string, body any) int {
 func (e *env) restoreSwitches() {
 	e.t.Cleanup(func() {
 		ctx := context.Background()
-		_, _ = e.db.Exec(ctx, `DELETE FROM feature_flags WHERE key NOT IN ('video','investors','analytics')`)
-		_, _ = e.db.Exec(ctx, `INSERT INTO feature_flags (key, enabled) VALUES ('video', true), ('investors', true), ('analytics', true)
+		_, _ = e.db.Exec(ctx, `DELETE FROM feature_flags WHERE key NOT IN ('video','investors','analytics','daily_picks')`)
+		_, _ = e.db.Exec(ctx, `INSERT INTO feature_flags (key, enabled) VALUES ('video', true), ('investors', true), ('analytics', true), ('daily_picks', true)
 			ON CONFLICT (key) DO UPDATE SET enabled = true`)
 	})
 }

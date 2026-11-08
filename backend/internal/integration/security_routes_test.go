@@ -47,6 +47,7 @@ var ownershipRules = []struct {
 	{regexp.MustCompile(`^/communities/\{id\}`), "spot-checked: community_members membership / owner role"},
 	{regexp.MustCompile(`^/groups/`), "reviewed for GET /groups/{id}: isMember(); other group routes spot-checked"},
 	{regexp.MustCompile(`^/videos/`), "spot-checked: open-mode, verified, not banned, not blocked; delete: owner; file: short-lived HMAC ticket"},
+	{regexp.MustCompile(`^/picks/\{id\}/swipe`), "reviewed: picks.SwipeRef(): SQL filters the pick id AND viewer_id = caller AND today's pick day AND the member still shown (verified, not banned, not Invisible, not blocked, Hotel only for co-guests); anyone else gets 404; the swipe itself is matching.Swipe"},
 	{regexp.MustCompile(`^/random/\{id\}/keep`), "reviewed: caller is party to a matched random-origin match"},
 	{regexp.MustCompile(`^/signal/`), "reviewed: signal.Allowed(): per-kind membership"},
 	{regexp.MustCompile(`^/users/\{ref\}`), "spot-checked: users.GetPublic(): ResolveVisibleRef + projection by relation and mode"},

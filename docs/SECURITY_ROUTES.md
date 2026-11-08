@@ -206,6 +206,8 @@ Live streams and audio rooms (`internal/live`, `internal/audio`) exist in code b
 | POST | `/payments/portal` | user | user | 20 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | POST | `/payments/subscribe` | user | user | 20 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | POST | `/payments/webhook` | public | - | 600 | n/a: acts on the caller's own data (user id comes from the signed token) |
+| GET | `/picks/today` | user | user | 60 | n/a: acts on the caller's own data (user id comes from the signed token) |
+| POST | `/picks/{id}/swipe` | user | user | 100 | reviewed: picks.SwipeRef(): SQL filters the pick id AND viewer_id = caller AND today's pick day AND the member still shown (verified, not banned, not Invisible, not blocked, Hotel only for co-guests); anyone else gets 404; the swipe itself is matching.Swipe |
 | POST | `/privacy/erase` | user | user | 3 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | GET | `/privacy/export` | user | user | 5 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | POST | `/push/devices/remove` | user | user | 60 | n/a: acts on the caller's own data (user id comes from the signed token) |

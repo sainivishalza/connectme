@@ -38,6 +38,7 @@ import (
 	"connectme/internal/matching"
 	"connectme/internal/moderation"
 	"connectme/internal/payments"
+	"connectme/internal/picks"
 	"connectme/internal/privacy"
 	"connectme/internal/push"
 	"connectme/internal/quiz"
@@ -207,6 +208,7 @@ func New(d Deps) *http.Server {
 	randomSvc := random.NewService(d.PG, usersSvc)
 	randomSvc.SetNotifier(pushSvc)
 	r.With(flags.Gate("random")).Mount("/random", random.Routes(randomSvc, d.Redis.Client, secret))
+	r.With(flags.Gate("daily_picks")).Mount("/picks", picks.Routes(picks.NewService(d.PG), usersSvc, matchSvc, d.Redis.Client, secret))
 	var chatPurger privacy.ChatPurger
 	if chatSvc != nil {
 		chatPurger = chatSvc

@@ -5,6 +5,17 @@ package users
 type Completeness struct {
 	Percent   int      `json:"percent"`
 	NextSteps []string `json:"next_steps"`
+	// Steps is every step in order, with what it is worth and whether it is
+	// done, so the app can show the whole list without keeping a copy of the
+	// points. Percent and NextSteps stay for older versions of the app.
+	Steps []StepStatus `json:"steps"`
+}
+
+// StepStatus is one step of the profile checklist.
+type StepStatus struct {
+	Key    string `json:"key"`
+	Points int    `json:"points"`
+	Done   bool   `json:"done"`
 }
 
 type step struct {
@@ -38,9 +49,11 @@ var completenessSteps = []step{
 
 // ComputeCompleteness scores a profile against the steps above.
 func ComputeCompleteness(p OwnProfile) Completeness {
-	c := Completeness{NextSteps: []string{}}
+	c := Completeness{NextSteps: []string{}, Steps: make([]StepStatus, 0, len(completenessSteps))}
 	for _, s := range completenessSteps {
-		if s.done(p) {
+		done := s.done(p)
+		c.Steps = append(c.Steps, StepStatus{Key: s.key, Points: s.points, Done: done})
+		if done {
 			c.Percent += s.points
 		} else {
 			c.NextSteps = append(c.NextSteps, s.key)

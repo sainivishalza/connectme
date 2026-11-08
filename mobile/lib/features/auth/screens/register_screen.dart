@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/validators.dart';
 import '../../../l10n/app_localizations.dart';
@@ -8,6 +9,7 @@ import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_snack.dart';
 import '../../../shared/widgets/brand_hero.dart';
 import '../auth_controller.dart';
+import '../widgets/dob_wizard.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -33,21 +35,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     super.dispose();
   }
 
+  /// Year, then month, then day, one at a time. Only dates that make the
+  /// member 18 or older can be chosen, by the same rule the server uses.
   Future<void> _pickDob() async {
-    final now = DateTime.now();
-    final latest = DateTime(
-      now.year - 18,
-      now.month,
-      now.day,
-    ).subtract(const Duration(days: 1));
-    final d = await showDatePicker(
-      context: context,
-      initialDate: _dob ?? latest,
-      firstDate: DateTime(now.year - 100),
-      lastDate: latest,
-      helpText: 'Date of birth (18+ only)',
-    );
-    if (d != null) setState(() => _dob = d);
+    final d = await showDobWizard(context);
+    if (d != null) {
+      setState(() {
+        _dob = d;
+        _dobError = false;
+      });
+    }
   }
 
   Future<void> _submit() async {
@@ -158,7 +155,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                             suffixIcon: const Icon(Icons.calendar_today),
                           ),
                           child: Text(
-                            _dob == null ? 'Select' : Validators.isoDate(_dob!),
+                            _dob == null ? 'Select' : DateFormat.yMMMd(Localizations.localeOf(context).toLanguageTag()).format(_dob!),
                           ),
                         ),
                       ),

@@ -54,6 +54,8 @@ class _FollowButtonState extends ConsumerState<FollowButton> {
             )
           : FilledButton.tonalIcon(
               key: const Key('follow'),
+              // The theme gives filled buttons the full width; in this row it keeps its own.
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
               onPressed: _busy ? null : _toggle,
               icon: const Icon(Icons.person_add_alt),
               label: Text(AppLocalizations.of(context)?.sFollow ?? 'Follow'),

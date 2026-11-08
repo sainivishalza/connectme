@@ -132,13 +132,64 @@ class PromptDef {
   factory PromptDef.fromJson(Map<String, dynamic> j) => PromptDef(jsonString(j['key']), jsonString(j['text']));
 }
 
+/// One step of the profile checklist: what it is worth and whether it is done.
+class CompletenessStep {
+  const CompletenessStep({required this.key, required this.points, required this.done});
+  final String key;
+  final int points;
+  final bool done;
+}
+
 /// How finished the member's own profile is and what to add next.
 class Completeness {
-  const Completeness({this.percent = 0, this.nextSteps = const []});
+  const Completeness({this.percent = 0, this.nextSteps = const [], this.steps = const []});
   final int percent;
   final List<String> nextSteps;
 
-  factory Completeness.fromJson(Map<String, dynamic> j) => Completeness(percent: jsonInt(j['percent']), nextSteps: jsonStrings(j['next_steps']));
+  /// Every step in order, with what it is worth. Empty from a server that does
+  /// not send the list; the app then shows only the steps still to do.
+  final List<CompletenessStep> steps;
+
+  factory Completeness.fromJson(Map<String, dynamic> j) => Completeness(
+        percent: jsonInt(j['percent']),
+        nextSteps: jsonStrings(j['next_steps']),
+        steps: j['steps'] is List
+            ? [
+                for (final s in j['steps'] as List)
+                  if (s is Map) CompletenessStep(key: '${s['key']}', points: jsonInt(s['points']), done: s['done'] == true),
+              ]
+            : const [],
+      );
+
+  /// Why a step is worth doing, in one plain sentence.
+  static String stepWhy(String key) => switch (key) {
+        'add_photo' => 'A clear photo of your face is what most people look at first.',
+        'add_more_photos' => 'A few photos show more of your life than one can.',
+        'write_intro' => 'One line is enough to start a conversation.',
+        'write_bio' => 'A few honest sentences give people something to reply to.',
+        'pick_interests' => 'Interests are how we find people you have things in common with.',
+        'set_goal' => 'People looking for something different are shown fewer times.',
+        'fill_lifestyle' => 'Your answers help the right people find you, and spare you the rest.',
+        'answer_prompts' => 'Short answers show your voice better than a list of facts.',
+        'share_location' => 'Without it we cannot show you people nearby.',
+        'verify_id' => 'A moderator checks your ID once, and your card shows a verified badge.',
+        _ => '',
+      };
+
+  /// The label of the button that does a step.
+  static String stepAction(String key) => switch (key) {
+        'add_photo' => 'Add a photo',
+        'add_more_photos' => 'Add photos',
+        'write_intro' => 'Write your intro',
+        'write_bio' => 'Write about you',
+        'pick_interests' => 'Choose interests',
+        'set_goal' => 'Choose what you want',
+        'fill_lifestyle' => 'Fill in your lifestyle',
+        'answer_prompts' => 'Answer prompts',
+        'share_location' => 'Share location',
+        'verify_id' => 'Verify with an ID',
+        _ => 'Do this',
+      };
 
   /// A short instruction for a step key from the server.
   static String stepText(String key) => switch (key) {

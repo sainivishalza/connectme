@@ -47,6 +47,7 @@ import '../../features/payments/screens/payments_screens.dart';
 import '../../features/profile/screens/about_you_screen.dart';
 import '../../features/profile/screens/edit_profile_screen.dart';
 import '../../features/profile/screens/prompts_screen.dart';
+import '../../features/profile/screens/profile_score_screen.dart';
 import '../../features/digest/unsubscribe_screen.dart';
 import '../../features/follows/screens/follows_screen.dart';
 import '../../features/investors/invest_screen.dart';
@@ -224,6 +225,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 GoRoute(path: 'verify-id', builder: (_, _) => const IdCheckScreen()),
                 GoRoute(path: 'about', builder: (_, _) => const AboutYouScreen()),
                 GoRoute(path: 'prompts', builder: (_, _) => const PromptsScreen()),
+                GoRoute(path: 'score', builder: (_, _) => const ProfileScoreScreen()),
                 GoRoute(path: 'quiz', builder: (_, _) => const CompatQuizScreen()),
                 GoRoute(path: 'levels', builder: (_, _) => const LevelsScreen()),
                 GoRoute(path: 'following', builder: (_, _) => const FollowsScreen()),

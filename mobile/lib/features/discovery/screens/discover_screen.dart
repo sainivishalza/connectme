@@ -22,6 +22,8 @@ import '../widgets/match_overlay.dart';
 import '../widgets/profile_card.dart';
 import '../../../core/settings/display_settings.dart';
 import '../widgets/profile_tile.dart';
+import '../widgets/profile_actions.dart';
+import '../widgets/upgrade_offer.dart';
 import '../widgets/density_switch.dart';
 import '../density.dart';
 import '../widgets/profile_sheet.dart';
@@ -239,32 +241,7 @@ class _SwipeDeckState extends ConsumerState<SwipeDeck> {
     );
   }
 
-  void _offerUpgrade(String message) {
-    ref.read(analyticsProvider).track('paywall_viewed', source: 'like_limit');
-    showDialog<void>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(AppLocalizations.of(context)?.sGetMore ?? 'Get more'),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () {
-              ref.read(analyticsProvider).track('upsell_dismissed', source: 'like_limit');
-              Navigator.pop(c);
-            },
-            child: Text(AppLocalizations.of(context)?.sNotNow ?? 'Not now'),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.pop(c);
-              context.push('/profile/premium');
-            },
-            child: const Text('See plans'),
-          ),
-        ],
-      ),
-    );
-  }
+  void _offerUpgrade(String message) => offerLikeUpgrade(context, ref, message);
 
   @override
   Widget build(BuildContext context) {
@@ -414,7 +391,11 @@ class NearbyList extends ConsumerWidget {
       columns: cols,
       itemBuilder: (_, p) => cols == 1
           ? ProfileCard(profile: p)
-          : ProfileTile(profile: p, dense: cols >= 3, onTap: () => showProfileSheet(context, p)),
+          : ProfileTile(
+              profile: p,
+              dense: cols >= 3,
+              onTap: () => showProfileSheet(context, p, onDecide: (sheet, action) => swipeFromProfile(context, sheet, ref, p, action)),
+            ),
     );
     if (!(nearby.value?.isNotEmpty ?? false)) return list;
     return Column(children: [

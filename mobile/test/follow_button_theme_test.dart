@@ -41,4 +41,32 @@ void main() {
       });
     }
   }
+
+  for (final width in [320.0, 360.0]) {
+    testWidgets('the follow row fits at $width px with large text and a long follower count', (t) async {
+      t.view.physicalSize = Size(width, 800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final p = PublicProfile.fromJson({
+        'ref': 'r',
+        'mode': 'open',
+        'anonymous': false,
+        'display_name': 'Ana',
+        'photos': <String>[],
+        'tags': <String>[],
+        'followers': 1234567,
+        'following': false,
+      });
+      await t.pumpWidget(ProviderScope(
+        overrides: [apiClientProvider.overrideWithValue(fakeClient((o) async => Reply(204)))],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          builder: (c, child) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: const TextScaler.linear(1.5)), child: child!),
+          home: Scaffold(body: Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: FollowButton(profile: p))),
+        ),
+      ));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+    });
+  }
 }

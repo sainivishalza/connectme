@@ -61,7 +61,8 @@ class _FollowButtonState extends ConsumerState<FollowButton> {
               label: Text(AppLocalizations.of(context)?.sFollow ?? 'Follow'),
             ),
       const SizedBox(width: 12),
-      Text(_followers == 1 ? '1 follower' : '$_followers followers', key: const Key('follower_count'), style: t.textTheme.bodyMedium),
+      // At a large text size the count wraps instead of running off the row.
+      Flexible(child: Text(_followers == 1 ? '1 follower' : '$_followers followers', key: const Key('follower_count'), style: t.textTheme.bodyMedium)),
     ]);
   }
 }

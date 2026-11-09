@@ -454,3 +454,7 @@ func (s *Service) PurgeFiles(ctx context.Context, userID string) error {
 
 // SetSessionRevoker lets a scanner match end the member's sessions.
 func (s *Service) SetSessionRevoker(r csam.SessionRevoker) { s.revoker = r }
+
+// HasSessionRevoker reports whether a scanner match through this service would
+// end the member's sessions. Tests use it to check every copy the server builds.
+func (s *Service) HasSessionRevoker() bool { return s.revoker != nil }

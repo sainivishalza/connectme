@@ -217,8 +217,7 @@ func New(d Deps) *http.Server {
 	}
 	r.Mount("/admin", http.StripPrefix("", admin.Handler()))
 	privacySvc := privacy.NewService(d.PG, tokens, usersSvc, chatPurger, billing)
-	idSvc := idcheck.NewService(d.PG, newMedia(d, "idcheck"), csamScanner(d))
-	idSvc.SetSessionRevoker(tokens)
+	idSvc := newIDCheck(d)
 	privacySvc.AddFilePurger(idSvc)
 	r.Mount("/idcheck", idcheck.Routes(idSvc, d.Redis.Client, secret))
 	if videoSvc != nil {
@@ -352,7 +351,7 @@ func StartJobs(ctx context.Context, d Deps) {
 	NewGeo(d, purgers...).StartJob(ctx, time.Minute)
 	random.NewService(d.PG, newUsers(d)).StartJob(ctx, 15*time.Second)
 	social.NewService(d.PG, newUsers(d)).StartJob(ctx, 5*time.Minute)
-	idcheck.NewService(d.PG, newMedia(d, "idcheck"), csamScanner(d)).StartJob(ctx, 10*time.Minute)
+	newIDCheck(d).StartJob(ctx, 10*time.Minute)
 	retention.StartJob(ctx, d.PG, 6*time.Hour)
 }
 
@@ -394,6 +393,22 @@ func newTokens(d Deps) *auth.TokenStore {
 // UsersBuilt, when set, is told about every users service this package builds.
 // Tests use it to check each one; it is nil in production.
 var UsersBuilt func(*users.Service)
+
+// IDCheckBuilt, when set, is called with every ID-check service the server builds.
+// Tests use it to check each one; it is nil in production.
+var IDCheckBuilt func(*idcheck.Service)
+
+// newIDCheck is the only place an ID-check service is built. Every one carries
+// the session revoker, so a scanner match on an ID photo ends the member's
+// sessions whichever entry point (the router, a background job) built it.
+func newIDCheck(d Deps) *idcheck.Service {
+	s := idcheck.NewService(d.PG, newMedia(d, "idcheck"), csamScanner(d))
+	s.SetSessionRevoker(newTokens(d))
+	if IDCheckBuilt != nil {
+		IDCheckBuilt(s)
+	}
+	return s
+}
 
 // newUsers is the only place a users service is built. Every one carries the
 // session revoker, so a scanner match on a photo upload ends the member's

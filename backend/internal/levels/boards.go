@@ -45,7 +45,10 @@ func (s *Service) periodStart(period string) (*time.Time, bool) {
 // ranking sums every gift ever sent, so computing it on each request would
 // not scale; a few seconds of staleness on a leaderboard is fine. Tests that
 // need to see a change at once set it to zero.
-var CacheTTL = 30 * time.Second
+var CacheTTL = DefaultCacheTTL
+
+// DefaultCacheTTL is what the server runs with. Only tests change CacheTTL.
+const DefaultCacheTTL = 30 * time.Second
 
 // ranked is one member of the viewer-independent ranking.
 type ranked struct {

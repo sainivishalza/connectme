@@ -25,6 +25,7 @@ import '../widgets/profile_tile.dart';
 import '../widgets/profile_actions.dart';
 import '../widgets/upgrade_offer.dart';
 import '../widgets/density_switch.dart';
+import '../../picks/widgets/picks_entry.dart';
 import '../density.dart';
 import '../widgets/profile_sheet.dart';
 import '../widgets/swipe_stack.dart';
@@ -346,6 +347,13 @@ class _TopPicksListState extends ConsumerState<TopPicksList> {
     if (picks.hasError && !picks.hasValue) {
       return _NeedsSetup(error: picks.error!, onRetry: () => ref.invalidate(topPicksProvider));
     }
+    return Column(children: [
+      const DailyPicksEntry(),
+      Expanded(child: _topPicks(picks)),
+    ]);
+  }
+
+  Widget _topPicks(AsyncValue<List<TopPick>> picks) {
     return AsyncListView<TopPick>(
       value: picks.whenData((l) => l.where((p) => !_done.contains(p.profile.ref)).toList()),
       onRefresh: () async => ref.refresh(topPicksProvider.future),

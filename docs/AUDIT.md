@@ -13,16 +13,16 @@ Date of audit run: see git history / CI; every claim below names the test or fil
 An automated audit cannot prove the absence of vulnerabilities. This report documents what was checked, how, and what was
 *not* checked. It is **not** a substitute for an independent penetration test or legal review before launch.
 
-### Test inventory at audit time
+### Test inventory (re-counted 2026-11-09 on `main`; the first audit counted 165 / 69 / 7 / 106)
 
 | Suite | Count | Notes |
 |---|---|---|
-| Go (API, real Postgres/PostGIS/Redis/MongoDB) | 165 pass, 0 fail, 9 opt-in skips | integration tests run through the real router and middleware; includes money-race and live-stream tests |
-| Python (AI service) | 69 pass | |
-| Node (realtime relay) | 7 pass | |
-| Flutter (app) | 106 pass, `flutter analyze` clean | includes real Signal-protocol encryption round trips and the live screens |
+| Go (API, real Postgres/PostGIS/Redis/MongoDB) | 504 top-level tests pass, 0 fail, 12 opt-in skips (31 packages) | integration tests run through the real router and middleware; includes money-race and live-stream tests |
+| Python (AI service) | 148 pass | |
+| Node (realtime relay) | 15 pass (the Redis one needs `TEST_REDIS_URL`, otherwise it skips) | |
+| Flutter (app) | 1261 pass, `flutter analyze` clean | includes real Signal-protocol encryption round trips and the live screens |
 
-Opt-in tests: `LOAD=1` load smokes (general and live room), `UPDATE_ROUTES=1` route inventory, `TEST_AI_URL` contract test against the real Python service, and `TEST_LIVEKIT_URL`/`TEST_LIVEKIT_SECRET` against a real LiveKit server (all run and passing; CI runs the LiveKit one).
+Opt-in tests: `LOAD=1` load smokes (general and live room), `UPDATE_ROUTES=1` route inventory, `TEST_AI_URL` contract test against the real Python service, and `TEST_LIVEKIT_URL`/`TEST_LIVEKIT_SECRET` against a real LiveKit server (all run and passing; CI runs the LiveKit one). The other opt-in skips are the S3 store, the real SMTP server (two tests), `stripe-mock`, and the feed load test. These were skipped in the 2026-11-09 count; they need their own services. `go test -race` and `govulncheck` could not run on that machine (no C compiler, `govulncheck` not installed).
 
 ---
 

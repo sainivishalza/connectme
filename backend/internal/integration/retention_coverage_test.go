@@ -80,6 +80,7 @@ var tableRules = map[string]tableRule{
 	"email_tokens":     retained("email_tokens"),
 	"open_checkouts":   retained("open_checkouts"),
 	"daily_pick_runs":  retained("daily_pick_runs"),
+	"profile_visits":   retained("profile_visits"),
 	"retention_runs":   retained("retention_runs"),
 	"push_devices":     retained("push_devices"),
 	"posts":            retained("post_expiry"),

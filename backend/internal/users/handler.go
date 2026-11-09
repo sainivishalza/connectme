@@ -35,6 +35,8 @@ func Routes(svc *Service, rdb *redis.Client, secret []byte) http.Handler {
 	r.With(json, limit("mode", 10, time.Hour)).Post("/me/invisible", h.setInvisible)
 	r.With(json, limit("update", 30, 15*time.Minute)).Put("/me/presence", h.putPresence)
 	r.With(json, limit("update", 30, 15*time.Minute)).Put("/me/joined", h.putJoined)
+	r.With(json, limit("update", 30, 15*time.Minute)).Put("/me/visits", h.putVisits)
+	r.With(limit("read", 60, 15*time.Minute)).Get("/me/visitors", h.getVisitors)
 	r.With(limit("update", 30, 15*time.Minute)).Post("/me/onboarded", h.onboarded)
 	r.With(middleware.MaxBody(MaxUploadBytes+(512<<10)), limit("photo", 20, time.Hour)).Post("/me/photos", h.uploadPhoto)
 	r.With(limit("photo", 20, time.Hour)).Delete("/me/photos/{id}", h.deletePhoto)
@@ -383,6 +385,37 @@ func (h *Handler) setInvisible(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	middleware.WriteJSON(w, http.StatusOK, p)
+}
+
+// putVisits is the choice to show visits: to be recorded, and to see who visited.
+func (h *Handler) putVisits(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Show *bool `json:"show"`
+	}
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	if req.Show == nil {
+		middleware.WriteError(w, http.StatusUnprocessableEntity, "show is required")
+		return
+	}
+	p, err := h.svc.SetShowVisits(r.Context(), middleware.UserID(r.Context()), *req.Show)
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	middleware.WriteJSON(w, http.StatusOK, p)
+}
+
+// getVisitors lists who opened the caller's profile recently. enabled is false
+// when the caller has not chosen to show visits themself.
+func (h *Handler) getVisitors(w http.ResponseWriter, r *http.Request) {
+	enabled, list, err := h.svc.Visitors(r.Context(), middleware.UserID(r.Context()))
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	middleware.WriteJSON(w, http.StatusOK, map[string]any{"enabled": enabled, "results": list})
 }
 
 // putJoined is the choice to show the month the member joined.

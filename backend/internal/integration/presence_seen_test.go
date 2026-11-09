@@ -128,3 +128,33 @@ func TestTheDataExportIncludesTheJoinDateChoice(t *testing.T) {
 		t.Errorf("the export must say the member chose not to show their join date: %v", ex.Profile["show_joined"])
 	}
 }
+
+func TestTheDataExportListsTheVisitsYouMadeAndYourChoice(t *testing.T) {
+	e := setup(t)
+	viewer, owner := e.user("Looker"), e.user("Looked")
+	for _, u := range []string{viewer, owner} {
+		if c, b := e.call("PUT", "/users/me/visits", map[string]bool{"show": true}, u); c != 200 {
+			t.Fatalf("opt in: %d %s", c, b)
+		}
+	}
+	if c, b := e.call("GET", "/users/"+e.refOf(owner), nil, viewer); c != 200 {
+		t.Fatalf("open: %d %s", c, b)
+	}
+	c, body := e.call("GET", "/privacy/export", nil, viewer)
+	if c != 200 {
+		t.Fatalf("export: %d %s", c, body)
+	}
+	var ex struct {
+		Profile map[string]any   `json:"profile"`
+		Visits  []map[string]any `json:"profile_visits_made"`
+	}
+	if err := json.Unmarshal(body, &ex); err != nil {
+		t.Fatal(err)
+	}
+	if shown, ok := ex.Profile["show_visits"].(bool); !ok || !shown {
+		t.Errorf("the export must say the member chose to show visits: %v", ex.Profile["show_visits"])
+	}
+	if len(ex.Visits) != 1 || ex.Visits[0]["ref"] != e.refOf(owner) || ex.Visits[0]["at"] == nil {
+		t.Errorf("the export must list the visit the member made: %v", ex.Visits)
+	}
+}

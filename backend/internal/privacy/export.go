@@ -17,6 +17,7 @@ type Export struct {
 	Profile       map[string]any   `json:"profile"`
 	Details       map[string]any   `json:"profile_details"`
 	Prompts       []map[string]any `json:"profile_prompts"`
+	Visits        []map[string]any `json:"profile_visits_made"`
 	Matches       []map[string]any `json:"matches"`
 	Swipes        map[string]int   `json:"swipes"`
 	Blocks        int              `json:"blocks"`
@@ -59,20 +60,20 @@ func (s *Service) Export(ctx context.Context, userID string) (*Export, error) {
 	var name, bio, intro, gender, mood, mode *string
 	var tags []string
 	var photos []byte
-	var hasLoc, invisible, showSeen, showJoined bool
+	var hasLoc, invisible, showSeen, showJoined, showVisits bool
 	var lastSeen *time.Time
 	err = s.db.QueryRow(ctx, `
 		SELECT display_name, bio, intro, gender, mood, mode, tags, photos,
-		       location IS NOT NULL, invisible, show_last_seen, last_seen_at, show_joined
+		       location IS NOT NULL, invisible, show_last_seen, last_seen_at, show_joined, show_visits
 		  FROM profiles WHERE user_id=$1::uuid`, userID).
-		Scan(&name, &bio, &intro, &gender, &mood, &mode, &tags, &photos, &hasLoc, &invisible, &showSeen, &lastSeen, &showJoined)
+		Scan(&name, &bio, &intro, &gender, &mood, &mode, &tags, &photos, &hasLoc, &invisible, &showSeen, &lastSeen, &showJoined, &showVisits)
 	if err == nil {
 		var ph []map[string]any
 		_ = json.Unmarshal(photos, &ph)
 		ex.Profile = map[string]any{
 			"display_name": name, "bio": bio, "intro": intro, "gender": gender,
 			"mood": mood, "mode": mode, "tags": tags, "photo_count": len(ph), "has_location": hasLoc,
-			"invisible": invisible, "show_last_seen": showSeen, "last_seen_at": lastSeen, "show_joined": showJoined,
+			"invisible": invisible, "show_last_seen": showSeen, "last_seen_at": lastSeen, "show_joined": showJoined, "show_visits": showVisits,
 		}
 	}
 
@@ -85,6 +86,15 @@ func (s *Service) Export(ctx context.Context, userID string) (*Export, error) {
 	ex.Prompts, _ = s.maps(ctx, `SELECT slot, prompt_key, answer FROM profile_prompts WHERE user_id=$1::uuid ORDER BY slot`, userID)
 	if ex.Prompts == nil {
 		ex.Prompts = []map[string]any{}
+	}
+
+	// Profile visits the member made (others' visits to them are those people's data).
+	ex.Visits, _ = s.maps(ctx, `
+		SELECT p.public_ref::text AS ref, v.last_visit_at AS at
+		  FROM profile_visits v JOIN profiles p ON p.user_id = v.target_id
+		 WHERE v.viewer_id = $1::uuid ORDER BY v.last_visit_at DESC LIMIT 100`, userID)
+	if ex.Visits == nil {
+		ex.Visits = []map[string]any{}
 	}
 
 	ex.Matches, err = s.maps(ctx, `

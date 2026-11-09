@@ -45,6 +45,12 @@ func TestEverySubjectDeletesAtItsStatedPeriod(t *testing.T) {
 			e.exec(fmt.Sprintf(`INSERT INTO open_checkouts (user_id, session_id, created_at) VALUES ($1::uuid,$2, NOW() - INTERVAL '%d days')`, age), e.user("Checkout "+tag), tag)
 			return `SELECT COUNT(*) FROM open_checkouts WHERE session_id=$1`, []any{tag}
 		}},
+		{"profile_visits", 14, func(age int, tag string) (string, []any) {
+			// one row per viewer and target, so each row gets its own pair of members
+			viewer, target := e.user("Viewer "+tag), e.user("Target "+tag)
+			e.exec(fmt.Sprintf(`INSERT INTO profile_visits (viewer_id, target_id, last_visit_at) VALUES ($1::uuid,$2::uuid, NOW() - INTERVAL '%d days')`, age), viewer, target)
+			return `SELECT COUNT(*) FROM profile_visits WHERE viewer_id=$1::uuid AND target_id=$2::uuid`, []any{viewer, target}
+		}},
 		{"retention_runs", 30, func(age int, tag string) (string, []any) {
 			e.exec(fmt.Sprintf(`INSERT INTO retention_runs (subject, ran_at) VALUES ($1, NOW() - INTERVAL '%d days')`, age), tag)
 			return `SELECT COUNT(*) FROM retention_runs WHERE subject=$1`, []any{tag}

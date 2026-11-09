@@ -269,6 +269,8 @@ Live streams and audio rooms (`internal/live`, `internal/audio`) exist in code b
 | POST | `/users/me/photos` | user | user | 20 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | PUT | `/users/me/presence` | user | user | 30 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | PUT | `/users/me/prompts` | user | user | 30 | n/a: acts on the caller's own data (user id comes from the signed token) |
+| GET | `/users/me/visitors` | user | user | 60 | n/a: acts on the caller's own data (user id comes from the signed token) |
+| PUT | `/users/me/visits` | user | user | 30 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | DELETE | `/users/me/voice-intro` | user | user | 20 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | PUT | `/users/me/voice-intro` | user | user | 10 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | GET | `/users/me` | user | user | 300 | n/a: acts on the caller's own data (user id comes from the signed token) |

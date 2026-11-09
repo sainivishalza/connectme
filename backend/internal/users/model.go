@@ -53,6 +53,7 @@ type OwnProfile struct {
 	Invisible     bool           `json:"invisible"`
 	ShowLastSeen  bool           `json:"show_last_seen"`
 	ShowJoined    bool           `json:"show_joined"`
+	ShowVisits    bool           `json:"show_visits"`
 	EmailVerified bool           `json:"email_verified"`
 	IDVerified    bool           `json:"id_verified"`
 	VoiceIntroS   int            `json:"voice_intro_s"`

@@ -17,7 +17,9 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/theme/tokens.dart';
+import '../../../core/theme/spacing.dart';
 import '../../../shared/widgets/app_snack.dart';
+import '../../../shared/widgets/avatar.dart';
 import '../../../shared/widgets/states.dart';
 import '../../discovery/discovery_repository.dart';
 import '../../group_dates/groups_repository.dart';
@@ -54,6 +56,9 @@ final ButtonStyle _composerAction = IconButton.styleFrom(
   fixedSize: const Size(48, 48),
 );
 
+/// How far from the newest message (in pixels) before "jump to latest" appears.
+const _jumpAfter = 400.0;
+
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({
     super.key,
@@ -86,6 +91,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _scroll = ScrollController();
   final _focusKey = GlobalKey();
   String? _pendingFocus; // jump here once the messages are on screen
+  bool _scrolledUp = false; // far enough from the newest message to offer a way back
   String? _dismissedRisk; // id of the message whose warning was dismissed
   String? _highlight;
   Timer? _highlightOff;
@@ -99,6 +105,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   void initState() {
     super.initState();
     _pendingFocus = widget.focusId;
+    // The list runs newest-first, so offset 0 is the latest message.
+    _scroll.addListener(() {
+      if (!_scroll.hasClients) return;
+      final away = _scroll.offset > _jumpAfter;
+      if (away != _scrolledUp && mounted) setState(() => _scrolledUp = away);
+    });
     // Programmatic changes (icebreaker ideas, clearing after send) must update the
     // send/mic button too, not only typing.
     _text.addListener(() {
@@ -701,7 +713,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
-        title: Column(
+        title: Row(children: [
+          // A face next to the name, so you can tell at a glance whose chat this is.
+          if (widget.isGroup)
+            CircleAvatar(
+              key: const Key('chat_avatar'),
+              radius: 18,
+              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+              child: Icon(Icons.groups, size: 20, color: Theme.of(context).colorScheme.onPrimaryContainer),
+            )
+          else
+            Avatar(key: const Key('chat_avatar'), name: conv?.title, photoPath: conv?.photoPath, anonymous: conv?.anonymous ?? false, radius: 18),
+          const SizedBox(width: Space.x3),
+          Expanded(child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(conv?.title ?? peer, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge),
@@ -725,7 +749,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               ),
             ]),
           ],
-        ),
+        )),
+        ]),
         actions: [
           if (!widget.isGroup && conv?.randomExpiresAt == null && ref.features.allows('calls')) ...[
             IconButton(
@@ -834,7 +859,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           if (conv != null && (conv.theirOpeningNote.isNotEmpty || conv.myOpeningNote.isNotEmpty))
             OpeningNotes(conv: conv),
           Expanded(
-            child: chat.when(
+            child: Stack(children: [
+            Positioned.fill(child: chat.when(
               loading: () => const Loader(),
               error: (e, _) => ErrorView(
                 error: e,
@@ -895,7 +921,30 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   ),
                 );
               },
-            ),
+            )),
+            if (_scrolledUp)
+              Positioned(
+                right: Space.x3,
+                bottom: Space.x3,
+                child: IconButton.filledTonal(
+                  key: const Key('jump_latest'),
+                  tooltip: 'Jump to latest message',
+                  icon: const Icon(Icons.keyboard_arrow_down),
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size.square(48),
+                    side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+                  ),
+                  onPressed: () {
+                    final reduce = MediaQuery.disableAnimationsOf(context);
+                    if (reduce) {
+                      _scroll.jumpTo(0);
+                    } else {
+                      _scroll.animateTo(0, duration: Motion.base, curve: Motion.curve);
+                    }
+                  },
+                ),
+              ),
+            ]),
           ),
           if ((chat.value?.burnAfterS ?? 0) > 0)
             Container(
@@ -1079,17 +1128,33 @@ class _DayLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final text = _sameDay(day, now)
-        ? 'Today'
-        : _sameDay(day, now.subtract(const Duration(days: 1)))
-            ? 'Yesterday'
-            : '${day.day}/${day.month}/${day.year}';
+    final cs = Theme.of(context).colorScheme;
+    final text = dayLabelText(day, DateTime.now(), MaterialLocalizations.of(context));
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Text(text, key: const Key('day_label'), style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      padding: const EdgeInsets.symmetric(vertical: Space.x3),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: Space.x3, vertical: Space.x1),
+          decoration: BoxDecoration(
+            color: cs.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(Radii.pill),
+            border: Border.all(color: cs.outlineVariant),
+          ),
+          child: Text(text, key: const Key('day_label'), style: Theme.of(context).textTheme.labelMedium?.copyWith(color: cs.onSurfaceVariant)),
+        ),
+      ),
     );
   }
+}
+
+/// "Today", "Yesterday", or the date with the month spelled out ("Tue, Nov 3"),
+/// plus the year when it is not this one. Never `3/11/2026`, which reads as two
+/// different days depending on where you live.
+String dayLabelText(DateTime day, DateTime now, MaterialLocalizations l) {
+  if (_sameDay(day, now)) return 'Today';
+  if (_sameDay(day, now.subtract(const Duration(days: 1)))) return 'Yesterday';
+  final date = l.formatMediumDate(day);
+  return day.year == now.year ? date : '$date, ${day.year}';
 }
 
 /// Above the composer while replying: what you are replying to, and a way out.

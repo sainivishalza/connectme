@@ -54,13 +54,31 @@ func Stores(t testing.TB) (*pgxpool.Pool, *redis.Client) {
 	return shared.db, shared.rdb
 }
 
-// RandomBase gives a test its own patch of the planet, so rows left by earlier
-// runs can never fall inside a later run's search radius.
-func RandomBase() (lat, lng float64) {
-	var b [8]byte
+// Two parts of the planet, so the integration suite and every other package's
+// tests can never pick search areas near each other in the shared test database.
+// Latitudes -55 to -15 belong to package tests and 0 to 45 to the integration
+// suite, which leaves 15 degrees (about 1,600 km) between them for the offsets
+// a test adds to its base.
+const (
+	packageLatMin, packageLatSpan         = -55.0, 40.0
+	integrationLatMin, integrationLatSpan = 0.0, 45.0
+)
+
+func unit() float64 {
+	var b [4]byte
 	if _, err := rand.Read(b[:]); err != nil {
 		panic(err) // the system source of randomness failed; nothing sensible to do in a test
 	}
-	unit := func(u uint32) float64 { return float64(u) / (1 << 32) } // [0, 1)
-	return -55 + unit(binary.LittleEndian.Uint32(b[:4]))*100, -170 + unit(binary.LittleEndian.Uint32(b[4:]))*340
+	return float64(binary.LittleEndian.Uint32(b[:])) / (1 << 32) // [0, 1)
+}
+
+// RandomBase gives a package's test its own patch of the planet, so rows left
+// by earlier tests can never fall inside a later test's search radius.
+func RandomBase() (lat, lng float64) {
+	return packageLatMin + unit()*packageLatSpan, -170 + unit()*340
+}
+
+// IntegrationBase is RandomBase for the integration suite, in its own part of the planet.
+func IntegrationBase() (lat, lng float64) {
+	return integrationLatMin + unit()*integrationLatSpan, -170 + unit()*340
 }

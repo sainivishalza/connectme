@@ -6,8 +6,6 @@ package integration
 import (
 	"bytes"
 	"context"
-	"strings"
-	"sync"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -16,6 +14,8 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -23,6 +23,7 @@ import (
 	"connectme/internal/levels"
 	"connectme/internal/push"
 	"connectme/internal/server"
+	"connectme/internal/testenv"
 	"connectme/internal/users"
 	"connectme/migrations"
 	"connectme/pkg/config"
@@ -147,9 +148,7 @@ func setup(t *testing.T) *env {
 
 // randomBase gives each test its own patch of the planet so leftover rows
 // from earlier runs can never fall inside a later run's search radius.
-func randomBase() (lat, lng float64) {
-	return -55 + rand.Float64()*100, -170 + rand.Float64()*340
-}
+func randomBase() (lat, lng float64) { return testenv.IntegrationBase() }
 
 func (e *env) newUser(role string, verified bool, name string) string {
 	e.t.Helper()

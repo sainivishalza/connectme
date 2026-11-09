@@ -107,3 +107,24 @@ func TestARevokedSessionDoesNotCountAsActivity(t *testing.T) {
 		t.Fatal("a refused request must not record activity")
 	}
 }
+
+func TestTheDataExportIncludesTheJoinDateChoice(t *testing.T) {
+	e := setup(t)
+	u := e.user("Exporter2")
+	if c, b := e.call("PUT", "/users/me/joined", map[string]bool{"show": false}, u); c != 200 {
+		t.Fatalf("hide: %d %s", c, b)
+	}
+	c, body := e.call("GET", "/privacy/export", nil, u)
+	if c != 200 {
+		t.Fatalf("export: %d %s", c, body)
+	}
+	var ex struct {
+		Profile map[string]any `json:"profile"`
+	}
+	if err := json.Unmarshal(body, &ex); err != nil {
+		t.Fatal(err)
+	}
+	if shown, ok := ex.Profile["show_joined"].(bool); !ok || shown {
+		t.Errorf("the export must say the member chose not to show their join date: %v", ex.Profile["show_joined"])
+	}
+}

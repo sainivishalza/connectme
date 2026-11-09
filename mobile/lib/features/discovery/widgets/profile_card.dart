@@ -63,6 +63,7 @@ class ProfileCard extends StatelessWidget {
                     if (p.age != null) _Fact(icon: Icons.cake_outlined, text: '${p.age}'),
                     if (p.distance.isNotEmpty) _Fact(icon: Icons.near_me_outlined, text: p.distance),
                     if (p.activeText.isNotEmpty) _Fact(icon: Icons.schedule_outlined, text: p.activeText),
+                    if (p.joinedText.isNotEmpty) _Fact(icon: Icons.event_outlined, text: p.joinedText),
                     if (p.hotelName.isNotEmpty) _Fact(icon: Icons.hotel_outlined, text: p.hotelName),
                     if (p.travelMood.isNotEmpty) _Fact(icon: Icons.luggage_outlined, text: moodLabel(p.travelMood)),
                     if (p.anonymous)

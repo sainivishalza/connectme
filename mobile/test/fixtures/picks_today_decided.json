@@ -18,6 +18,7 @@
         ],
         "intro": "hi",
         "active": "today",
+        "joined": "2026-11",
         "details": {
           "goal": "friends"
         }
@@ -51,6 +52,7 @@
           "own4"
         ],
         "intro": "hi",
+        "joined": "2026-11",
         "details": {
           "goal": "friends"
         }

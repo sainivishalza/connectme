@@ -52,6 +52,7 @@ type OwnProfile struct {
 	HasLocation   bool           `json:"has_location"`
 	Invisible     bool           `json:"invisible"`
 	ShowLastSeen  bool           `json:"show_last_seen"`
+	ShowJoined    bool           `json:"show_joined"`
 	EmailVerified bool           `json:"email_verified"`
 	IDVerified    bool           `json:"id_verified"`
 	VoiceIntroS   int            `json:"voice_intro_s"`

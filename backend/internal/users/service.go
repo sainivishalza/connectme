@@ -47,13 +47,13 @@ func (s *Service) GetMe(ctx context.Context, userID string) (*OwnProfile, error)
 	)
 	err := s.db.QueryRow(ctx, `
 		SELECT p.public_ref::text, p.mode, p.display_name, p.bio, p.intro, p.gender,
-		       p.mood, p.tags, p.photos, p.location IS NOT NULL, p.invisible, p.show_last_seen,
+		       p.mood, p.tags, p.photos, p.location IS NOT NULL, p.invisible, p.show_last_seen, p.show_joined,
 		       date_part('year', age(u.date_of_birth))::int, u.is_verified, u.id_verified_at IS NOT NULL,
 		       COALESCE(p.voice_seconds, 0), p.onboarded_at IS NOT NULL
 		  FROM profiles p JOIN users u ON u.id = p.user_id
 		 WHERE p.user_id = $1`, userID).
 		Scan(&p.Ref, &p.Mode, &name, &bio, &intro, &gender, &mood,
-			&p.Tags, &photosRaw, &hasLoc, &p.Invisible, &p.ShowLastSeen, &p.Age, &emailOK, &idChecked, &p.VoiceIntroS, &p.Onboarded)
+			&p.Tags, &photosRaw, &hasLoc, &p.Invisible, &p.ShowLastSeen, &p.ShowJoined, &p.Age, &emailOK, &idChecked, &p.VoiceIntroS, &p.Onboarded)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -302,5 +302,6 @@ func (s *Service) card(ctx context.Context, viewerID, where string, arg any, hot
 	s.attachVoice(ctx, ps)
 	s.attachDetails(ctx, viewerID, ps)
 	s.attachPresence(ctx, viewerID, ps)
+	s.attachJoined(ctx, ps)
 	return &ps[0], nil
 }

@@ -92,6 +92,9 @@ type PublicProfile struct {
 	// only on non-anonymous profiles, only when the owner shares it, and only to
 	// a viewer who shares theirs. Never a time.
 	Active string `json:"active,omitempty"`
+	// Joined is the month the member joined ("2026-11"), on non-anonymous
+	// profiles whose owner shows it. Never the day.
+	Joined string `json:"joined,omitempty"`
 	// VoiceIntroS is the length of the person's voice intro in seconds (0 = none).
 	// It is only ever set for profiles shown in full, never for anonymous ones.
 	VoiceIntroS int `json:"voice_intro_s,omitempty"`

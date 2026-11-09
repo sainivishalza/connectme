@@ -70,6 +70,7 @@ func (s *Service) Nearby(ctx context.Context, viewerID string, f NearbyFilter) (
 			s.attachVoice(ctx, out)
 			s.attachDetails(ctx, viewerID, out)
 			s.attachPresence(ctx, viewerID, out)
+			s.attachJoined(ctx, out)
 			return out, nil
 		}
 	}

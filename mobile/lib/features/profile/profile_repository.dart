@@ -29,6 +29,9 @@ class ProfileRepository {
   Future<OwnProfile> setShowLastSeen(bool show) async =>
       OwnProfile.fromJson(await _api.putMap('/users/me/presence', body: {'show': show}));
 
+  Future<OwnProfile> setShowJoined(bool show) async =>
+      OwnProfile.fromJson(await _api.putMap('/users/me/joined', body: {'show': show}));
+
   Future<void> setVoiceIntro(Uint8List bytes, int seconds) =>
       _api.putBytes('/users/me/voice-intro', bytes, query: {'seconds': seconds});
 

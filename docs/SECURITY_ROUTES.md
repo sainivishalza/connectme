@@ -258,6 +258,7 @@ Live streams and audio rooms (`internal/live`, `internal/audio`) exist in code b
 | POST | `/sponsors/{id}/resume` | staff | admin | 120 | staff permission enforced in middleware (admin role / manage-hotels); not an object owner check |
 | PUT | `/users/me/details` | user | user | 30 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | POST | `/users/me/invisible` | user | user | 10 | n/a: acts on the caller's own data (user id comes from the signed token) |
+| PUT | `/users/me/joined` | user | user | 30 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | PUT | `/users/me/location` | user | user | 60 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | POST | `/users/me/mode` | user | user | 10 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | POST | `/users/me/onboarded` | user | user | 30 | n/a: acts on the caller's own data (user id comes from the signed token) |

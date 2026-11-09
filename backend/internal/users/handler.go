@@ -34,6 +34,7 @@ func Routes(svc *Service, rdb *redis.Client, secret []byte) http.Handler {
 	r.With(json, limit("location", 60, 15*time.Minute)).Put("/me/location", h.setLocation)
 	r.With(json, limit("mode", 10, time.Hour)).Post("/me/invisible", h.setInvisible)
 	r.With(json, limit("update", 30, 15*time.Minute)).Put("/me/presence", h.putPresence)
+	r.With(json, limit("update", 30, 15*time.Minute)).Put("/me/joined", h.putJoined)
 	r.With(limit("update", 30, 15*time.Minute)).Post("/me/onboarded", h.onboarded)
 	r.With(middleware.MaxBody(MaxUploadBytes+(512<<10)), limit("photo", 20, time.Hour)).Post("/me/photos", h.uploadPhoto)
 	r.With(limit("photo", 20, time.Hour)).Delete("/me/photos/{id}", h.deletePhoto)
@@ -377,6 +378,26 @@ func (h *Handler) setInvisible(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p, err := h.svc.SetInvisible(r.Context(), middleware.UserID(r.Context()), req.Enabled)
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	middleware.WriteJSON(w, http.StatusOK, p)
+}
+
+// putJoined is the choice to show the month the member joined.
+func (h *Handler) putJoined(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Show *bool `json:"show"`
+	}
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	if req.Show == nil {
+		middleware.WriteError(w, http.StatusUnprocessableEntity, "show is required")
+		return
+	}
+	p, err := h.svc.SetShowJoined(r.Context(), middleware.UserID(r.Context()), *req.Show)
 	if err != nil {
 		fail(w, err)
 		return

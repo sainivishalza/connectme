@@ -24,6 +24,7 @@ class PublicProfile {
     this.chapters = 0,
     this.idVerified = false,
     this.active = '',
+    this.joined = '',
     this.details,
     this.prompts = const [],
     this.charmLevel = 0,
@@ -76,6 +77,17 @@ class PublicProfile {
   /// How recently the person was active: 'today', 'week', or '' (not shared, or a while ago).
   final String active;
 
+  /// The month the person joined ("2026-11"), or '' when they do not show it.
+  final String joined;
+
+  /// "Member since November 2026", or '' when unknown, unreadable, or the card is anonymous.
+  String get joinedText {
+    final m = RegExp(r'^(\d{4})-(0[1-9]|1[0-2])$').firstMatch(joined);
+    if (anonymous || m == null) return '';
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    return 'Member since ${months[int.parse(m.group(2)!) - 1]} ${m.group(1)}';
+  }
+
   /// "Active today" / "Active this week", or '' for anything else. Never for an anonymous
   /// card: the server does not send it there, and the app would not show it if it did.
   String get activeText => anonymous ? '' : switch (active) { 'today' => 'Active today', 'week' => 'Active this week', _ => '' };
@@ -104,6 +116,7 @@ class PublicProfile {
         chapters: jsonInt(j['chapters']),
         idVerified: jsonBool(j['id_verified']),
         active: jsonString(j['active']),
+        joined: jsonString(j['joined']),
         charmLevel: jsonInt(j['charm_level']),
         quizMatch: jsonInt(j['quiz_match']),
         followers: jsonInt(j['followers']),
@@ -135,6 +148,7 @@ class OwnProfile {
     this.hasLocation = false,
     this.invisible = false,
     this.showLastSeen = true,
+    this.showJoined = true,
     this.emailVerified = false,
     this.idVerified = false,
     this.voiceIntroS = 0,
@@ -166,6 +180,9 @@ class OwnProfile {
 
   /// Whether you show, and see, when people were last active.
   final bool showLastSeen;
+
+  /// Whether others see the month you joined.
+  final bool showJoined;
   final bool emailVerified;
   final bool idVerified;
   final int voiceIntroS;
@@ -184,6 +201,7 @@ class OwnProfile {
         hasLocation: jsonBool(j['has_location']),
         invisible: jsonBool(j['invisible']),
         showLastSeen: j['show_last_seen'] != false,
+        showJoined: j['show_joined'] != false,
         emailVerified: jsonBool(j['email_verified']),
         idVerified: jsonBool(j['id_verified']),
         voiceIntroS: jsonInt(j['voice_intro_s']),

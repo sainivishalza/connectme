@@ -74,6 +74,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
     });
   }
 
+  Future<void> _setShowJoined(bool on) async {
+    await guarded(context, () async {
+      await ref.read(profileRepositoryProvider).setShowJoined(on);
+      ref.invalidate(meProvider);
+    });
+  }
+
   Future<void> _export(BuildContext context) async {
     String? text;
     await guarded(context, () async => text = await ref.read(profileRepositoryProvider).exportData());
@@ -304,6 +311,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                   subtitle: const Text('People see Active today or Active this week on your profile. If you turn this off, you will not see it on theirs either.'),
                   value: p.showLastSeen,
                   onChanged: _setShowLastSeen,
+                ),
+                SwitchListTile(
+                  key: const Key('show_joined'),
+                  secondary: const Icon(Icons.event_outlined),
+                  title: const Text('Show the month you joined'),
+                  subtitle: const Text('Your profile says Member since and the month. Never the day.'),
+                  value: p.showJoined,
+                  onChanged: _setShowJoined,
                 ),
                 ListTile(
                   key: const Key('app_lock'),

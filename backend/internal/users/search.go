@@ -40,7 +40,14 @@ func (s *Service) Nearby(ctx context.Context, viewerID string, f NearbyFilter) (
 	if !verified {
 		return nil, ErrNeedsVerification
 	}
-	if !hasLoc {
+	var vp viewpoint
+	if f.City != "" {
+		c, ok := s.cityByKey(f.City)
+		if !ok {
+			return nil, ValidationError{Msg: "unknown city"}
+		}
+		vp = viewpoint{lat: &c.Lat, lng: &c.Lng}
+	} else if !hasLoc {
 		return nil, ErrNeedsLocation
 	}
 
@@ -58,11 +65,11 @@ func (s *Service) Nearby(ctx context.Context, viewerID string, f NearbyFilter) (
 	// small circles first and widen only if they hold too few people: in a
 	// dense city that skips scoring thousands of far-away candidates.
 	radii := []float64{float64(f.RadiusKm) * 1000}
-	if boosted, err := s.anyBoostedInRange(ctx, viewerID, radii[0]); err == nil && !boosted {
+	if boosted, err := s.anyBoostedInRange(ctx, viewerID, radii[0], vp); err == nil && !boosted {
 		radii = ringLadder(f.RadiusKm)
 	}
 	for i, r := range radii {
-		out, err := s.nearbyIn(ctx, viewerID, f, r, mode, gender)
+		out, err := s.nearbyIn(ctx, viewerID, f, r, mode, gender, vp)
 		if err != nil {
 			return nil, err
 		}
@@ -91,24 +98,27 @@ func ringLadder(maxKm int) []float64 {
 
 // anyBoostedInRange reports whether any boosted profile could rank ahead of
 // the nearest people (boosts sort first whatever the distance).
-func (s *Service) anyBoostedInRange(ctx context.Context, viewerID string, radiusM float64) (bool, error) {
+func (s *Service) anyBoostedInRange(ctx context.Context, viewerID string, radiusM float64, vp viewpoint) (bool, error) {
 	var ok bool
 	err := s.db.QueryRow(ctx, `
 		SELECT EXISTS (
-		  SELECT 1 FROM profiles p, (SELECT location FROM profiles WHERE user_id = $1) me
+		  SELECT 1 FROM profiles p,
+		       (SELECT COALESCE(ST_SetSRID(ST_MakePoint($4::float8, $3::float8), 4326)::geography,
+		                        (SELECT location FROM profiles WHERE user_id = $1)) AS location) me
 		   WHERE p.boosted_until > NOW() AND p.user_id <> $1 AND p.location IS NOT NULL
-		     AND ST_DWithin(p.location, me.location, $2::float8 + `+itoa(snapMarginM)+`))`, viewerID, radiusM).Scan(&ok)
+		     AND ST_DWithin(p.location, me.location, $2::float8 + `+itoa(snapMarginM)+`))`, viewerID, radiusM, vp.lat, vp.lng).Scan(&ok)
 	return ok, err
 }
 
 // nearbyIn returns one page of cards within radiusM metres of the viewer.
-func (s *Service) nearbyIn(ctx context.Context, viewerID string, f NearbyFilter, radiusM float64, mode, gender *string) ([]PublicProfile, error) {
+func (s *Service) nearbyIn(ctx context.Context, viewerID string, f NearbyFilter, radiusM float64, mode, gender *string, vp viewpoint) ([]PublicProfile, error) {
 	// Everything per-candidate is a set-based join, and the wide columns (bio,
 	// photos, tags) are fetched only for the page that is returned: in a dense
 	// area the old correlated sub-queries cost about a second per request
 	// (measured with 5,000 people in range).
 	rows, err := s.db.Query(ctx, `
-		WITH me AS (SELECT location FROM profiles WHERE user_id = $1),
+		WITH me AS (SELECT COALESCE(ST_SetSRID(ST_MakePoint($18::float8, $17::float8), 4326)::geography,
+		                            (SELECT location FROM profiles WHERE user_id = $1)) AS location),
 		excl AS (
 		  SELECT blocked_id AS id FROM blocks WHERE blocker_id = $1
 		  UNION SELECT blocker_id FROM blocks WHERE blocked_id = $1
@@ -148,7 +158,7 @@ func (s *Service) nearbyIn(ctx context.Context, viewerID string, f NearbyFilter,
 		  FROM page g JOIN profiles p ON p.user_id = g.user_id
 		 ORDER BY g.boosted DESC, g.dist, g.vip DESC, g.last_active DESC`,
 		viewerID, radiusM, mode, gender, nonNil(f.Tags), f.AgeMin, f.AgeMax, f.Limit, f.Offset,
-		f.Goal, f.Kids, f.Drinking, f.Smoking, f.Exercise, f.Language, f.VerifiedOnly)
+		f.Goal, f.Kids, f.Drinking, f.Smoking, f.Exercise, f.Language, f.VerifiedOnly, vp.lat, vp.lng)
 	if err != nil {
 		return nil, err
 	}

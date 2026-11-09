@@ -96,6 +96,11 @@ type NearbyFilter struct {
 	Limit    int
 	Offset   int
 
+	// City, when set, searches around that city's centre instead of the member's
+	// own location. The member's location is never changed, and nobody in the
+	// city sees them.
+	City string
+
 	// Lifestyle filters. They only use answers that anonymous profiles show,
 	// so they cannot be used to single anyone out. Empty = no filter.
 	Goal, Kids, Drinking, Smoking, Exercise, Language string

@@ -20,7 +20,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
   late NearbyFilter _f = ref.read(nearbyFilterProvider);
 
   /// What Reset all goes back to. Tags and gender are not edited here, so they stay.
-  NearbyFilter get _defaults => NearbyFilter(tags: _f.tags, gender: _f.gender, language: _f.language);
+  NearbyFilter get _defaults => NearbyFilter(tags: _f.tags, gender: _f.gender, language: _f.language, city: _f.city, cityName: _f.cityName);
 
   bool get _isDefault {
     final d = _defaults;

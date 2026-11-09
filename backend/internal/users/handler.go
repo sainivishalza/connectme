@@ -49,6 +49,7 @@ func Routes(svc *Service, rdb *redis.Client, secret []byte) http.Handler {
 	r.With(json, limit("update", 30, 15*time.Minute)).Put("/me/prompts", h.putPrompts)
 	r.With(limit("read", 120, 15*time.Minute)).Get("/prompts", h.promptBank)
 	r.With(limit("nearby", 60, 15*time.Minute)).Get("/nearby", h.nearby)
+	r.With(limit("read", 120, 15*time.Minute)).Get("/cities", h.cities)
 	r.With(limit("read", 300, 15*time.Minute)).Get("/{ref}", h.getPublic)
 	return r
 }
@@ -259,6 +260,11 @@ func (h *Handler) servePhoto(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(data)
 }
 
+// cities lists the places a member can explore, by name only.
+func (h *Handler) cities(w http.ResponseWriter, r *http.Request) {
+	middleware.WriteJSON(w, http.StatusOK, map[string]any{"cities": h.svc.Cities()})
+}
+
 func (h *Handler) nearby(w http.ResponseWriter, r *http.Request) {
 	f, err := parseNearby(r)
 	if err != nil {
@@ -275,7 +281,7 @@ func (h *Handler) nearby(w http.ResponseWriter, r *http.Request) {
 
 func parseNearby(r *http.Request) (NearbyFilter, error) {
 	q := r.URL.Query()
-	f := NearbyFilter{RadiusKm: 25, AgeMin: 18, AgeMax: 120, Limit: 20}
+	f := NearbyFilter{RadiusKm: 25, AgeMin: 18, AgeMax: 120, Limit: 20, City: q.Get("city")}
 	num := func(key string, dst *int) error {
 		if v := q.Get(key); v != "" {
 			n, err := strconv.Atoi(v)

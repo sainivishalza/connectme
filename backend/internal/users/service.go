@@ -30,10 +30,11 @@ type Service struct {
 	checker   ContentChecker // optional AI moderation
 	devBypass bool           // development only: screening failures let content through
 	revoker   csam.SessionRevoker
+	cities    []City // the places a member can explore
 }
 
 func NewService(db *pgxpool.Pool, media MediaStore, scan MediaScanner) *Service {
-	return &Service{db: db, media: media, scan: scan, now: time.Now}
+	return &Service{db: db, media: media, scan: scan, now: time.Now, cities: DefaultCities()}
 }
 
 // GetMe returns the caller's own profile.

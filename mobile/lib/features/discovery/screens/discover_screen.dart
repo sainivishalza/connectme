@@ -17,6 +17,7 @@ import '../../profile/profile_repository.dart';
 import '../discovery_repository.dart';
 import '../widgets/deck_actions.dart';
 import '../widgets/deck_card.dart';
+import '../widgets/city_sheet.dart';
 import '../widgets/filter_sheet.dart';
 import '../widgets/match_overlay.dart';
 import '../widgets/profile_card.dart';
@@ -405,11 +406,60 @@ class NearbyList extends ConsumerWidget {
               onTap: () => showProfileSheet(context, p, onDecide: (sheet, action) => swipeFromProfile(context, sheet, ref, p, action)),
             ),
     );
-    if (!(nearby.value?.isNotEmpty ?? false)) return list;
-    return Column(children: [
-      const Padding(padding: EdgeInsets.fromLTRB(16, 8, 16, 0), child: Align(alignment: Alignment.centerRight, child: DensitySwitch())),
-      Expanded(child: list),
-    ]);
+    final body = !(nearby.value?.isNotEmpty ?? false)
+        ? list
+        : Column(children: [
+            const Padding(padding: EdgeInsets.fromLTRB(16, 8, 16, 0), child: Align(alignment: Alignment.centerRight, child: DensitySwitch())),
+            Expanded(child: list),
+          ]);
+    return Column(children: [const _ExploreBar(), Expanded(child: body)]);
+  }
+}
+
+/// Explore a city, or say that you are: browsing a city shows who lives there
+/// while you stay where you are, and nobody there sees you.
+class _ExploreBar extends ConsumerWidget {
+  const _ExploreBar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = Theme.of(context);
+    final f = ref.watch(nearbyFilterProvider);
+    if (f.city == null) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: ActionChip(
+            key: const Key('explore_city'),
+            avatar: const Icon(Icons.travel_explore, size: 18),
+            label: const Text('Explore a city'),
+            onPressed: () => showCitySheet(context),
+          ),
+        ),
+      );
+    }
+    return Container(
+      key: const Key('explore_banner'),
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+      decoration: BoxDecoration(color: t.colorScheme.secondaryContainer, borderRadius: BorderRadius.circular(16)),
+      child: Row(children: [
+        Icon(Icons.travel_explore, color: t.colorScheme.onSecondaryContainer),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            'Exploring ${f.cityName ?? 'a city'}. Nobody there can see you.',
+            style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSecondaryContainer),
+          ),
+        ),
+        TextButton(
+          key: const Key('stop_exploring'),
+          onPressed: () => ref.read(nearbyFilterProvider.notifier).set(f.copyWith(clearCity: true)),
+          child: const Text('Stop'),
+        ),
+      ]),
+    );
   }
 }
 

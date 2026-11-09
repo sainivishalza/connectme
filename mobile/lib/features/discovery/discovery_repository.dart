@@ -19,7 +19,13 @@ class NearbyFilter {
     this.exercise,
     this.language,
     this.verifiedOnly = false,
+    this.city,
+    this.cityName,
   });
+
+  /// A city being explored (its key), and its name for display; null means "where I am".
+  final String? city;
+  final String? cityName;
   final String? goal;
   final String? kids;
   final String? drinking;
@@ -29,7 +35,7 @@ class NearbyFilter {
   final bool verifiedOnly;
 
   /// How many optional filters are on (shown on the filter button).
-  int get activeCount => [goal, kids, drinking, smoking, exercise, language, gender].where((v) => v != null).length + (verifiedOnly ? 1 : 0) + (tags.isNotEmpty ? 1 : 0);
+  int get activeCount => [goal, kids, drinking, smoking, exercise, language, gender].where((v) => v != null).length + (verifiedOnly ? 1 : 0) + (tags.isNotEmpty ? 1 : 0) + (city != null ? 1 : 0);
   final int radiusKm;
   final int ageMin;
   final int ageMax;
@@ -53,6 +59,9 @@ class NearbyFilter {
     String? exercise,
     String? language,
     bool? verifiedOnly,
+    String? city,
+    String? cityName,
+    bool clearCity = false,
   }) {
     String? pick(String? n, String? old) => n == null ? old : (n.isEmpty ? null : n);
     return NearbyFilter(
@@ -68,6 +77,8 @@ class NearbyFilter {
       exercise: pick(exercise, this.exercise),
       language: pick(language, this.language),
       verifiedOnly: verifiedOnly ?? this.verifiedOnly,
+      city: clearCity ? null : (city ?? this.city),
+      cityName: clearCity ? null : (cityName ?? this.cityName),
     );
   }
 
@@ -84,7 +95,15 @@ class NearbyFilter {
         if (exercise != null) 'exercise': exercise,
         if (language != null) 'language': language,
         if (verifiedOnly) 'verified': 'true',
+        if (city != null) 'city': city,
       };
+}
+
+/// A city that can be explored. The server never sends coordinates.
+class CityChoice {
+  const CityChoice(this.key, this.name);
+  final String key;
+  final String name;
 }
 
 class SwipeResult {
@@ -121,6 +140,8 @@ class DiscoveryRepository {
 
   Future<List<PublicProfile>> nearby(NearbyFilter f) async =>
       listOf((await _api.getMap('/users/nearby', query: f.toQuery()))['results'], PublicProfile.fromJson);
+
+  Future<List<CityChoice>> cities() async => jsonMaps((await _api.getMap('/users/cities'))['cities']).map((m) => CityChoice(jsonString(m['key']), jsonString(m['name']))).toList();
 
   /// [comment] is an optional one-line note that goes with a like.
   Future<SwipeResult> swipe(String ref, String action, {String comment = ''}) async {
@@ -181,6 +202,8 @@ class NearbyFilterNotifier extends Notifier<NearbyFilter> {
 }
 
 final nearbyFilterProvider = NotifierProvider<NearbyFilterNotifier, NearbyFilter>(NearbyFilterNotifier.new);
+
+final citiesProvider = FutureProvider.autoDispose<List<CityChoice>>((ref) => ref.watch(discoveryRepositoryProvider).cities());
 
 final nearbyProvider = FutureProvider.autoDispose<List<PublicProfile>>(
     (ref) => ref.watch(discoveryRepositoryProvider).nearby(ref.watch(nearbyFilterProvider)));

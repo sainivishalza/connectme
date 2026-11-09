@@ -17,6 +17,7 @@ import '../../auth/auth_controller.dart';
 import '../../payments/payments_repository.dart';
 import '../profile_repository.dart';
 import '../widgets/completeness_card.dart';
+import '../../../shared/widgets/pill_tabs.dart';
 import '../../../shared/widgets/settings_kit.dart';
 import '../widgets/mode_switch.dart';
 import '../widgets/status.dart';
@@ -27,8 +28,19 @@ class ProfileScreen extends ConsumerStatefulWidget {
   ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _ProfileScreenState extends ConsumerState<ProfileScreen> {
+class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTickerProviderStateMixin {
   bool _busy = false;
+
+  /// Profile, Privacy, Account: the page keeps one scroll and shows one part at a time.
+  late final TabController _tabs = TabController(length: 3, vsync: this)..addListener(() {
+      if (mounted) setState(() {});
+    });
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
 
   Future<void> _setMode(String mode) async {
     setState(() => _busy = true);
@@ -208,6 +220,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               const SizedBox(height: 12),
               Reveal(index: 2, child: CompletenessCard(completeness: p.completeness)),
               const SizedBox(height: 8),
+              Reveal(index: 3, child: _ProfileTabs(controller: _tabs)),
+              const SizedBox(height: 4),
+              if (_tabs.index == 0) ...[
               const _SectionTitle('Your profile'),
               SettingsGroup(indent: 60, children: [
                 ListTile(
@@ -255,29 +270,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   onChanged: _setInvisible,
                 ),
               ]),
-              const _SectionTitle('Account'),
-              SettingsGroup(indent: 60, children: [
-                _AccountTiles(),
-                if (ref.features.allows('levels'))
-                ListTile(
-                  key: const Key('levels'),
-                  leading: const Icon(Icons.auto_awesome_outlined),
-                  title: Text(AppLocalizations.of(context)?.profileLevels ?? 'Levels and leaderboards'),
-                  subtitle: const Text('Charm, Supporter and who is on top'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push('/profile/levels'),
-                ),
-                if (ref.features.allows('follows'))
-                ListTile(
-                  key: const Key('following'),
-                  leading: const Icon(Icons.people_outline),
-                  title: Text(AppLocalizations.of(context)?.profileFollowing ?? 'Following'),
-                  subtitle: const Text('People you follow and your followers'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push('/profile/following'),
-                ),
-              ]),
-              const _SectionTitle('Safety and settings'),
+              ],
+              if (_tabs.index == 1) ...[
+              const _SectionTitle('Privacy and safety'),
               SettingsGroup(indent: 60, children: [
                 ListTile(
                   key: const Key('safety'),
@@ -286,14 +281,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   subtitle: const Text('Date plans, people you trust, tips'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push('/safety'),
-                ),
-                ListTile(
-                  key: const Key('notifications'),
-                  leading: const Icon(Icons.notifications_outlined),
-                  title: Text(AppLocalizations.of(context)?.profileNotifications ?? 'Notifications'),
-                  subtitle: const Text('Messages, matches, calls'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push('/settings/notifications'),
                 ),
                 ListTile(
                   key: const Key('chat_privacy'),
@@ -310,14 +297,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   subtitle: const Text('Ask for a PIN when you open the app'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push('/settings/app-lock'),
-                ),
-                ListTile(
-                  key: const Key('appearance'),
-                  leading: const Icon(Icons.palette_outlined),
-                  title: const Text('Appearance'),
-                  subtitle: const Text('Dark mode, text size, reduce motion'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push('/settings/appearance'),
                 ),
                 ListTile(
                   key: const Key('change_password'),
@@ -340,6 +319,49 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   title: Text(AppLocalizations.of(context)?.sDownloadMyData ?? 'Download my data'),
                   subtitle: const Text('Everything we hold about you'),
                   onTap: () => _export(context),
+                ),
+              ]),
+              ],
+              if (_tabs.index == 2) ...[
+              const _SectionTitle('Account'),
+              SettingsGroup(indent: 60, children: [
+                _AccountTiles(),
+                if (ref.features.allows('levels'))
+                ListTile(
+                  key: const Key('levels'),
+                  leading: const Icon(Icons.auto_awesome_outlined),
+                  title: Text(AppLocalizations.of(context)?.profileLevels ?? 'Levels and leaderboards'),
+                  subtitle: const Text('Charm, Supporter and who is on top'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/profile/levels'),
+                ),
+                if (ref.features.allows('follows'))
+                ListTile(
+                  key: const Key('following'),
+                  leading: const Icon(Icons.people_outline),
+                  title: Text(AppLocalizations.of(context)?.profileFollowing ?? 'Following'),
+                  subtitle: const Text('People you follow and your followers'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/profile/following'),
+                ),
+              ]),
+              const _SectionTitle('App'),
+              SettingsGroup(indent: 60, children: [
+                ListTile(
+                  key: const Key('notifications'),
+                  leading: const Icon(Icons.notifications_outlined),
+                  title: Text(AppLocalizations.of(context)?.profileNotifications ?? 'Notifications'),
+                  subtitle: const Text('Messages, matches, calls'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/settings/notifications'),
+                ),
+                ListTile(
+                  key: const Key('appearance'),
+                  leading: const Icon(Icons.palette_outlined),
+                  title: const Text('Appearance'),
+                  subtitle: const Text('Dark mode, text size, reduce motion'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/settings/appearance'),
                 ),
               ]),
               if (ref.features.allows('investors')) ...[
@@ -376,12 +398,29 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   onTap: () => _erase(context),
                 ),
               ]),
+              ],
             ],
           ),
         ),
       ),
     ));
   }
+}
+
+/// The three parts of the page.
+class _ProfileTabs extends StatelessWidget {
+  const _ProfileTabs({required this.controller});
+  final TabController controller;
+
+  @override
+  Widget build(BuildContext context) => PillTabBar(
+        controller: controller,
+        tabs: const [
+          Tab(key: Key('tab_profile'), text: 'Profile'),
+          Tab(key: Key('tab_privacy'), text: 'Privacy'),
+          Tab(key: Key('tab_account'), text: 'Account'),
+        ],
+      );
 }
 
 /// Plan and coins at a glance, each a tap away from its screen.

@@ -89,8 +89,10 @@ void main() {
       expect(went, ['/profile/edit']);
     });
 
-    testWidgets('Sign-in activity is one tap from Profile', (t) async {
+    testWidgets('Sign-in activity is on the Privacy tab, one tap from there', (t) async {
       final went = await _pump(t);
+      await t.tap(find.byKey(const Key('tab_privacy')));
+      await t.pumpAndSettle();
       await t.scrollUntilVisible(find.byKey(const Key('activity')), 300, scrollable: find.byType(Scrollable).first);
       await t.ensureVisible(find.byKey(const Key('activity')));
       await t.pump();

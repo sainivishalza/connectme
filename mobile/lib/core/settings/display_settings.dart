@@ -22,7 +22,7 @@ class DisplayPrefs {
 
   static const textScales = [1.0, 1.15, 1.3, 1.5];
 
-  static const languages = ['en', 'hi', 'es'];
+  static const languages = ['en', 'hi', 'es', 'th'];
 
   DisplayPrefs copyWith({ThemeMode? theme, double? textScale, bool? reduceMotion, String? language, bool systemLanguage = false, int? browseColumns}) => DisplayPrefs(
         theme: theme ?? this.theme,

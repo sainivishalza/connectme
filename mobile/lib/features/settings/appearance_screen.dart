@@ -20,7 +20,7 @@ class AppearanceScreen extends ConsumerWidget {
       };
 
   /// Each language is named in itself, so people can find theirs.
-  static const languageNames = {'en': 'English', 'hi': 'हिन्दी', 'es': 'Español'};
+  static const languageNames = {'en': 'English', 'hi': 'हिन्दी', 'es': 'Español', 'th': 'ไทย'};
 
   /// A row of choices on a card.
   Widget _choices(Key key, List<Widget> chips) => SettingsGroup(children: [

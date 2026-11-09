@@ -1,6 +1,7 @@
 package moderation
 
 import (
+	"connectme/internal/reports"
 	"context"
 	"net/http"
 	"strconv"
@@ -81,10 +82,10 @@ func (s *Service) Analytics(ctx context.Context, days int) (*Analytics, error) {
 		       (SELECT COUNT(*) FROM users WHERE created_at >= d AND created_at < d + INTERVAL '1 day')::int,
 		       (SELECT COUNT(*) FROM swipes WHERE created_at >= d AND created_at < d + INTERVAL '1 day')::int,
 		       (SELECT COUNT(*) FROM matches WHERE status = 'matched' AND created_at >= d AND created_at < d + INTERVAL '1 day')::int,
-		       (SELECT COUNT(*) FROM reports WHERE reason <> 'auto_review' AND created_at >= d AND created_at < d + INTERVAL '1 day')::int,
+		       (SELECT COUNT(*) FROM reports WHERE NOT (reason = ANY($2::text[])) AND created_at >= d AND created_at < d + INTERVAL '1 day')::int,
 		       (SELECT COUNT(*) FROM live_rooms WHERE created_at >= d AND created_at < d + INTERVAL '1 day')::int
 		  FROM generate_series(date_trunc('day', NOW()) - make_interval(days => $1 - 1), date_trunc('day', NOW()), INTERVAL '1 day') d
-		 ORDER BY d`, days)
+		 ORDER BY d`, days, reports.SystemReasons())
 	if err != nil {
 		return nil, err
 	}
@@ -102,8 +103,8 @@ func (s *Service) Analytics(ctx context.Context, days int) (*Analytics, error) {
 	rows.Close()
 	rr, err := s.db.Query(ctx, `
 		SELECT reason, COUNT(*)::int FROM reports
-		 WHERE reason NOT IN ('auto_review','csam_hit') AND created_at >= NOW() - make_interval(days => $1)
-		 GROUP BY reason ORDER BY 2 DESC, 1 LIMIT 10`, days)
+		 WHERE NOT (reason = ANY($2::text[])) AND created_at >= NOW() - make_interval(days => $1)
+		 GROUP BY reason ORDER BY 2 DESC, 1 LIMIT 10`, days, reports.SystemReasons())
 	if err != nil {
 		return nil, err
 	}
@@ -143,10 +144,10 @@ func (s *Service) SearchMembers(ctx context.Context, a Actor, q string) ([]Membe
 	esc := strings.NewReplacer(`\`, `\`, `%`, `\%`, `_`, `\_`).Replace(q)
 	rows, err := s.db.Query(ctx, `
 		SELECT p.public_ref::text, COALESCE(p.display_name,''), p.mode, u.is_banned,
-		       (SELECT COUNT(*) FROM reports r WHERE r.reported_id = u.id AND r.status IN ('open','reviewing'))::int, u.created_at
+		       (SELECT COUNT(*) FROM reports r WHERE r.reported_id = u.id AND r.status IN ('open','reviewing') AND NOT (r.reason = ANY($3::text[])))::int, u.created_at
 		  FROM profiles p JOIN users u ON u.id = p.user_id
 		 WHERE p.public_ref::text = $2 OR lower(p.display_name) LIKE lower($1) || '%'
-		 ORDER BY u.created_at DESC LIMIT 25`, esc, q)
+		 ORDER BY u.created_at DESC LIMIT 25`, esc, q, reports.AdminOnlyReasons())
 	if err != nil {
 		return nil, err
 	}

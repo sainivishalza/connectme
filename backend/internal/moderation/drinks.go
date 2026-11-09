@@ -1,6 +1,7 @@
 package moderation
 
 import (
+	"connectme/internal/reports"
 	"context"
 	"errors"
 	"time"
@@ -58,7 +59,7 @@ func (s *Service) ResolveDrinkSender(ctx context.Context, a Actor, drinkID strin
 // it ends. Reporting twice is a no-op. Anyone but the recipient gets
 // ErrNotFound, whether the drink exists or not.
 func (s *Service) ReportDrink(ctx context.Context, userID, drinkID, reason string) error {
-	if !reasons[reason] {
+	if !reports.MemberReason(reason) {
 		return users.ValidationError{Msg: "unknown reason"}
 	}
 	if _, err := uuid.Parse(drinkID); err != nil {
@@ -74,10 +75,6 @@ func (s *Service) ReportDrink(ctx context.Context, userID, drinkID, reason strin
 	if err != nil {
 		return err
 	}
-	_, err = s.db.Exec(ctx, `
-		INSERT INTO reports (reporter_id, reported_id, reason, details, evidence, ref_kind, ref_id)
-		SELECT $1::uuid, $2::uuid, $3, '', '[]'::jsonb, 'drink', $4::uuid
-		 WHERE NOT EXISTS (SELECT 1 FROM reports WHERE reporter_id = $1::uuid AND ref_kind = 'drink' AND ref_id = $4::uuid)`,
-		userID, sender, reason, drinkID)
+	_, err = reports.File(ctx, s.db, reports.Filing{Reporter: userID, Reported: sender, Reason: reason, RefKind: "drink", RefID: drinkID, Once: true})
 	return err
 }

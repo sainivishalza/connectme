@@ -4,6 +4,7 @@
 package social
 
 import (
+	"connectme/internal/reports"
 	"context"
 	"crypto/rand"
 	"errors"
@@ -428,17 +429,12 @@ func (s *Service) Report(ctx context.Context, userID, postID, reason string) err
 	if err := s.canSee(ctx, userID, postID); err != nil {
 		return err
 	}
-	tag, err := s.db.Exec(ctx, `
-		INSERT INTO reports (reporter_id, reported_id, reason, details, evidence)
-		SELECT $1, p.author_id, $3, 'post ' || p.kind, jsonb_build_array(p.body)
-		  FROM posts p WHERE p.id = $2::uuid AND p.author_id <> $1`, userID, postID, reason)
-	if err != nil {
-		return err
-	}
-	if tag.RowsAffected() == 0 {
+	var author, kind, body string
+	if err := s.db.QueryRow(ctx, `SELECT author_id::text, kind, body FROM posts WHERE id=$1::uuid`, postID).Scan(&author, &kind, &body); err != nil || author == userID {
 		return ErrNotFound
 	}
-	return nil
+	_, err := reports.File(ctx, s.db, reports.Filing{Reporter: userID, Reported: author, Reason: reason, Details: "post " + kind, Evidence: []string{body}})
+	return err
 }
 
 // Expire deletes posts past their time.

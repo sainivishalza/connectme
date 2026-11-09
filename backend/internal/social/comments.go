@@ -1,6 +1,7 @@
 package social
 
 import (
+	"connectme/internal/reports"
 	"context"
 	"crypto/sha256"
 	"time"
@@ -228,15 +229,10 @@ func (s *Service) ReportComment(ctx context.Context, userID, commentID, reason s
 	if err := s.canSee(ctx, userID, postID); err != nil {
 		return err
 	}
-	tag, err := s.db.Exec(ctx, `
-		INSERT INTO reports (reporter_id, reported_id, reason, details, evidence)
-		SELECT $1::uuid, c.author_id, $3, 'post comment', jsonb_build_array(c.body)
-		  FROM post_comments c WHERE c.id = $2::uuid AND c.author_id <> $1::uuid`, userID, commentID, reason)
-	if err != nil {
-		return err
-	}
-	if tag.RowsAffected() == 0 {
+	var author, body string
+	if err := s.db.QueryRow(ctx, `SELECT author_id::text, body FROM post_comments WHERE id=$1::uuid`, commentID).Scan(&author, &body); err != nil || author == userID {
 		return ErrNotFound
 	}
-	return nil
+	_, err := reports.File(ctx, s.db, reports.Filing{Reporter: userID, Reported: author, Reason: reason, Details: "post comment", Evidence: []string{body}})
+	return err
 }

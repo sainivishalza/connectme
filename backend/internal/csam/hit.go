@@ -1,6 +1,7 @@
 package csam
 
 import (
+	"connectme/internal/reports"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -40,9 +41,7 @@ func RecordHit(ctx context.Context, db *pgxpool.Pool, revoker SessionRevoker, im
 	if _, err := tx.Exec(ctx, `UPDATE users SET is_banned = TRUE, updated_at = NOW() WHERE id = $1::uuid`, meta.UserID); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `
-		INSERT INTO reports (reporter_id, reported_id, reason, details)
-		VALUES (NULL, $1::uuid, 'csam_hit', $2)`, meta.UserID, meta.Source+": scanner match, account suspended"); err != nil {
+	if _, err := reports.File(ctx, tx, reports.Filing{Reported: meta.UserID, Reason: reports.ReasonCSAMHit, Details: meta.Source + ": scanner match, account suspended"}); err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {

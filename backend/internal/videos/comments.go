@@ -1,6 +1,7 @@
 package videos
 
 import (
+	"connectme/internal/reports"
 	"context"
 	"time"
 	"unicode"
@@ -169,15 +170,10 @@ func (s *Service) ReportComment(ctx context.Context, userID, commentID, reason s
 	if _, err := s.check(ctx, userID, videoID); err != nil {
 		return err
 	}
-	tag, err := s.db.Exec(ctx, `
-		INSERT INTO reports (reporter_id, reported_id, reason, details, evidence)
-		SELECT $1::uuid, c.author_id, $3, 'video comment', jsonb_build_array(c.body)
-		  FROM video_comments c WHERE c.id = $2::uuid AND c.author_id <> $1::uuid`, userID, commentID, reason)
-	if err != nil {
-		return err
-	}
-	if tag.RowsAffected() == 0 {
+	var author, body string
+	if err := s.db.QueryRow(ctx, `SELECT author_id::text, body FROM video_comments WHERE id=$1::uuid`, commentID).Scan(&author, &body); err != nil || author == userID {
 		return ErrNotFound
 	}
-	return nil
+	_, err := reports.File(ctx, s.db, reports.Filing{Reporter: userID, Reported: author, Reason: reason, Details: "video comment", Evidence: []string{body}})
+	return err
 }

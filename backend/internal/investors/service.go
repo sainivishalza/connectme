@@ -1,8 +1,8 @@
 package investors
 
 import (
+	"connectme/internal/staffaudit"
 	"context"
-	"encoding/json"
 	"errors"
 	"time"
 
@@ -347,10 +347,7 @@ func (s *Service) Decide(ctx context.Context, actorID, actorRole, id, decision s
 	if err != nil {
 		return err
 	}
-	d, _ := json.Marshal(map[string]any{"investment": id, "amount_usd": usd(cents)})
-	if _, err := tx.Exec(ctx, `
-		INSERT INTO staff_audit_log (actor_id, actor_role, action, target_user_id, detail)
-		VALUES ($1::uuid, $2, $3, $4::uuid, $5)`, actorID, actorRole, "investment_"+decision, owner, d); err != nil {
+	if err := staffaudit.Record(ctx, tx, staffaudit.Entry{Actor: actorID, Role: actorRole, Action: "investment_" + decision, TargetUser: owner, Detail: map[string]any{"investment": id, "amount_usd": usd(cents)}}); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)

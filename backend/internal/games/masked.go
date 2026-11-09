@@ -1,6 +1,7 @@
 package games
 
 import (
+	"connectme/internal/reports"
 	"context"
 	"crypto/rand"
 	"errors"
@@ -320,24 +321,38 @@ func (s *Service) MaskedReport(ctx context.Context, userID, roomID, answerID, re
 	default:
 		return users.ValidationError{Msg: "unknown reason"}
 	}
-	tag, err := s.db.Exec(ctx, `
-		INSERT INTO reports (reporter_id, reported_id, reason, details, ref_kind, ref_id, evidence)
-		SELECT $1::uuid, a.user_id, $4, 'masked room answer', 'masked_room', a.room_id,
-		       -- the reported line first, then the room's recent lines for context:
-		       -- the room is deleted an hour after it ends, the report is not
-		       jsonb_build_array('REPORTED: ' || a.prompt || ' / ' || a.body) ||
-		       COALESCE((SELECT jsonb_agg(x.line ORDER BY x.at) FROM (
-		           SELECT m.alias || ': ' || b.prompt || ' / ' || b.body AS line, b.created_at AS at
-		             FROM masked_answers b JOIN masked_members m ON m.room_id=b.room_id AND m.user_id=b.user_id
-		            WHERE b.room_id=a.room_id ORDER BY b.created_at DESC LIMIT 30) x), '[]'::jsonb)
-		  FROM masked_answers a WHERE a.id=$3::uuid AND a.room_id=$2::uuid AND a.user_id <> $1::uuid`, userID, roomID, answerID, reason)
+	var author, prompt, body string
+	if err := s.db.QueryRow(ctx, `SELECT user_id::text, prompt, body FROM masked_answers WHERE id=$1::uuid AND room_id=$2::uuid`, answerID, roomID).Scan(&author, &prompt, &body); err != nil || author == userID {
+		return ErrNotFound
+	}
+	// The reported line first, then the room's recent lines for context, oldest
+	// first: the room is deleted an hour after it ends, the report is not.
+	evidence := []string{"REPORTED: " + prompt + " / " + body}
+	rows, err := s.db.Query(ctx, `
+		SELECT m.alias || ': ' || b.prompt || ' / ' || b.body
+		  FROM masked_answers b JOIN masked_members m ON m.room_id=b.room_id AND m.user_id=b.user_id
+		 WHERE b.room_id=$1::uuid ORDER BY b.created_at DESC LIMIT 30`, roomID)
 	if err != nil {
 		return err
 	}
-	if tag.RowsAffected() == 0 {
-		return ErrNotFound
+	var recent []string
+	for rows.Next() {
+		var line string
+		if err := rows.Scan(&line); err != nil {
+			rows.Close()
+			return err
+		}
+		recent = append(recent, line)
 	}
-	return nil
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for i := len(recent) - 1; i >= 0; i-- {
+		evidence = append(evidence, recent[i])
+	}
+	_, err = reports.File(ctx, s.db, reports.Filing{Reporter: userID, Reported: author, Reason: reason, Details: "masked room answer", Evidence: evidence, RefKind: "masked_room", RefID: roomID})
+	return err
 }
 
 // ExpireMasked removes rooms an hour after they ended.

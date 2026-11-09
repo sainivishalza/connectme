@@ -15,11 +15,11 @@
 package videos
 
 import (
+	"connectme/internal/reports"
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -437,10 +437,11 @@ func (s *Service) Report(ctx context.Context, userID, id, reason string) error {
 	if a.owner == userID {
 		return ErrNotFound
 	}
-	_, err = s.db.Exec(ctx, `
-		INSERT INTO reports (reporter_id, reported_id, reason, details, evidence)
-		SELECT $1::uuid, v.owner_id, $3, 'video ' || v.kind, jsonb_build_array(v.id::text, v.caption)
-		  FROM videos v WHERE v.id=$2::uuid`, userID, id, reason)
+	var kind, caption string
+	if err := s.db.QueryRow(ctx, `SELECT kind, COALESCE(caption, '') FROM videos WHERE id=$1::uuid`, id).Scan(&kind, &caption); err != nil {
+		return ErrNotFound
+	}
+	_, err = reports.File(ctx, s.db, reports.Filing{Reporter: userID, Reported: a.owner, Reason: reason, Details: "video " + kind, Evidence: []string{id, caption}})
 	return err
 }
 
@@ -501,9 +502,7 @@ func (s *Service) PurgeFiles(ctx context.Context, userID string) error {
 
 // autoReport puts a blocked upload in the moderators' queue as an automatic flag.
 func (s *Service) autoReport(ctx context.Context, userID, detail string) {
-	ev, _ := json.Marshal([]string{detail})
-	if _, err := s.db.Exec(ctx, `INSERT INTO reports (reporter_id, reported_id, reason, details, evidence)
-		VALUES (NULL, $1::uuid, 'auto_review', $3, $2)`, userID, ev, "video: "+detail); err != nil {
+	if _, err := reports.File(ctx, s.db, reports.Filing{Reported: userID, Reason: reports.ReasonAutoReview, Details: "video: " + detail, Evidence: []string{detail}}); err != nil {
 		slog.Error("videos: could not queue blocked upload", "err", err)
 	}
 }

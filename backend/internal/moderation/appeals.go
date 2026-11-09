@@ -1,6 +1,7 @@
 package moderation
 
 import (
+	"connectme/internal/reports"
 	"context"
 	"encoding/json"
 	"errors"
@@ -121,9 +122,9 @@ func (s *Service) Appeals(ctx context.Context, status string) ([]Appeal, error) 
 	}
 	rows, err := s.db.Query(ctx, `
 		SELECT a.id::text, p.public_ref::text, COALESCE(p.display_name,''), a.message, a.status, a.created_at,
-		       (SELECT COUNT(*) FROM reports r WHERE r.reported_id = a.user_id)::int
+		       (SELECT COUNT(*) FROM reports r WHERE r.reported_id = a.user_id AND NOT (r.reason = ANY($2::text[])))::int
 		  FROM appeals a JOIN profiles p ON p.user_id = a.user_id
-		 WHERE a.status = $1 ORDER BY a.created_at LIMIT 100`, status)
+		 WHERE a.status = $1 ORDER BY a.created_at LIMIT 100`, status, reports.AdminOnlyReasons())
 	if err != nil {
 		return nil, err
 	}

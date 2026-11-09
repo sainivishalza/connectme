@@ -12,11 +12,11 @@
 package idcheck
 
 import (
-	"connectme/pkg/uploadcheck"
 	"connectme/internal/csam"
+	"connectme/internal/staffaudit"
+	"connectme/pkg/uploadcheck"
 	"context"
 	"crypto/rand"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -230,11 +230,7 @@ type QueueItem struct {
 }
 
 func (s *Service) writeAudit(ctx context.Context, tx pgx.Tx, a Actor, action, targetUser string, detail map[string]any) error {
-	d, _ := json.Marshal(detail)
-	_, err := tx.Exec(ctx, `
-		INSERT INTO staff_audit_log (actor_id, actor_role, action, target_user_id, detail)
-		VALUES ($1::uuid, $2, $3, NULLIF($4,'')::uuid, $5)`, a.ID, a.Role, action, targetUser, d)
-	return err
+	return staffaudit.Record(ctx, tx, staffaudit.Entry{Actor: a.ID, Role: a.Role, Action: action, TargetUser: targetUser, Detail: detail})
 }
 
 // Queue lists submitted checks, oldest first.

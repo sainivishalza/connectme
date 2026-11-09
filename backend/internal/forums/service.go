@@ -8,6 +8,7 @@
 package forums
 
 import (
+	"connectme/internal/reports"
 	"context"
 	"crypto/sha256"
 	"errors"
@@ -388,40 +389,36 @@ func (s *Service) Report(ctx context.Context, userID, kind, id, reason string) e
 	if err := s.member(ctx, userID); err != nil {
 		return err
 	}
-	var tag int64
+	var author, details string
+	var evidence []string
 	switch kind {
 	case "thread":
 		if _, err := uuid.Parse(id); err != nil {
 			return ErrNotFound
 		}
-		t, err := s.db.Exec(ctx, `
-			INSERT INTO reports (reporter_id, reported_id, reason, details, evidence)
-			SELECT $1::uuid, t.author_id, $3, 'forum thread', jsonb_build_array(t.title, t.body)
-			  FROM forum_threads t WHERE t.id=$2::uuid AND t.author_id <> $1::uuid`, userID, id, reason)
-		if err != nil {
-			return err
+		var title, body string
+		if err := s.db.QueryRow(ctx, `SELECT author_id::text, title, body FROM forum_threads WHERE id=$1::uuid`, id).Scan(&author, &title, &body); err != nil {
+			return ErrNotFound
 		}
-		tag = t.RowsAffected()
+		details, evidence = "forum thread", []string{title, body}
 	case "reply":
 		n, perr := strconv.ParseInt(id, 10, 64)
 		if perr != nil {
 			return ErrNotFound
 		}
-		t, err := s.db.Exec(ctx, `
-			INSERT INTO reports (reporter_id, reported_id, reason, details, evidence)
-			SELECT $1::uuid, r.author_id, $3, 'forum reply', jsonb_build_array(r.body)
-			  FROM forum_replies r WHERE r.id=$2 AND r.author_id <> $1::uuid`, userID, n, reason)
-		if err != nil {
-			return err
+		var body string
+		if err := s.db.QueryRow(ctx, `SELECT author_id::text, body FROM forum_replies WHERE id=$1`, n).Scan(&author, &body); err != nil {
+			return ErrNotFound
 		}
-		tag = t.RowsAffected()
+		details, evidence = "forum reply", []string{body}
 	default:
 		return ErrNotFound
 	}
-	if tag == 0 {
+	if author == userID {
 		return ErrNotFound
 	}
-	return nil
+	_, err := reports.File(ctx, s.db, reports.Filing{Reporter: userID, Reported: author, Reason: reason, Details: details, Evidence: evidence})
+	return err
 }
 
 // StaffRemove deletes a thread or reply for moderation; the caller audits it.

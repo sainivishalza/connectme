@@ -13,8 +13,8 @@
 package featureflags
 
 import (
+	"connectme/internal/staffaudit"
 	"context"
-	"encoding/json"
 	"errors"
 	"sort"
 	"sync"
@@ -240,10 +240,7 @@ func (s *Service) Set(ctx context.Context, actorID, actorRole, key string, on, c
 		key, on, actorID); err != nil {
 		return err
 	}
-	d, _ := json.Marshal(map[string]any{"feature": key, "enabled": on})
-	if _, err := tx.Exec(ctx, `
-		INSERT INTO staff_audit_log (actor_id, actor_role, action, detail) VALUES ($1::uuid, $2, 'feature_toggle', $3)`,
-		actorID, actorRole, d); err != nil {
+	if err := staffaudit.Record(ctx, tx, staffaudit.Entry{Actor: actorID, Role: actorRole, Action: "feature_toggle", Detail: map[string]any{"feature": key, "enabled": on}}); err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {

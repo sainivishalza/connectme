@@ -2,6 +2,7 @@
 package moderation
 
 import (
+	"connectme/internal/reports"
 	"context"
 	"encoding/json"
 	"errors"
@@ -23,11 +24,6 @@ var (
 	ErrSelf      = errors.New("you cannot do that to yourself")
 	ErrForbidden = errors.New("forbidden")
 )
-
-var reasons = map[string]bool{
-	"spam": true, "harassment": true, "fake_profile": true, "inappropriate_content": true,
-	"underage": true, "scam": true, "other": true,
-}
 
 // SessionRevoker ends all of a user's sessions (satisfied by *auth.TokenStore).
 type SessionRevoker interface {
@@ -180,7 +176,7 @@ func (s *Service) target(ctx context.Context, userID, ref string) (string, error
 // Report files a report for moderators. Reporters are never revealed to the
 // reported user.
 func (s *Service) Report(ctx context.Context, userID string, req ReportRequest) error {
-	if !reasons[req.Reason] {
+	if !reports.MemberReason(req.Reason) {
 		return users.ValidationError{Msg: "unknown reason"}
 	}
 	target, err := s.target(ctx, userID, req.Ref)
@@ -195,10 +191,7 @@ func (s *Service) Report(ctx context.Context, userID string, req ReportRequest) 
 	for _, e := range req.Evidence {
 		ev = append(ev, middleware.SanitizeText(e, 500))
 	}
-	evJSON, _ := json.Marshal(ev)
-	_, err = s.db.Exec(ctx, `
-		INSERT INTO reports (reporter_id, reported_id, reason, details, evidence)
-		VALUES ($1,$2,$3,$4,$5)`, userID, target, req.Reason, details, evJSON)
+	_, err = reports.File(ctx, s.db, reports.Filing{Reporter: userID, Reported: target, Reason: req.Reason, Details: details, Evidence: ev})
 	return err
 }
 
@@ -212,7 +205,7 @@ func (s *Service) List(ctx context.Context, status string, limit, offset int) ([
 		  JOIN profiles tp ON tp.user_id = r.reported_id
 		  JOIN users u ON u.id = r.reported_id
 		  LEFT JOIN profiles rp ON rp.user_id = r.reporter_id
-		 WHERE r.status = $1 AND r.reason <> 'csam_hit' ORDER BY r.created_at LIMIT $2 OFFSET $3`, status, limit, offset)
+		 WHERE r.status = $1 AND NOT (r.reason = ANY($4::text[])) ORDER BY r.created_at LIMIT $2 OFFSET $3`, status, limit, offset, reports.AdminOnlyReasons())
 	if err != nil {
 		return nil, err
 	}
@@ -256,7 +249,7 @@ func (s *Service) Resolve(ctx context.Context, actorID, actorRole, reportID, act
 	if err != nil {
 		return err
 	}
-	if reason == "csam_hit" {
+	if reports.AdminOnly(reason) {
 		return ErrNotFound // the CSAM trail has its own admin-only, audited routes
 	}
 	if status != "open" && status != "reviewing" {

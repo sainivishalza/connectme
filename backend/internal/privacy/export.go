@@ -1,6 +1,7 @@
 package privacy
 
 import (
+	"connectme/internal/reports"
 	"context"
 	"encoding/json"
 	"time"
@@ -142,7 +143,7 @@ func (s *Service) Export(ctx context.Context, userID string) (*Export, error) {
 		SELECT (SELECT COUNT(*) FROM gifts_sent WHERE from_user=$1::uuid),
 		       (SELECT COUNT(*) FROM gifts_sent WHERE to_user=$1::uuid),
 		       (SELECT COUNT(*) FROM reports WHERE reporter_id=$1::uuid),
-		       (SELECT COUNT(*) FROM reports WHERE reported_id=$1::uuid)`, userID).
+		       (SELECT COUNT(*) FROM reports WHERE reported_id=$1::uuid AND NOT (reason = ANY($2::text[])))`, userID, reports.AdminOnlyReasons()).
 		Scan(&sent, &received, &filed, &against); err != nil {
 		return nil, err
 	}

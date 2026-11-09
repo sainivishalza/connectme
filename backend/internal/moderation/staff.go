@@ -1,6 +1,8 @@
 package moderation
 
 import (
+	"connectme/internal/reports"
+	"connectme/internal/staffaudit"
 	"context"
 	"encoding/json"
 	"errors"
@@ -37,12 +39,7 @@ const (
 // audit appends to the immutable staff log. A failure to record is returned:
 // staff must not be able to act or look without leaving a trace.
 func (s *Service) audit(ctx context.Context, a Actor, action, targetUserID, reportID string, detail map[string]any) error {
-	d, _ := json.Marshal(detail)
-	_, err := s.db.Exec(ctx, `
-		INSERT INTO staff_audit_log (actor_id, actor_role, action, target_user_id, report_id, detail)
-		VALUES ($1::uuid, $2, $3, NULLIF($4,'')::uuid, NULLIF($5,'')::uuid, $6)`,
-		a.ID, a.Role, action, targetUserID, reportID, d)
-	return err
+	return staffaudit.Record(ctx, s.db, staffaudit.Entry{Actor: a.ID, Role: a.Role, Action: action, TargetUser: targetUserID, ReportID: reportID, Detail: detail})
 }
 
 type StaffUser struct {
@@ -87,10 +84,10 @@ func (s *Service) ViewUser(ctx context.Context, a Actor, ref string) (*StaffUser
 		       x.id_verified_at IS NOT NULL, x.created_at,
 		       (SELECT COUNT(*) FROM matches m WHERE m.user1_id=x.id OR m.user2_id=x.id),
 		       (SELECT COUNT(*) FROM group_members g WHERE g.user_id=x.id),
-		       (SELECT COUNT(*) FROM reports r WHERE r.reported_id=x.id AND r.reason <> 'csam_hit'),
-		       (SELECT COUNT(*) FROM reports r WHERE r.reported_id=x.id AND r.reason <> 'csam_hit' AND r.status IN ('open','reviewing')),
+		       (SELECT COUNT(*) FROM reports r WHERE r.reported_id=x.id AND NOT (r.reason = ANY($2::text[]))),
+		       (SELECT COUNT(*) FROM reports r WHERE r.reported_id=x.id AND NOT (r.reason = ANY($2::text[])) AND r.status IN ('open','reviewing')),
 		       (SELECT COUNT(*) FROM reports r WHERE r.reporter_id=x.id)
-		  FROM users x JOIN profiles p ON p.user_id = x.id WHERE x.id=$1::uuid`, id).
+		  FROM users x JOIN profiles p ON p.user_id = x.id WHERE x.id=$1::uuid`, id, reports.AdminOnlyReasons()).
 		Scan(&u.Ref, &name, &bio, &intro, &mood, &u.Tags, &u.Mode, &photos, &u.Age, &u.Role, &u.Banned,
 			&u.EmailVerified, &u.IDVerified, &u.CreatedAt, &u.Matches, &u.Groups, &u.ReportsAbout,
 			&u.OpenReports, &u.ReportsFiled)
@@ -135,8 +132,8 @@ func (s *Service) StaffPhoto(ctx context.Context, a Actor, ref, photoID string) 
 	var ok bool
 	err = s.db.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM profiles p WHERE p.user_id=$1::uuid AND p.photos @> $2::jsonb)
-		   AND EXISTS (SELECT 1 FROM reports r WHERE r.reported_id=$1::uuid AND r.status IN ('open','reviewing'))`,
-		id, string(filter)).Scan(&ok)
+		   AND EXISTS (SELECT 1 FROM reports r WHERE r.reported_id=$1::uuid AND r.status IN ('open','reviewing') AND NOT (r.reason = ANY($3::text[])))`,
+		id, string(filter), reports.AdminOnlyReasons()).Scan(&ok)
 	if err != nil {
 		return nil, err
 	}
@@ -215,13 +212,13 @@ type Stats struct {
 func (s *Service) Stats(ctx context.Context) (*Stats, error) {
 	var st Stats
 	err := s.db.QueryRow(ctx, `
-		SELECT (SELECT COUNT(*) FROM reports WHERE reason <> 'csam_hit' AND status IN ('open','reviewing')),
-		       COALESCE((SELECT EXTRACT(DAY FROM NOW() - MIN(created_at))::int FROM reports WHERE status IN ('open','reviewing')), 0),
+		SELECT (SELECT COUNT(*) FROM reports WHERE NOT (reason = ANY($1::text[])) AND status IN ('open','reviewing')),
+		       COALESCE((SELECT EXTRACT(DAY FROM NOW() - MIN(created_at))::int FROM reports WHERE NOT (reason = ANY($1::text[])) AND status IN ('open','reviewing')), 0),
 		       (SELECT COUNT(*) FROM reports WHERE reason='auto_review' AND created_at > NOW() - INTERVAL '24 hours'),
-		       (SELECT COUNT(*) FROM reports WHERE reason<>'auto_review' AND created_at > NOW() - INTERVAL '24 hours'),
+		       (SELECT COUNT(*) FROM reports WHERE NOT (reason = ANY($2::text[])) AND created_at > NOW() - INTERVAL '24 hours'),
 		       (SELECT COUNT(*) FROM users WHERE is_banned),
 		       (SELECT COUNT(*) FROM staff_audit_log WHERE created_at > date_trunc('day', NOW())),
-		       (SELECT COUNT(*) FROM videos WHERE status = 'held')`).
+		       (SELECT COUNT(*) FROM videos WHERE status = 'held')`, reports.AdminOnlyReasons(), reports.SystemReasons()).
 		Scan(&st.OpenReports, &st.OldestOpenDays, &st.AutoFlags24h, &st.Reports24h, &st.BannedUsers, &st.ActionsToday, &st.HeldVideos)
 	return &st, err
 }
@@ -274,7 +271,7 @@ func (s *Service) reportsFor(ctx context.Context, userID string, limit int) ([]R
 		  FROM reports r
 		  JOIN profiles tp ON tp.user_id = r.reported_id
 		  LEFT JOIN profiles rp ON rp.user_id = r.reporter_id
-		 WHERE r.reported_id=$1::uuid AND r.reason <> 'csam_hit' ORDER BY r.created_at DESC LIMIT $2`, userID, limit)
+		 WHERE r.reported_id=$1::uuid AND NOT (r.reason = ANY($3::text[])) ORDER BY r.created_at DESC LIMIT $2`, userID, limit, reports.AdminOnlyReasons())
 	if err != nil {
 		return nil, err
 	}

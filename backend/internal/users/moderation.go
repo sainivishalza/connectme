@@ -2,8 +2,8 @@ package users
 
 import (
 	"connectme/internal/csam"
+	"connectme/internal/reports"
 	"context"
-	"encoding/json"
 	"errors"
 	"log/slog"
 
@@ -108,11 +108,7 @@ func (s *Service) apply(ctx context.Context, userID, kind, text string, d Decisi
 
 // flag records auto-flagged content in the moderators' queue.
 func (s *Service) flag(ctx context.Context, userID, kind, text string, cats []string) {
-	ev, _ := json.Marshal([]string{text})
-	_, err := s.db.Exec(ctx, `
-		INSERT INTO reports (reporter_id, reported_id, reason, details, evidence)
-		VALUES (NULL, $1, 'auto_review', $2, $3)`,
-		userID, kind+": "+joinCats(cats), ev)
+	_, err := reports.File(ctx, s.db, reports.Filing{Reported: userID, Reason: reports.ReasonAutoReview, Details: kind + ": " + joinCats(cats), Evidence: []string{text}})
 	if err != nil {
 		slog.Error("moderation: could not queue flagged content", "err", err)
 	}

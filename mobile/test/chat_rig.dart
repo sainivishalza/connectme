@@ -13,6 +13,7 @@ import 'package:connectme/features/chat/data/chat_security.dart';
 import 'package:connectme/features/chat/data/message_cache.dart';
 import 'package:connectme/features/chat/data/realtime_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 
 import 'helpers.dart';
 
@@ -163,7 +164,7 @@ class Rig {
   final MessageCache cache;
 
   /// [bundle] replaces what the server hands out for the other person's keys.
-  static Future<Rig> create({MemorySecretStore? aliceSecrets, Future<Map<String, dynamic>> Function()? bundle}) async {
+  static Future<Rig> create({MemorySecretStore? aliceSecrets, Future<Map<String, dynamic>> Function()? bundle, List<Override> overrides = const []}) async {
     final secrets = aliceSecrets ?? MemorySecretStore();
     final alice = CryptoService(PersistentSignalStore(secrets, 'alice'));
     final bob = CryptoService(PersistentSignalStore(MemorySecretStore(), 'bob'));
@@ -191,6 +192,7 @@ class Rig {
       messageCacheProvider.overrideWithValue(cache),
       secretStoreProvider.overrideWithValue(secrets),
       realtimeProvider.overrideWithValue(rt),
+      ...overrides,
     ]);
     // autoDispose providers die between reads unless something listens.
     container.listen(chatControllerProvider((id: conv, group: false)), (_, _) {});

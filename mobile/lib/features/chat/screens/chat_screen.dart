@@ -102,6 +102,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   ConvKey get _key => (id: widget.convId, group: widget.isGroup);
 
+  /// What this conversation allows, worked out in build() and read by the handlers.
+  late ConversationCapabilities _caps;
+
   @override
   void initState() {
     super.initState();
@@ -120,7 +123,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     });
     if (widget.openGames) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && !widget.isGroup) context.push('/td/${widget.convId}');
+        if (mounted && _caps.opensTruthOrDare) context.push('/td/${widget.convId}');
       });
     }
     // Re-evaluates burn timers, and only when some message can actually burn:
@@ -283,7 +286,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   static const _maxClipBytes = 24 << 20;
 
   Future<void> _attach() async {
-    final choice = await showAttachSheet(context, canViewOnce: !widget.isGroup, canCards: !widget.isGroup);
+    final choice = await showAttachSheet(context, canViewOnce: _caps.canSendViewOnce, canCards: _caps.canSendCards);
     if (choice == null || !mounted) return;
     final picker = ImagePicker();
     final ctrl = ref.read(chatControllerProvider(_key).notifier);
@@ -655,8 +658,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   /// A warning when the other person's latest messages look like a scam.
   /// Runs on this device on text it has already decrypted.
-  List<Widget> _riskBanner(ChatState? s, Conversation? conv) {
-    if (s == null || widget.isGroup) return const [];
+  List<Widget> _riskBanner(ChatState? s, Conversation? conv, ConversationCapabilities caps) {
+    if (s == null || !caps.showsRiskWarning) return const [];
     final recent = s.visible(DateTime.now()).where((m) => !m.fromMe && m.kind == MsgKind.text && m.text.isNotEmpty).toList();
     for (final m in recent.reversed.take(15)) {
       final risk = SafetyScan.check(m.text);
@@ -736,7 +739,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final conv = _conv();
-    final caps = ConversationCapabilities.of(conv, isGroup: widget.isGroup, features: ref.features);
+    final caps = _caps = ConversationCapabilities.of(conv, isGroup: widget.isGroup, features: ref.features);
     final chat = ref.watch(chatControllerProvider(_key));
     final ctrl = ref.read(chatControllerProvider(_key).notifier);
     final peer = widget.isGroup ? 'Group chat' : (conv?.title ?? 'Chat');
@@ -783,7 +786,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         )),
         ]),
         actions: [
-          if (!widget.isGroup && conv?.randomExpiresAt == null && ref.features.allows('calls')) ...[
+          if (caps.canCall) ...[
             IconButton(
               key: const Key('call_audio'),
               tooltip: 'Voice call',
@@ -808,9 +811,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         convId: widget.convId,
         child: Column(
         children: [
-          if (!widget.isGroup && conv != null && conv.anonymous) VoiceStepBanner(conv: conv),
-          if (!widget.isGroup && conv != null && conv.anonymous) RevealTimerBanner(conv: conv),
-          if (conv?.randomExpiresAt != null)
+          if (caps.showsStagedReveal) VoiceStepBanner(conv: conv!),
+          if (caps.showsStagedReveal) RevealTimerBanner(conv: conv!),
+          if (caps.showsRandomCountdown)
             RandomBanner(
               convId: widget.convId,
               expiresAt: conv!.randomExpiresAt!,
@@ -833,7 +836,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               ),
             ),
           ..._pinBar(chat.value),
-          ..._riskBanner(chat.value, conv),
+          ..._riskBanner(chat.value, conv, caps),
           if (conv != null && (conv.theirOpeningNote.isNotEmpty || conv.myOpeningNote.isNotEmpty))
             OpeningNotes(conv: conv),
           Expanded(
@@ -1007,7 +1010,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                     onSubmitted: (_) => _send(),
                                   ),
                                 ),
-                                if (!_hasText && !widget.isGroup)
+                                if (!_hasText && caps.canSendViewOnce)
                                   _pillButton(
                                     key: const Key('once_toggle'),
                                     tooltip: _voiceOnce ? 'Next voice note: view once' : 'Voice note: keep',

@@ -14,6 +14,7 @@ import 'data/chat_security.dart';
 import 'data/message_cache.dart';
 import 'data/realtime_client.dart';
 import 'voice/voice_io.dart';
+import 'conversation_capabilities.dart';
 
 class ChatState {
   const ChatState({
@@ -369,6 +370,19 @@ class ChatController extends AsyncNotifier<ChatState> {
 
   /// Refuses to send while the other person's security key is unreviewed:
   /// anything sent now would go to a key we no longer trust.
+  late final SendPolicy _policy = SendPolicy.forKind(isGroup: key.group);
+
+  /// Refuses before anything is encrypted or uploaded. The screen does not offer
+  /// view once in a group; this makes it true however a send is started.
+  void _requireViewOnceAllowed(bool viewOnce) {
+    if (viewOnce && !_policy.canSendViewOnce) throw ApiException(0, 'View once works in one-to-one chats only.');
+  }
+
+  /// The same for date invites, polls and the answers to them.
+  void _requireCardsAllowed() {
+    if (!_policy.canSendCards) throw ApiException(0, 'Date invites and polls work in one-to-one chats only.');
+  }
+
   void _requireTrustedKey() {
     if (_identityChanged) {
       throw ApiException(409, 'Review their new security key first (menu > Verify security).');
@@ -377,7 +391,7 @@ class ChatController extends AsyncNotifier<ChatState> {
 
   /// The safety number for this chat (one-to-one only), or null if there is
   /// no session yet.
-  Future<String?> safetyNumber() async => key.group ? null : _sec.safetyNumber(_id);
+  Future<String?> safetyNumber() async => _policy.hasSecurityCode ? _sec.safetyNumber(_id) : null;
 
   /// Accepts the other person's new key after review, then reloads.
   Future<void> trustNewKey() async {
@@ -450,6 +464,7 @@ class ChatController extends AsyncNotifier<ChatState> {
 
   /// Proposes a date: a card the other person can accept or decline.
   Future<void> sendInvite({required String title, required DateTime at, String place = ''}) async {
+    _requireCardsAllowed();
     final t = title.trim();
     if (t.isEmpty) throw ApiException(0, 'Give the date a name, like "Dinner".');
     if (!at.isAfter(DateTime.now())) throw ApiException(0, 'Pick a time in the future.');
@@ -464,6 +479,7 @@ class ChatController extends AsyncNotifier<ChatState> {
 
   /// Accepts or declines an invite from the other person.
   Future<void> answerInvite(ChatMessage m, {required bool yes}) async {
+    _requireCardsAllowed();
     if (m.fromMe || m.kind != MsgKind.card || m.card?['k'] != 'invite' || m.id.startsWith('tmp-')) return;
     _requireTrustedKey();
     await _send(MessagePayload.answer(m.id, yes ? 'yes' : 'no'), 'text', null);
@@ -471,6 +487,7 @@ class ChatController extends AsyncNotifier<ChatState> {
 
   /// A quick poll with two to four options; each person gets one vote.
   Future<void> sendPoll(String question, List<String> options) async {
+    _requireCardsAllowed();
     final q = question.trim();
     final o = [for (final x in options) if (x.trim().isNotEmpty) x.trim()];
     if (q.isEmpty) throw ApiException(0, 'Ask a question first.');
@@ -481,6 +498,7 @@ class ChatController extends AsyncNotifier<ChatState> {
 
   /// Votes for option [index]; voting for the same option again takes it back.
   Future<void> vote(ChatMessage m, int index) async {
+    _requireCardsAllowed();
     final opts = m.card?['o'];
     if (m.kind != MsgKind.card || m.card?['k'] != 'poll' || opts is! List || index < 0 || index >= opts.length || m.id.startsWith('tmp-')) return;
     _requireTrustedKey();
@@ -516,6 +534,7 @@ class ChatController extends AsyncNotifier<ChatState> {
 
   /// [viewOnce]: the other person can open it once; it is then gone.
   Future<void> sendImage(Uint8List bytes, {String mime = 'image/jpeg', bool viewOnce = false, bool forwarded = false}) async {
+    _requireViewOnceAllowed(viewOnce);
     _requireTrustedKey();
     final enc = await ChatSecurity.encryptAttachment(bytes);
     final mediaId = await _repo.uploadMedia(_id, enc.blob);
@@ -530,6 +549,7 @@ class ChatController extends AsyncNotifier<ChatState> {
   /// Sends a short clip, encrypted like every attachment. The length in whole
   /// seconds travels inside the encrypted payload.
   Future<void> sendVideo(Uint8List bytes, {required int seconds, String mime = 'video/mp4', bool viewOnce = false}) async {
+    _requireViewOnceAllowed(viewOnce);
     _requireTrustedKey();
     final enc = await ChatSecurity.encryptAttachment(bytes);
     final mediaId = await _repo.uploadMedia(_id, enc.blob, video: true);
@@ -544,6 +564,7 @@ class ChatController extends AsyncNotifier<ChatState> {
   /// Encrypts a recorded clip like any attachment and sends it as a voice
   /// note; the duration travels inside the encrypted payload.
   Future<void> sendVoice(VoiceClip clip, {bool viewOnce = false}) async {
+    _requireViewOnceAllowed(viewOnce);
     _requireTrustedKey();
     final enc = await ChatSecurity.encryptAttachment(clip.bytes);
     final mediaId = await _repo.uploadMedia(_id, enc.blob);

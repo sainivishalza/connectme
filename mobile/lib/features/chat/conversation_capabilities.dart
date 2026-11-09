@@ -5,6 +5,28 @@ import 'data/chat_models.dart';
 /// (label, icon, what it does); whether a conversation offers it is decided here.
 enum ChatMenuAction { reveal, gift, verify, search, starred, gallery, theme, games, burn, ideas, party, mlt, wyr, wingman, delete, unmatch, block, plan, report }
 
+/// What may be sent in a kind of conversation, and whether it has a security
+/// code. It depends only on whether the chat is a group, so the controller (which
+/// makes the messages) can enforce it without knowing who is in the conversation,
+/// and the screen is told the same thing through [ConversationCapabilities].
+class SendPolicy {
+  const SendPolicy.forKind({required bool isGroup})
+      : canSendViewOnce = !isGroup,
+        canSendCards = !isGroup,
+        hasSecurityCode = !isGroup;
+
+  /// View-once photos, videos and voice notes. Not in groups: "once" would mean
+  /// "once for whoever looks first". The server refuses it too.
+  final bool canSendViewOnce;
+
+  /// Date invites and polls, and answers to them. The server cannot see these (they
+  /// travel encrypted), so only the app can refuse them.
+  final bool canSendCards;
+
+  /// A safety number to compare. Group chats have none (decision 248).
+  final bool hasSecurityCode;
+}
+
 /// What a conversation allows: the menu, what may be sent, which banners show.
 ///
 /// Before this, the chat screen worked it out in about twenty places from four
@@ -32,6 +54,7 @@ class ConversationCapabilities {
   /// from the route, so it is known before then.
   factory ConversationCapabilities.of(Conversation? conv, {required bool isGroup, required Features features}) {
     final direct = !isGroup;
+    final policy = SendPolicy.forKind(isGroup: isGroup);
     final anonymous = conv?.anonymous == true;
     final hasPeer = conv?.peerRef != null;
     final randomChat = conv?.randomExpiresAt != null;
@@ -41,7 +64,7 @@ class ConversationCapabilities {
         if (direct && anonymous) ChatMenuAction.reveal,
         // A pairing's alias names the pairing, not a profile, so it cannot be given a gift.
         if (direct && hasPeer && !pairing) ChatMenuAction.gift,
-        if (direct) ChatMenuAction.verify,
+        if (policy.hasSecurityCode) ChatMenuAction.verify,
         ChatMenuAction.search,
         if (features.allows('games')) ChatMenuAction.starred,
         ChatMenuAction.gallery,
@@ -55,10 +78,10 @@ class ConversationCapabilities {
         if (direct) ChatMenuAction.plan,
         if (direct && hasPeer) ChatMenuAction.report,
       ],
-      canSendViewOnce: direct,
-      canSendCards: direct,
+      canSendViewOnce: policy.canSendViewOnce,
+      canSendCards: policy.canSendCards,
       canCall: direct && !randomChat && features.allows('calls'),
-      hasSecurityCode: direct,
+      hasSecurityCode: policy.hasSecurityCode,
       opensTruthOrDare: direct,
       showsRiskWarning: direct,
       showsStagedReveal: direct && anonymous,

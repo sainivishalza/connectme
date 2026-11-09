@@ -33,7 +33,17 @@ var rules = []rule{
 	{"email_tokens", `DELETE FROM email_tokens WHERE expires_at < NOW() - INTERVAL '30 days' OR used_at < NOW() - INTERVAL '30 days'`},
 	// A Stripe checkout page expires within a day, so a record older than two is stale.
 	{"open_checkouts", `DELETE FROM open_checkouts WHERE created_at < NOW() - INTERVAL '2 days'`},
+	// Daily picks are only read for today, and a member's earlier picks say who was
+	// suggested to whom. Keep the current pick day and the two before it (a day
+	// starts at 06:00 UTC, as in picks.PickDay); the picks go with their run.
+	{"daily_pick_runs", DailyPicksRuleSQL},
 }
+
+// DailyPicksRuleSQL deletes a member's daily picks once they are more than two
+// pick days old. A pick day starts at 06:00 UTC for everyone, which is why the
+// date is NOW() less six hours. A test runs this exact statement at fixed
+// instants and holds it to picks.PickDay, so the two cannot drift apart.
+const DailyPicksRuleSQL = `DELETE FROM daily_pick_runs WHERE pick_day < ((NOW() AT TIME ZONE 'UTC') - INTERVAL '6 hours')::date - 2`
 
 // Purge applies every rule once and returns how many rows each deleted.
 func Purge(ctx context.Context, db *pgxpool.Pool) (map[string]int, error) {

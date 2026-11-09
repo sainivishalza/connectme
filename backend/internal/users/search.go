@@ -69,6 +69,7 @@ func (s *Service) Nearby(ctx context.Context, viewerID string, f NearbyFilter) (
 		if i == len(radii)-1 || len(out) >= f.Limit {
 			s.attachVoice(ctx, out)
 			s.attachDetails(ctx, viewerID, out)
+			s.attachPresence(ctx, viewerID, out)
 			return out, nil
 		}
 	}

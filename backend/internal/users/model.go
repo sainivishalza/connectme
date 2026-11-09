@@ -51,6 +51,7 @@ type OwnProfile struct {
 	Photos        []PhotoMeta    `json:"photos"`
 	HasLocation   bool           `json:"has_location"`
 	Invisible     bool           `json:"invisible"`
+	ShowLastSeen  bool           `json:"show_last_seen"`
 	EmailVerified bool           `json:"email_verified"`
 	IDVerified    bool           `json:"id_verified"`
 	VoiceIntroS   int            `json:"voice_intro_s"`

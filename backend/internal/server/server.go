@@ -116,6 +116,7 @@ func New(d Deps) *http.Server {
 	safetySvc.SetSMS(newSMS(d))
 	r.Mount("/safety", safety.Routes(safetySvc, d.Redis.Client, secret))
 	middleware.SetSessionCutoff(tokens.SessionCutoff)
+	middleware.SetActivityHook(usersSvc.SeenHook(d.Redis.Client))
 	r.Mount("/push", push.Routes(pushSvc, d.Redis.Client, secret))
 	r.Mount("/users", users.Routes(usersSvc, d.Redis.Client, secret))
 	r.Mount("/media", users.MediaRoutes(usersSvc, d.Redis.Client, secret))

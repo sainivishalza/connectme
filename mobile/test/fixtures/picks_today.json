@@ -17,6 +17,7 @@
           "own3"
         ],
         "intro": "hi",
+        "active": "today",
         "details": {
           "goal": "friends"
         }

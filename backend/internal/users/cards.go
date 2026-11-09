@@ -106,6 +106,7 @@ func (s *Service) Cards(ctx context.Context, viewerID string, ownerIDs []string,
 	}
 	s.attachVoice(ctx, ps)
 	s.attachDetails(ctx, viewerID, ps)
+	s.attachPresence(ctx, viewerID, ps)
 	for i, r := range recs {
 		out[r.owner] = ps[i]
 	}

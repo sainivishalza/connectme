@@ -88,6 +88,10 @@ type PublicProfile struct {
 	// guide); set by the geo layer on hotel-feed cards only.
 	TravelMood string `json:"travel_mood,omitempty"`
 	VIP        bool   `json:"vip,omitempty"`
+	// Active is "today" or "week": how recently the member was active, shown
+	// only on non-anonymous profiles, only when the owner shares it, and only to
+	// a viewer who shares theirs. Never a time.
+	Active string `json:"active,omitempty"`
 	// VoiceIntroS is the length of the person's voice intro in seconds (0 = none).
 	// It is only ever set for profiles shown in full, never for anonymous ones.
 	VoiceIntroS int `json:"voice_intro_s,omitempty"`

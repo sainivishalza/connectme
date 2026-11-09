@@ -25,6 +25,15 @@ const (
 // change or reset, ban, erasure). It is installed once at startup.
 var sessionCutoff atomic.Pointer[func(ctx context.Context, userID string) (time.Time, error)]
 
+// activityHook is told, after a request's token has been accepted, who is using
+// the app. It must be quick and must never fail the request.
+var activityHook atomic.Pointer[func(ctx context.Context, userID string)]
+
+// SetActivityHook installs the activity recorder. Without it nothing is recorded.
+func SetActivityHook(fn func(ctx context.Context, userID string)) {
+	activityHook.Store(&fn)
+}
+
 // SetSessionCutoff installs the revocation lookup. Without it access tokens are
 // purely stateless (valid until they expire).
 func SetSessionCutoff(fn func(ctx context.Context, userID string) (time.Time, error)) {
@@ -116,6 +125,9 @@ func Auth(secret []byte) func(http.Handler) http.Handler {
 					WriteError(w, http.StatusUnauthorized, "unauthorized")
 					return
 				}
+			}
+			if fn := activityHook.Load(); fn != nil {
+				(*fn)(r.Context(), c.Subject)
 			}
 			ctx := context.WithValue(r.Context(), ctxUserID, c.Subject)
 			ctx = context.WithValue(ctx, ctxRole, c.Role)

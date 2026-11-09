@@ -58,6 +58,7 @@ class ProfileTile extends ConsumerWidget {
       if (p.idVerified) 'verified',
       if (showMode) light.label,
       if (p.distance.isNotEmpty) p.distance,
+      if (p.activeText.isNotEmpty) p.activeText,
     ].join(', ');
 
     return Semantics(
@@ -162,6 +163,15 @@ class ProfileTile extends ConsumerWidget {
                       if (p.distance.isNotEmpty)
                         Text(
                           p.distance,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.textTheme.bodySmall?.copyWith(
+                            color: ink.withValues(alpha: 0.92),
+                          ),
+                        ),
+                      if (p.activeText.isNotEmpty)
+                        Text(
+                          p.activeText,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: t.textTheme.bodySmall?.copyWith(

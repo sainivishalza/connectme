@@ -23,6 +23,7 @@ class PublicProfile {
     this.reelS = 0,
     this.chapters = 0,
     this.idVerified = false,
+    this.active = '',
     this.details,
     this.prompts = const [],
     this.charmLevel = 0,
@@ -72,6 +73,13 @@ class PublicProfile {
   final int reelS; // profile video length in seconds (0 = none)
   final int chapters; // narrative chapters on the profile (0 = none)
 
+  /// How recently the person was active: 'today', 'week', or '' (not shared, or a while ago).
+  final String active;
+
+  /// "Active today" / "Active this week", or '' for anything else. Never for an anonymous
+  /// card: the server does not send it there, and the app would not show it if it did.
+  String get activeText => anonymous ? '' : switch (active) { 'today' => 'Active today', 'week' => 'Active this week', _ => '' };
+
   /// Name to show: the real name only when the server revealed it.
   String get title => anonymous || displayName.isEmpty ? 'Anonymous' : displayName;
 
@@ -95,6 +103,7 @@ class PublicProfile {
         reelS: jsonInt(j['reel_s']),
         chapters: jsonInt(j['chapters']),
         idVerified: jsonBool(j['id_verified']),
+        active: jsonString(j['active']),
         charmLevel: jsonInt(j['charm_level']),
         quizMatch: jsonInt(j['quiz_match']),
         followers: jsonInt(j['followers']),
@@ -125,6 +134,7 @@ class OwnProfile {
     this.photos = const [],
     this.hasLocation = false,
     this.invisible = false,
+    this.showLastSeen = true,
     this.emailVerified = false,
     this.idVerified = false,
     this.voiceIntroS = 0,
@@ -153,6 +163,9 @@ class OwnProfile {
   final List<OwnPhoto> photos;
   final bool hasLocation;
   final bool invisible;
+
+  /// Whether you show, and see, when people were last active.
+  final bool showLastSeen;
   final bool emailVerified;
   final bool idVerified;
   final int voiceIntroS;
@@ -170,6 +183,7 @@ class OwnProfile {
         photos: jsonMaps(j['photos']).map((p) => OwnPhoto(jsonString(p['id']), jsonString(p['caption']))).toList(),
         hasLocation: jsonBool(j['has_location']),
         invisible: jsonBool(j['invisible']),
+        showLastSeen: j['show_last_seen'] != false,
         emailVerified: jsonBool(j['email_verified']),
         idVerified: jsonBool(j['id_verified']),
         voiceIntroS: jsonInt(j['voice_intro_s']),

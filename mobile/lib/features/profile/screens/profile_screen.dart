@@ -67,6 +67,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
     });
   }
 
+  Future<void> _setShowLastSeen(bool on) async {
+    await guarded(context, () async {
+      await ref.read(profileRepositoryProvider).setShowLastSeen(on);
+      ref.invalidate(meProvider);
+    });
+  }
+
   Future<void> _export(BuildContext context) async {
     String? text;
     await guarded(context, () async => text = await ref.read(profileRepositoryProvider).exportData());
@@ -289,6 +296,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                   subtitle: const Text('Read receipts and typing indicator'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push('/settings/chat-privacy'),
+                ),
+                SwitchListTile(
+                  key: const Key('show_last_seen'),
+                  secondary: const Icon(Icons.schedule_outlined),
+                  title: const Text('Show when you were last active'),
+                  subtitle: const Text('People see Active today or Active this week on your profile. If you turn this off, you will not see it on theirs either.'),
+                  value: p.showLastSeen,
+                  onChanged: _setShowLastSeen,
                 ),
                 ListTile(
                   key: const Key('app_lock'),

@@ -26,6 +26,9 @@ class ProfileRepository {
   Future<OwnProfile> setInvisible(bool enabled) async =>
       OwnProfile.fromJson(await _api.postMap('/users/me/invisible', body: {'enabled': enabled}));
 
+  Future<OwnProfile> setShowLastSeen(bool show) async =>
+      OwnProfile.fromJson(await _api.putMap('/users/me/presence', body: {'show': show}));
+
   Future<void> setVoiceIntro(Uint8List bytes, int seconds) =>
       _api.putBytes('/users/me/voice-intro', bytes, query: {'seconds': seconds});
 

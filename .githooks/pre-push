@@ -1,0 +1,21 @@
+#!/bin/sh
+# Refuses a push that deletes main or rewrites its history. GitHub does not
+# enforce branch rules on a private repository on the free plan, so this is the
+# only guard, and it covers pushes from this machine only.
+zero=0000000000000000000000000000000000000000
+while read -r local_ref local_sha remote_ref remote_sha; do
+	case "$remote_ref" in
+	refs/heads/main | refs/heads/master) ;;
+	*) continue ;;
+	esac
+	if [ "$local_sha" = "$zero" ]; then
+		echo "pre-push: refusing to delete $remote_ref" >&2
+		exit 1
+	fi
+	[ "$remote_sha" = "$zero" ] && continue
+	if ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+		echo "pre-push: refusing a push that rewrites $remote_ref (not a fast-forward)" >&2
+		exit 1
+	fi
+done
+exit 0

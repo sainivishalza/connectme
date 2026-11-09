@@ -16,6 +16,7 @@ import '../../../shared/widgets/states.dart';
 import '../../auth/auth_controller.dart';
 import '../../payments/payments_repository.dart';
 import '../profile_repository.dart';
+import '../visitors_repository.dart';
 import '../widgets/completeness_card.dart';
 import '../../../shared/widgets/pill_tabs.dart';
 import '../../../shared/widgets/settings_kit.dart';
@@ -77,6 +78,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
   Future<void> _setShowJoined(bool on) async {
     await guarded(context, () async {
       await ref.read(profileRepositoryProvider).setShowJoined(on);
+      ref.invalidate(meProvider);
+    });
+  }
+
+  Future<void> _setShowVisits(bool on) async {
+    await guarded(context, () async {
+      await ref.read(visitorsRepositoryProvider).setShow(on);
       ref.invalidate(meProvider);
     });
   }
@@ -319,6 +327,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                   subtitle: const Text('Your profile says Member since and the month. Never the day.'),
                   value: p.showJoined,
                   onChanged: _setShowJoined,
+                ),
+                SwitchListTile(
+                  key: const Key('show_visits'),
+                  secondary: const Icon(Icons.visibility_outlined),
+                  title: const Text('Show profile visits'),
+                  subtitle: const Text('Let people see that you opened their profile, and see who visited yours. It works both ways, and anonymous members never appear. Turning it off means the visits recorded about you are deleted.'),
+                  value: p.showVisits,
+                  onChanged: _setShowVisits,
+                ),
+                ListTile(
+                  key: const Key('visitors'),
+                  leading: const Icon(Icons.people_alt_outlined),
+                  title: const Text('Visitors'),
+                  subtitle: const Text('People who opened your profile'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/profile/visitors'),
                 ),
                 ListTile(
                   key: const Key('app_lock'),

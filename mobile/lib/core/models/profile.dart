@@ -149,6 +149,7 @@ class OwnProfile {
     this.invisible = false,
     this.showLastSeen = true,
     this.showJoined = true,
+    this.showVisits = false,
     this.emailVerified = false,
     this.idVerified = false,
     this.voiceIntroS = 0,
@@ -183,6 +184,9 @@ class OwnProfile {
 
   /// Whether others see the month you joined.
   final bool showJoined;
+
+  /// Whether you let people see your visits, and see who visited you (off by default).
+  final bool showVisits;
   final bool emailVerified;
   final bool idVerified;
   final int voiceIntroS;
@@ -202,6 +206,7 @@ class OwnProfile {
         invisible: jsonBool(j['invisible']),
         showLastSeen: j['show_last_seen'] != false,
         showJoined: j['show_joined'] != false,
+        showVisits: j['show_visits'] == true,
         emailVerified: jsonBool(j['email_verified']),
         idVerified: jsonBool(j['id_verified']),
         voiceIntroS: jsonInt(j['voice_intro_s']),

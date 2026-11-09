@@ -1,0 +1,96 @@
+import '../../core/features.dart';
+import 'data/chat_models.dart';
+
+/// Everything the chat menu can offer. The screen turns each one into a row
+/// (label, icon, what it does); whether a conversation offers it is decided here.
+enum ChatMenuAction { reveal, gift, verify, search, starred, gallery, theme, games, burn, ideas, party, mlt, wyr, wingman, delete, unmatch, block, plan, report }
+
+/// What a conversation allows: the menu, what may be sent, which banners show.
+///
+/// Before this, the chat screen worked it out in about twenty places from four
+/// facts (is it a group, is the other person anonymous, is it a Random chat that
+/// can still end, is there a person to block or report), so a rule such as "a
+/// group chat has no security code" (decision 248) lived in an `if` inside a
+/// menu. Now there is one place that says it, and the screen only renders.
+///
+/// Reveal and the voice step are about who may see whom, which `matching`
+/// decides on the server; here they are only inputs ("is this chat anonymous?").
+class ConversationCapabilities {
+  const ConversationCapabilities._({
+    required this.menu,
+    required this.canSendViewOnce,
+    required this.canSendCards,
+    required this.canCall,
+    required this.hasSecurityCode,
+    required this.opensTruthOrDare,
+    required this.showsRiskWarning,
+    required this.showsStagedReveal,
+    required this.showsRandomCountdown,
+  });
+
+  /// [conv] is null while the conversation list has not loaded; [isGroup] comes
+  /// from the route, so it is known before then.
+  factory ConversationCapabilities.of(Conversation? conv, {required bool isGroup, required Features features}) {
+    final direct = !isGroup;
+    final anonymous = conv?.anonymous == true;
+    final hasPeer = conv?.peerRef != null;
+    final randomChat = conv?.randomExpiresAt != null;
+    final pairing = conv?.peerIsPairing ?? false;
+    return ConversationCapabilities._(
+      menu: [
+        if (direct && anonymous) ChatMenuAction.reveal,
+        // A pairing's alias names the pairing, not a profile, so it cannot be given a gift.
+        if (direct && hasPeer && !pairing) ChatMenuAction.gift,
+        if (direct) ChatMenuAction.verify,
+        ChatMenuAction.search,
+        if (features.allows('games')) ChatMenuAction.starred,
+        ChatMenuAction.gallery,
+        ChatMenuAction.theme,
+        ChatMenuAction.games,
+        ChatMenuAction.burn,
+        if (isGroup) ...[ChatMenuAction.ideas, ChatMenuAction.party, ChatMenuAction.mlt, ChatMenuAction.wyr, ChatMenuAction.wingman],
+        ChatMenuAction.delete,
+        if (direct) ChatMenuAction.unmatch,
+        if (direct && hasPeer) ChatMenuAction.block,
+        if (direct) ChatMenuAction.plan,
+        if (direct && hasPeer) ChatMenuAction.report,
+      ],
+      canSendViewOnce: direct,
+      canSendCards: direct,
+      canCall: direct && !randomChat && features.allows('calls'),
+      hasSecurityCode: direct,
+      opensTruthOrDare: direct,
+      showsRiskWarning: direct,
+      showsStagedReveal: direct && anonymous,
+      showsRandomCountdown: randomChat,
+    );
+  }
+
+  /// The menu rows, in order.
+  final List<ChatMenuAction> menu;
+
+  /// View-once photos, videos and voice notes. Not in groups: one key per
+  /// message cannot be promised to a whole group.
+  final bool canSendViewOnce;
+
+  /// Date invites and polls.
+  final bool canSendCards;
+
+  /// The voice and video call buttons.
+  final bool canCall;
+
+  /// A safety number to compare. Group chats have none (decision 248).
+  final bool hasSecurityCode;
+
+  /// A link that opens straight into Truth or Dare.
+  final bool opensTruthOrDare;
+
+  /// The warning on messages that look like scams or pressure.
+  final bool showsRiskWarning;
+
+  /// The voice step and reveal timer of an anonymous match.
+  final bool showsStagedReveal;
+
+  /// "Ends in 8 min" for a Random chat that disappears unless both keep it.
+  final bool showsRandomCountdown;
+}

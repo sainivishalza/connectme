@@ -182,6 +182,11 @@ func TestProfileCompletenessGuidesTheNextStep(t *testing.T) {
 		Completeness struct {
 			Percent   int      `json:"percent"`
 			NextSteps []string `json:"next_steps"`
+			Steps     []struct {
+				Key    string `json:"key"`
+				Points int    `json:"points"`
+				Done   bool   `json:"done"`
+			} `json:"steps"`
 		} `json:"completeness"`
 	}
 	get := func() comp {
@@ -205,8 +210,22 @@ func TestProfileCompletenessGuidesTheNextStep(t *testing.T) {
 	if !has(before, "set_goal") || !has(before, "answer_prompts") || !has(before, "add_photo") {
 		t.Errorf("expected nudges: %+v", before)
 	}
+	// The app shows the whole checklist from this list, so it must carry every step
+	// and the points must add up to the meter.
+	if len(before.Completeness.Steps) != 10 {
+		t.Fatalf("the checklist has %d steps over HTTP, want 10: %+v", len(before.Completeness.Steps), before.Completeness)
+	}
 	e.fillProfile(u)
 	after := get()
+	done := 0
+	for _, st := range after.Completeness.Steps {
+		if st.Done {
+			done += st.Points
+		}
+	}
+	if done != after.Completeness.Percent {
+		t.Errorf("the done steps add up to %d but the meter says %d", done, after.Completeness.Percent)
+	}
 	if after.Completeness.Percent <= before.Completeness.Percent || has(after, "set_goal") || has(after, "answer_prompts") || has(after, "fill_lifestyle") {
 		t.Errorf("filling the profile did not move the meter: %+v -> %+v", before, after)
 	}

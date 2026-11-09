@@ -12,6 +12,7 @@ import '../../features/chat/screens/media_gallery_screen.dart';
 import '../../features/chat/screens/message_search_screen.dart';
 import '../../features/chat/screens/starred_screen.dart';
 import '../../features/discovery/screens/discover_screen.dart';
+import '../../features/picks/screens/daily_picks_screen.dart';
 import '../../features/group_dates/screens/browse_groups_screen.dart';
 import '../../features/calls/calls_repository.dart';
 import '../../features/calls/screens/call_screen.dart';
@@ -47,6 +48,7 @@ import '../../features/payments/screens/payments_screens.dart';
 import '../../features/profile/screens/about_you_screen.dart';
 import '../../features/profile/screens/edit_profile_screen.dart';
 import '../../features/profile/screens/prompts_screen.dart';
+import '../../features/profile/screens/profile_score_screen.dart';
 import '../../features/digest/unsubscribe_screen.dart';
 import '../../features/follows/screens/follows_screen.dart';
 import '../../features/investors/invest_screen.dart';
@@ -124,6 +126,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/random', builder: (_, _) => const RandomScreen()),
       GoRoute(path: '/masked', builder: (_, _) => const RandomScreen(style: 'truth')),
       GoRoute(path: '/explore', builder: (_, _) => const ExploreScreen()),
+      GoRoute(path: '/picks', builder: (_, _) => const DailyPicksScreen()),
       GoRoute(path: '/communities', builder: (_, _) => const CommunitiesScreen()),
       GoRoute(path: '/search', builder: (_, s) => MessageSearchScreen(convId: s.uri.queryParameters['conv'])),
       GoRoute(path: '/starred', builder: (_, s) => StarredScreen(convId: s.uri.queryParameters['conv'] ?? '', group: s.uri.queryParameters['group'] == 'true')),
@@ -224,6 +227,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 GoRoute(path: 'verify-id', builder: (_, _) => const IdCheckScreen()),
                 GoRoute(path: 'about', builder: (_, _) => const AboutYouScreen()),
                 GoRoute(path: 'prompts', builder: (_, _) => const PromptsScreen()),
+                GoRoute(path: 'score', builder: (_, _) => const ProfileScoreScreen()),
                 GoRoute(path: 'quiz', builder: (_, _) => const CompatQuizScreen()),
                 GoRoute(path: 'levels', builder: (_, _) => const LevelsScreen()),
                 GoRoute(path: 'following', builder: (_, _) => const FollowsScreen()),

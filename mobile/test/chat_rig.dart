@@ -13,6 +13,7 @@ import 'package:connectme/features/chat/data/chat_security.dart';
 import 'package:connectme/features/chat/data/message_cache.dart';
 import 'package:connectme/features/chat/data/realtime_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 
 import 'helpers.dart';
 
@@ -35,8 +36,10 @@ class FakeServer extends ChatRepository {
   Future<int> preKeyCount() async => 100;
   @override
   Future<Map<String, dynamic>> peerBundle(String matchId) => bobBundle();
+  /// What the conversation list returns; a test sets it to open a chat of another kind.
+  List<Conversation>? convs;
   @override
-  Future<List<Conversation>> conversations() async => [Conversation(id: conv, title: 'Bob', subtitle: '', isGroup: false)];
+  Future<List<Conversation>> conversations() async => convs ?? [Conversation(id: conv, title: 'Bob', subtitle: '', isGroup: false)];
   @override
   Future<List<WireMessage>> messages(String convId, {String? before}) async => List.of(stored);
   int reads = 0;
@@ -161,7 +164,7 @@ class Rig {
   final MessageCache cache;
 
   /// [bundle] replaces what the server hands out for the other person's keys.
-  static Future<Rig> create({MemorySecretStore? aliceSecrets, Future<Map<String, dynamic>> Function()? bundle}) async {
+  static Future<Rig> create({MemorySecretStore? aliceSecrets, Future<Map<String, dynamic>> Function()? bundle, List<Override> overrides = const []}) async {
     final secrets = aliceSecrets ?? MemorySecretStore();
     final alice = CryptoService(PersistentSignalStore(secrets, 'alice'));
     final bob = CryptoService(PersistentSignalStore(MemorySecretStore(), 'bob'));
@@ -189,6 +192,7 @@ class Rig {
       messageCacheProvider.overrideWithValue(cache),
       secretStoreProvider.overrideWithValue(secrets),
       realtimeProvider.overrideWithValue(rt),
+      ...overrides,
     ]);
     // autoDispose providers die between reads unless something listens.
     container.listen(chatControllerProvider((id: conv, group: false)), (_, _) {});

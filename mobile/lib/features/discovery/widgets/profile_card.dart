@@ -95,11 +95,11 @@ class ProfileCard extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        if (onPass != null) _RoundAction(key: const Key('pass'), tooltip: 'Pass', icon: Icons.close, size: 60, onPressed: onPass!),
+                        if (onPass != null) RoundAction(key: const Key('pass'), tooltip: 'Pass', icon: Icons.close, size: 60, onPressed: onPass!),
                         if (onSuperLike != null)
-                          _RoundAction(
+                          RoundAction(
                               key: const Key('superlike'), tooltip: 'Super Like', icon: Icons.star_rounded, size: 52, onPressed: onSuperLike!, accent: t.colorScheme.tertiary),
-                        if (onLike != null) _RoundAction(key: const Key('like'), tooltip: 'Like', icon: Icons.favorite, size: 72, onPressed: onLike!, filled: true),
+                        if (onLike != null) RoundAction(key: const Key('like'), tooltip: 'Like', icon: Icons.favorite, size: 72, onPressed: onLike!, filled: true),
                       ],
                     ),
                   ],
@@ -243,8 +243,8 @@ class _Fact extends StatelessWidget {
 }
 
 /// Round action button: Like carries the Daylight gradient, the rest are quiet.
-class _RoundAction extends StatelessWidget {
-  const _RoundAction({super.key, required this.tooltip, required this.icon, required this.size, required this.onPressed, this.filled = false, this.accent});
+class RoundAction extends StatelessWidget {
+  const RoundAction({super.key, required this.tooltip, required this.icon, required this.size, required this.onPressed, this.filled = false, this.accent});
   final String tooltip;
   final IconData icon;
   final double size;

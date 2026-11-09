@@ -46,6 +46,12 @@ class CompletenessCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(Completeness.stepText(next), key: const Key('completeness_next'), style: t.textTheme.bodyMedium),
                 if (c.nextSteps.length > 1) Text('${c.nextSteps.length - 1} more after that', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+                TextButton(
+                  key: const Key('completeness_all'),
+                  onPressed: () => context.push('/profile/score'),
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 44), alignment: Alignment.centerLeft),
+                  child: const Text('See your score'),
+                ),
               ]),
             ),
             const Icon(Icons.chevron_right),

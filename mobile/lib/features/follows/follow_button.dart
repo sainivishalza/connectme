@@ -54,12 +54,15 @@ class _FollowButtonState extends ConsumerState<FollowButton> {
             )
           : FilledButton.tonalIcon(
               key: const Key('follow'),
+              // The theme gives filled buttons the full width; in this row it keeps its own.
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
               onPressed: _busy ? null : _toggle,
               icon: const Icon(Icons.person_add_alt),
               label: Text(AppLocalizations.of(context)?.sFollow ?? 'Follow'),
             ),
       const SizedBox(width: 12),
-      Text(_followers == 1 ? '1 follower' : '$_followers followers', key: const Key('follower_count'), style: t.textTheme.bodyMedium),
+      // At a large text size the count wraps instead of running off the row.
+      Flexible(child: Text(_followers == 1 ? '1 follower' : '$_followers followers', key: const Key('follower_count'), style: t.textTheme.bodyMedium)),
     ]);
   }
 }

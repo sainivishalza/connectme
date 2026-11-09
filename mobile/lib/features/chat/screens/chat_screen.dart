@@ -17,12 +17,15 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/theme/tokens.dart';
+import '../../../core/theme/spacing.dart';
 import '../../../shared/widgets/app_snack.dart';
+import '../../../shared/widgets/avatar.dart';
 import '../../../shared/widgets/states.dart';
 import '../../discovery/discovery_repository.dart';
 import '../../group_dates/groups_repository.dart';
 import '../../payments/screens/payments_screens.dart';
 import '../chat_controller.dart';
+import '../conversation_capabilities.dart';
 import '../data/chat_models.dart';
 import '../data/chat_repository.dart';
 import '../voice/voice_composer.dart';
@@ -53,6 +56,9 @@ final ButtonStyle _composerAction = IconButton.styleFrom(
   foregroundColor: ModeLight.daylight.ink,
   fixedSize: const Size(48, 48),
 );
+
+/// How far from the newest message (in pixels) before "jump to latest" appears.
+const _jumpAfter = 400.0;
 
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({
@@ -86,6 +92,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _scroll = ScrollController();
   final _focusKey = GlobalKey();
   String? _pendingFocus; // jump here once the messages are on screen
+  bool _scrolledUp = false; // far enough from the newest message to offer a way back
   String? _dismissedRisk; // id of the message whose warning was dismissed
   String? _highlight;
   Timer? _highlightOff;
@@ -95,10 +102,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   ConvKey get _key => (id: widget.convId, group: widget.isGroup);
 
+  /// What this conversation allows, worked out in build() and read by the handlers.
+  late ConversationCapabilities _caps;
+
   @override
   void initState() {
     super.initState();
     _pendingFocus = widget.focusId;
+    // The list runs newest-first, so offset 0 is the latest message.
+    _scroll.addListener(() {
+      if (!_scroll.hasClients) return;
+      final away = _scroll.offset > _jumpAfter;
+      if (away != _scrolledUp && mounted) setState(() => _scrolledUp = away);
+    });
     // Programmatic changes (icebreaker ideas, clearing after send) must update the
     // send/mic button too, not only typing.
     _text.addListener(() {
@@ -107,7 +123,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     });
     if (widget.openGames) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && !widget.isGroup) context.push('/td/${widget.convId}');
+        if (mounted && _caps.opensTruthOrDare) context.push('/td/${widget.convId}');
       });
     }
     // Re-evaluates burn timers, and only when some message can actually burn:
@@ -270,7 +286,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   static const _maxClipBytes = 24 << 20;
 
   Future<void> _attach() async {
-    final choice = await showAttachSheet(context, canViewOnce: !widget.isGroup, canCards: !widget.isGroup);
+    final choice = await showAttachSheet(context, canViewOnce: _caps.canSendViewOnce, canCards: _caps.canSendCards);
     if (choice == null || !mounted) return;
     final picker = ImagePicker();
     final ctrl = ref.read(chatControllerProvider(_key).notifier);
@@ -430,10 +446,39 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (trust == true && mounted) await guarded(context, ctrl.trustNewKey);
   }
 
-  Future<void> _menu(String action, Conversation? conv) async {
+  /// How each menu action looks. Whether a conversation offers it is decided by
+  /// [ConversationCapabilities]; this is only the label and the key tests use.
+  static const _menuLook = <ChatMenuAction, (String, Key?)>{
+    ChatMenuAction.reveal: ('Reveal myself', null),
+    ChatMenuAction.gift: ('Send a gift', null),
+    ChatMenuAction.verify: ('Verify security', null),
+    ChatMenuAction.search: ('Search in chat', Key('menu_search')),
+    ChatMenuAction.starred: ('Starred messages', Key('menu_starred')),
+    ChatMenuAction.gallery: ('Photos and videos', Key('menu_gallery')),
+    ChatMenuAction.theme: ('Chat theme', Key('menu_theme')),
+    ChatMenuAction.games: ('Play a game', null),
+    ChatMenuAction.burn: ('Disappearing messages', null),
+    ChatMenuAction.ideas: ('Icebreaker ideas', null),
+    ChatMenuAction.party: ('Play Truth or Dare', Key('play_party')),
+    ChatMenuAction.mlt: ('Play Most likely to', Key('play_mlt')),
+    ChatMenuAction.wyr: ('Play Would you rather', Key('play_wyr')),
+    ChatMenuAction.wingman: ('Ask Wingman for a reply', Key('ask_wingman')),
+    ChatMenuAction.delete: ('Delete conversation', null),
+    ChatMenuAction.unmatch: ('Unmatch', null),
+    ChatMenuAction.block: ('Block', null),
+    ChatMenuAction.plan: ('Share my date plan', Key('menu_plan')),
+    ChatMenuAction.report: ('Report', null),
+  };
+
+  PopupMenuItem<ChatMenuAction> _menuRow(ChatMenuAction a) {
+    final (label, key) = _menuLook[a]!;
+    return PopupMenuItem(key: key, value: a, child: Text(label));
+  }
+
+  Future<void> _menu(ChatMenuAction action, Conversation? conv) async {
     final repo = ref.read(discoveryRepositoryProvider);
     switch (action) {
-      case 'reveal':
+      case ChatMenuAction.reveal:
         final mutual = await _try(() => repo.reveal(widget.convId));
         if (mutual == null || !mounted) return;
         showMessage(
@@ -443,49 +488,49 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               : 'Reveal sent. It unlocks when they reveal too.',
         );
         ref.invalidate(conversationsProvider);
-      case 'gift':
+      case ChatMenuAction.gift:
         if (conv?.peerRef != null) {
           await showGiftShop(context, ref, toRef: conv!.peerRef!);
         }
-      case 'starred':
+      case ChatMenuAction.starred:
         final id = await context.push<String>('/starred?conv=${widget.convId}&group=${widget.isGroup}');
         if (id != null && mounted) {
           await _jumpTo(id, ref.read(chatControllerProvider(_key)).value?.visible(DateTime.now()) ?? const []);
         }
-      case 'gallery':
+      case ChatMenuAction.gallery:
         await context.push('/gallery?conv=${widget.convId}&group=${widget.isGroup}');
-      case 'theme':
+      case ChatMenuAction.theme:
         final cur = ref.read(chatWallpaperProvider(widget.convId)).value ?? 'none';
         final id = await showWallpaperSheet(context, current: cur);
         if (id != null) await ref.read(chatWallpaperProvider(widget.convId).notifier).choose(id);
-      case 'games':
+      case ChatMenuAction.games:
         await showGamesSheet(
           context,
           matchId: widget.isGroup ? null : widget.convId,
           sendText: (text) =>
               ref.read(chatControllerProvider(_key).notifier).sendText(text),
         );
-      case 'search':
+      case ChatMenuAction.search:
         final id = await context.push<String>('/search?conv=${widget.convId}');
         if (id != null && mounted) {
           final msgs = ref.read(chatControllerProvider(_key)).value?.visible(DateTime.now()) ?? const [];
           await _jumpTo(id, msgs);
         }
-      case 'verify':
+      case ChatMenuAction.verify:
         await _verify();
-      case 'burn':
+      case ChatMenuAction.burn:
         await _pickBurn();
-      case 'ideas':
+      case ChatMenuAction.ideas:
         await _showIdeas();
-      case 'wingman':
+      case ChatMenuAction.wingman:
         await _askWingman();
-      case 'wyr':
+      case ChatMenuAction.wyr:
         context.push('/wyr/${widget.convId}');
-      case 'mlt':
+      case ChatMenuAction.mlt:
         context.push('/mlt/${widget.convId}');
-      case 'party':
+      case ChatMenuAction.party:
         context.push('/party/${widget.convId}');
-      case 'delete':
+      case ChatMenuAction.delete:
         if (await _confirm('Delete this conversation for everyone?') &&
             mounted) {
           final ok = await guarded(
@@ -496,7 +541,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           );
           if (ok && mounted) context.pop();
         }
-      case 'unmatch':
+      case ChatMenuAction.unmatch:
         if (await _confirm(
               'Unmatch? The chat will be removed for both of you.',
             ) &&
@@ -507,7 +552,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             context.pop();
           }
         }
-      case 'block':
+      case ChatMenuAction.block:
         if (conv?.peerRef != null &&
             await _confirm(
               'Block this person? You will not see each other again.',
@@ -519,9 +564,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             context.pop();
           }
         }
-      case 'report':
+      case ChatMenuAction.report:
         await _report(conv);
-      case 'plan':
+      case ChatMenuAction.plan:
         context.push('/safety?match=${widget.convId}');
     }
   }
@@ -613,8 +658,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   /// A warning when the other person's latest messages look like a scam.
   /// Runs on this device on text it has already decrypted.
-  List<Widget> _riskBanner(ChatState? s, Conversation? conv) {
-    if (s == null || widget.isGroup) return const [];
+  List<Widget> _riskBanner(ChatState? s, Conversation? conv, ConversationCapabilities caps) {
+    if (s == null || !caps.showsRiskWarning) return const [];
     final recent = s.visible(DateTime.now()).where((m) => !m.fromMe && m.kind == MsgKind.text && m.text.isNotEmpty).toList();
     for (final m in recent.reversed.take(15)) {
       final risk = SafetyScan.check(m.text);
@@ -624,8 +669,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         RiskBanner(
           risk: risk,
           onDismiss: () => setState(() => _dismissedRisk = m.id),
-          onReport: () => _menu('report', conv),
-          onBlock: () => _menu('block', conv),
+          onReport: () => _menu(ChatMenuAction.report, conv),
+          onBlock: () => _menu(ChatMenuAction.block, conv),
           onAiCheck: () => _aiCheck(s),
         ),
       ];
@@ -694,6 +739,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final conv = _conv();
+    final caps = _caps = ConversationCapabilities.of(conv, isGroup: widget.isGroup, features: ref.features);
     final chat = ref.watch(chatControllerProvider(_key));
     final ctrl = ref.read(chatControllerProvider(_key).notifier);
     final peer = widget.isGroup ? 'Group chat' : (conv?.title ?? 'Chat');
@@ -701,7 +747,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
-        title: Column(
+        title: Row(children: [
+          // A face next to the name, so you can tell at a glance whose chat this is.
+          if (widget.isGroup)
+            CircleAvatar(
+              key: const Key('chat_avatar'),
+              radius: 18,
+              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+              child: Icon(Icons.groups, size: 20, color: Theme.of(context).colorScheme.onPrimaryContainer),
+            )
+          else
+            Avatar(key: const Key('chat_avatar'), name: conv?.title, photoPath: conv?.photoPath, anonymous: conv?.anonymous ?? false, radius: 18),
+          const SizedBox(width: Space.x3),
+          Expanded(child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(conv?.title ?? peer, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge),
@@ -725,9 +783,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               ),
             ]),
           ],
-        ),
+        )),
+        ]),
         actions: [
-          if (!widget.isGroup && conv?.randomExpiresAt == null && ref.features.allows('calls')) ...[
+          if (caps.canCall) ...[
             IconButton(
               key: const Key('call_audio'),
               tooltip: 'Voice call',
@@ -741,63 +800,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               onPressed: () => _call(video: true),
             ),
           ],
-          PopupMenuButton<String>(
+          PopupMenuButton<ChatMenuAction>(
             key: const Key('chat_menu'),
             onSelected: (a) => _menu(a, conv),
-            itemBuilder: (_) => [
-              if (!widget.isGroup && conv?.anonymous == true)
-                const PopupMenuItem(
-                  value: 'reveal',
-                  child: Text('Reveal myself'),
-                ),
-              if (!widget.isGroup && conv?.peerRef != null && !conv!.peerIsPairing)
-                const PopupMenuItem(value: 'gift', child: Text('Send a gift')),
-              if (!widget.isGroup)
-                const PopupMenuItem(value: 'verify', child: Text('Verify security')),
-              const PopupMenuItem(key: Key('menu_search'), value: 'search', child: Text('Search in chat')),
-              if (ref.features.allows('games'))
-                const PopupMenuItem(key: Key('menu_starred'), value: 'starred', child: Text('Starred messages')),
-              const PopupMenuItem(key: Key('menu_gallery'), value: 'gallery', child: Text('Photos and videos')),
-              const PopupMenuItem(key: Key('menu_theme'), value: 'theme', child: Text('Chat theme')),
-              const PopupMenuItem(value: 'games', child: Text('Play a game')),
-              const PopupMenuItem(
-                value: 'burn',
-                child: Text('Disappearing messages'),
-              ),
-              if (widget.isGroup)
-                const PopupMenuItem(
-                  value: 'ideas',
-                  child: Text('Icebreaker ideas'),
-                ),
-              if (widget.isGroup)
-                const PopupMenuItem(key: Key('play_party'), value: 'party', child: Text('Play Truth or Dare')),
-              if (widget.isGroup)
-                const PopupMenuItem(key: Key('play_mlt'), value: 'mlt', child: Text('Play Most likely to')),
-              if (widget.isGroup)
-                const PopupMenuItem(
-                  key: Key('play_wyr'),
-                  value: 'wyr',
-                  child: Text('Play Would you rather'),
-                ),
-              if (widget.isGroup)
-                const PopupMenuItem(
-                  key: Key('ask_wingman'),
-                  value: 'wingman',
-                  child: Text('Ask Wingman for a reply'),
-                ),
-              const PopupMenuItem(
-                value: 'delete',
-                child: Text('Delete conversation'),
-              ),
-              if (!widget.isGroup)
-                const PopupMenuItem(value: 'unmatch', child: Text('Unmatch')),
-              if (!widget.isGroup && conv?.peerRef != null)
-                const PopupMenuItem(value: 'block', child: Text('Block')),
-              if (!widget.isGroup)
-                const PopupMenuItem(key: Key('menu_plan'), value: 'plan', child: Text('Share my date plan')),
-              if (!widget.isGroup && conv?.peerRef != null)
-                const PopupMenuItem(value: 'report', child: Text('Report')),
-            ],
+            itemBuilder: (_) => [for (final a in caps.menu) _menuRow(a)],
           ),
         ],
       ),
@@ -805,9 +811,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         convId: widget.convId,
         child: Column(
         children: [
-          if (!widget.isGroup && conv != null && conv.anonymous) VoiceStepBanner(conv: conv),
-          if (!widget.isGroup && conv != null && conv.anonymous) RevealTimerBanner(conv: conv),
-          if (conv?.randomExpiresAt != null)
+          if (caps.showsStagedReveal) VoiceStepBanner(conv: conv!),
+          if (caps.showsStagedReveal) RevealTimerBanner(conv: conv!),
+          if (caps.showsRandomCountdown)
             RandomBanner(
               convId: widget.convId,
               expiresAt: conv!.randomExpiresAt!,
@@ -830,11 +836,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               ),
             ),
           ..._pinBar(chat.value),
-          ..._riskBanner(chat.value, conv),
+          ..._riskBanner(chat.value, conv, caps),
           if (conv != null && (conv.theirOpeningNote.isNotEmpty || conv.myOpeningNote.isNotEmpty))
             OpeningNotes(conv: conv),
           Expanded(
-            child: chat.when(
+            child: Stack(children: [
+            Positioned.fill(child: chat.when(
               loading: () => const Loader(),
               error: (e, _) => ErrorView(
                 error: e,
@@ -895,7 +902,30 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   ),
                 );
               },
-            ),
+            )),
+            if (_scrolledUp)
+              Positioned(
+                right: Space.x3,
+                bottom: Space.x3,
+                child: IconButton.filledTonal(
+                  key: const Key('jump_latest'),
+                  tooltip: 'Jump to latest message',
+                  icon: const Icon(Icons.keyboard_arrow_down),
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size.square(48),
+                    side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+                  ),
+                  onPressed: () {
+                    final reduce = MediaQuery.disableAnimationsOf(context);
+                    if (reduce) {
+                      _scroll.jumpTo(0);
+                    } else {
+                      _scroll.animateTo(0, duration: Motion.base, curve: Motion.curve);
+                    }
+                  },
+                ),
+              ),
+            ]),
           ),
           if ((chat.value?.burnAfterS ?? 0) > 0)
             Container(
@@ -980,7 +1010,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                     onSubmitted: (_) => _send(),
                                   ),
                                 ),
-                                if (!_hasText && !widget.isGroup)
+                                if (!_hasText && caps.canSendViewOnce)
                                   _pillButton(
                                     key: const Key('once_toggle'),
                                     tooltip: _voiceOnce ? 'Next voice note: view once' : 'Voice note: keep',
@@ -1079,17 +1109,33 @@ class _DayLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final text = _sameDay(day, now)
-        ? 'Today'
-        : _sameDay(day, now.subtract(const Duration(days: 1)))
-            ? 'Yesterday'
-            : '${day.day}/${day.month}/${day.year}';
+    final cs = Theme.of(context).colorScheme;
+    final text = dayLabelText(day, DateTime.now(), MaterialLocalizations.of(context));
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Text(text, key: const Key('day_label'), style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      padding: const EdgeInsets.symmetric(vertical: Space.x3),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: Space.x3, vertical: Space.x1),
+          decoration: BoxDecoration(
+            color: cs.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(Radii.pill),
+            border: Border.all(color: cs.outlineVariant),
+          ),
+          child: Text(text, key: const Key('day_label'), style: Theme.of(context).textTheme.labelMedium?.copyWith(color: cs.onSurfaceVariant)),
+        ),
+      ),
     );
   }
+}
+
+/// "Today", "Yesterday", or the date with the month spelled out ("Tue, Nov 3"),
+/// plus the year when it is not this one. Never `3/11/2026`, which reads as two
+/// different days depending on where you live.
+String dayLabelText(DateTime day, DateTime now, MaterialLocalizations l) {
+  if (_sameDay(day, now)) return 'Today';
+  if (_sameDay(day, now.subtract(const Duration(days: 1)))) return 'Yesterday';
+  final date = l.formatMediumDate(day);
+  return day.year == now.year ? date : '$date, ${day.year}';
 }
 
 /// Above the composer while replying: what you are replying to, and a way out.

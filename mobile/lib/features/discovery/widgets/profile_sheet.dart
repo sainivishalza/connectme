@@ -3,12 +3,13 @@ import '../../../l10n/app_localizations.dart';
 
 import '../../../core/models.dart';
 import '../../follows/follow_button.dart';
+import 'profile_actions.dart';
 import 'profile_card.dart';
 
 /// The whole profile in a sheet that slides up from the deck: all photos, the
 /// facts, prompts, voice intro and video, with the same privacy the server
 /// applied to the card.
-Future<void> showProfileSheet(BuildContext context, PublicProfile profile, {Widget? actions}) {
+Future<void> showProfileSheet(BuildContext context, PublicProfile profile, {Widget? actions, DecideCallback? onDecide}) {
   return showModalBottomSheet<void>(
     context: context, useRootNavigator: true,
     isScrollControlled: true,
@@ -19,16 +20,24 @@ Future<void> showProfileSheet(BuildContext context, PublicProfile profile, {Widg
       initialChildSize: 0.92,
       minChildSize: 0.5,
       maxChildSize: 0.97,
-      builder: (context, scroll) => ListView(
-        key: const Key('profile_sheet'),
-        controller: scroll,
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
-        children: [
-          ProfileCard(profile: profile),
-          if (!profile.anonymous) ...[const SizedBox(height: 12), FollowButton(profile: profile)],
-          if (actions != null) ...[const SizedBox(height: 12), actions],
-        ],
-      ),
+      // The bar has its own space under the list, so it never covers a row.
+      builder: (context, scroll) => Column(children: [
+        Expanded(
+          child: ListView(
+            key: const Key('profile_sheet'),
+            controller: scroll,
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+            children: [
+              ProfileCard(profile: profile),
+              if (!profile.anonymous) ...[const SizedBox(height: 12), FollowButton(profile: profile)],
+              if (actions != null) ...[const SizedBox(height: 12), actions],
+              const SizedBox(height: 8),
+              SafetyRows(profile: profile),
+            ],
+          ),
+        ),
+        if (onDecide != null) DecisionBar(onDecide: onDecide),
+      ]),
     ),
   );
 }

@@ -1,0 +1,60 @@
+{
+  "day": "2026-11-09",
+  "next_at": "2026-11-10T06:00:00Z",
+  "picks": [
+    {
+      "id": "00000000-0000-0000-0000-000000000001",
+      "state": "new",
+      "card": {
+        "ref": "00000000-0000-0000-0000-000000000002",
+        "anonymous": false,
+        "mode": "open",
+        "display_name": "Match3",
+        "age": 32,
+        "tags": [
+          "pa1",
+          "pb2",
+          "own3"
+        ],
+        "intro": "hi",
+        "details": {
+          "goal": "friends"
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000003",
+      "state": "new",
+      "card": {
+        "ref": "pick:00000000-0000-0000-0000-000000000003",
+        "anonymous": true,
+        "mode": "incognito",
+        "tags": [
+          "pa1",
+          "pb2"
+        ]
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000004",
+      "state": "new",
+      "card": {
+        "ref": "00000000-0000-0000-0000-000000000005",
+        "anonymous": false,
+        "mode": "open",
+        "display_name": "Ana1",
+        "age": 32,
+        "tags": [
+          "pa1",
+          "pb2",
+          "own4"
+        ],
+        "intro": "hi",
+        "details": {
+          "goal": "friends"
+        }
+      }
+    }
+  ]
+}
+

@@ -25,6 +25,7 @@ import '../../discovery/discovery_repository.dart';
 import '../../group_dates/groups_repository.dart';
 import '../../payments/screens/payments_screens.dart';
 import '../chat_controller.dart';
+import '../conversation_capabilities.dart';
 import '../data/chat_models.dart';
 import '../data/chat_repository.dart';
 import '../voice/voice_composer.dart';
@@ -442,10 +443,39 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (trust == true && mounted) await guarded(context, ctrl.trustNewKey);
   }
 
-  Future<void> _menu(String action, Conversation? conv) async {
+  /// How each menu action looks. Whether a conversation offers it is decided by
+  /// [ConversationCapabilities]; this is only the label and the key tests use.
+  static const _menuLook = <ChatMenuAction, (String, Key?)>{
+    ChatMenuAction.reveal: ('Reveal myself', null),
+    ChatMenuAction.gift: ('Send a gift', null),
+    ChatMenuAction.verify: ('Verify security', null),
+    ChatMenuAction.search: ('Search in chat', Key('menu_search')),
+    ChatMenuAction.starred: ('Starred messages', Key('menu_starred')),
+    ChatMenuAction.gallery: ('Photos and videos', Key('menu_gallery')),
+    ChatMenuAction.theme: ('Chat theme', Key('menu_theme')),
+    ChatMenuAction.games: ('Play a game', null),
+    ChatMenuAction.burn: ('Disappearing messages', null),
+    ChatMenuAction.ideas: ('Icebreaker ideas', null),
+    ChatMenuAction.party: ('Play Truth or Dare', Key('play_party')),
+    ChatMenuAction.mlt: ('Play Most likely to', Key('play_mlt')),
+    ChatMenuAction.wyr: ('Play Would you rather', Key('play_wyr')),
+    ChatMenuAction.wingman: ('Ask Wingman for a reply', Key('ask_wingman')),
+    ChatMenuAction.delete: ('Delete conversation', null),
+    ChatMenuAction.unmatch: ('Unmatch', null),
+    ChatMenuAction.block: ('Block', null),
+    ChatMenuAction.plan: ('Share my date plan', Key('menu_plan')),
+    ChatMenuAction.report: ('Report', null),
+  };
+
+  PopupMenuItem<ChatMenuAction> _menuRow(ChatMenuAction a) {
+    final (label, key) = _menuLook[a]!;
+    return PopupMenuItem(key: key, value: a, child: Text(label));
+  }
+
+  Future<void> _menu(ChatMenuAction action, Conversation? conv) async {
     final repo = ref.read(discoveryRepositoryProvider);
     switch (action) {
-      case 'reveal':
+      case ChatMenuAction.reveal:
         final mutual = await _try(() => repo.reveal(widget.convId));
         if (mutual == null || !mounted) return;
         showMessage(
@@ -455,49 +485,49 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               : 'Reveal sent. It unlocks when they reveal too.',
         );
         ref.invalidate(conversationsProvider);
-      case 'gift':
+      case ChatMenuAction.gift:
         if (conv?.peerRef != null) {
           await showGiftShop(context, ref, toRef: conv!.peerRef!);
         }
-      case 'starred':
+      case ChatMenuAction.starred:
         final id = await context.push<String>('/starred?conv=${widget.convId}&group=${widget.isGroup}');
         if (id != null && mounted) {
           await _jumpTo(id, ref.read(chatControllerProvider(_key)).value?.visible(DateTime.now()) ?? const []);
         }
-      case 'gallery':
+      case ChatMenuAction.gallery:
         await context.push('/gallery?conv=${widget.convId}&group=${widget.isGroup}');
-      case 'theme':
+      case ChatMenuAction.theme:
         final cur = ref.read(chatWallpaperProvider(widget.convId)).value ?? 'none';
         final id = await showWallpaperSheet(context, current: cur);
         if (id != null) await ref.read(chatWallpaperProvider(widget.convId).notifier).choose(id);
-      case 'games':
+      case ChatMenuAction.games:
         await showGamesSheet(
           context,
           matchId: widget.isGroup ? null : widget.convId,
           sendText: (text) =>
               ref.read(chatControllerProvider(_key).notifier).sendText(text),
         );
-      case 'search':
+      case ChatMenuAction.search:
         final id = await context.push<String>('/search?conv=${widget.convId}');
         if (id != null && mounted) {
           final msgs = ref.read(chatControllerProvider(_key)).value?.visible(DateTime.now()) ?? const [];
           await _jumpTo(id, msgs);
         }
-      case 'verify':
+      case ChatMenuAction.verify:
         await _verify();
-      case 'burn':
+      case ChatMenuAction.burn:
         await _pickBurn();
-      case 'ideas':
+      case ChatMenuAction.ideas:
         await _showIdeas();
-      case 'wingman':
+      case ChatMenuAction.wingman:
         await _askWingman();
-      case 'wyr':
+      case ChatMenuAction.wyr:
         context.push('/wyr/${widget.convId}');
-      case 'mlt':
+      case ChatMenuAction.mlt:
         context.push('/mlt/${widget.convId}');
-      case 'party':
+      case ChatMenuAction.party:
         context.push('/party/${widget.convId}');
-      case 'delete':
+      case ChatMenuAction.delete:
         if (await _confirm('Delete this conversation for everyone?') &&
             mounted) {
           final ok = await guarded(
@@ -508,7 +538,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           );
           if (ok && mounted) context.pop();
         }
-      case 'unmatch':
+      case ChatMenuAction.unmatch:
         if (await _confirm(
               'Unmatch? The chat will be removed for both of you.',
             ) &&
@@ -519,7 +549,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             context.pop();
           }
         }
-      case 'block':
+      case ChatMenuAction.block:
         if (conv?.peerRef != null &&
             await _confirm(
               'Block this person? You will not see each other again.',
@@ -531,9 +561,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             context.pop();
           }
         }
-      case 'report':
+      case ChatMenuAction.report:
         await _report(conv);
-      case 'plan':
+      case ChatMenuAction.plan:
         context.push('/safety?match=${widget.convId}');
     }
   }
@@ -636,8 +666,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         RiskBanner(
           risk: risk,
           onDismiss: () => setState(() => _dismissedRisk = m.id),
-          onReport: () => _menu('report', conv),
-          onBlock: () => _menu('block', conv),
+          onReport: () => _menu(ChatMenuAction.report, conv),
+          onBlock: () => _menu(ChatMenuAction.block, conv),
           onAiCheck: () => _aiCheck(s),
         ),
       ];
@@ -706,6 +736,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final conv = _conv();
+    final caps = ConversationCapabilities.of(conv, isGroup: widget.isGroup, features: ref.features);
     final chat = ref.watch(chatControllerProvider(_key));
     final ctrl = ref.read(chatControllerProvider(_key).notifier);
     final peer = widget.isGroup ? 'Group chat' : (conv?.title ?? 'Chat');
@@ -766,63 +797,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               onPressed: () => _call(video: true),
             ),
           ],
-          PopupMenuButton<String>(
+          PopupMenuButton<ChatMenuAction>(
             key: const Key('chat_menu'),
             onSelected: (a) => _menu(a, conv),
-            itemBuilder: (_) => [
-              if (!widget.isGroup && conv?.anonymous == true)
-                const PopupMenuItem(
-                  value: 'reveal',
-                  child: Text('Reveal myself'),
-                ),
-              if (!widget.isGroup && conv?.peerRef != null && !conv!.peerIsPairing)
-                const PopupMenuItem(value: 'gift', child: Text('Send a gift')),
-              if (!widget.isGroup)
-                const PopupMenuItem(value: 'verify', child: Text('Verify security')),
-              const PopupMenuItem(key: Key('menu_search'), value: 'search', child: Text('Search in chat')),
-              if (ref.features.allows('games'))
-                const PopupMenuItem(key: Key('menu_starred'), value: 'starred', child: Text('Starred messages')),
-              const PopupMenuItem(key: Key('menu_gallery'), value: 'gallery', child: Text('Photos and videos')),
-              const PopupMenuItem(key: Key('menu_theme'), value: 'theme', child: Text('Chat theme')),
-              const PopupMenuItem(value: 'games', child: Text('Play a game')),
-              const PopupMenuItem(
-                value: 'burn',
-                child: Text('Disappearing messages'),
-              ),
-              if (widget.isGroup)
-                const PopupMenuItem(
-                  value: 'ideas',
-                  child: Text('Icebreaker ideas'),
-                ),
-              if (widget.isGroup)
-                const PopupMenuItem(key: Key('play_party'), value: 'party', child: Text('Play Truth or Dare')),
-              if (widget.isGroup)
-                const PopupMenuItem(key: Key('play_mlt'), value: 'mlt', child: Text('Play Most likely to')),
-              if (widget.isGroup)
-                const PopupMenuItem(
-                  key: Key('play_wyr'),
-                  value: 'wyr',
-                  child: Text('Play Would you rather'),
-                ),
-              if (widget.isGroup)
-                const PopupMenuItem(
-                  key: Key('ask_wingman'),
-                  value: 'wingman',
-                  child: Text('Ask Wingman for a reply'),
-                ),
-              const PopupMenuItem(
-                value: 'delete',
-                child: Text('Delete conversation'),
-              ),
-              if (!widget.isGroup)
-                const PopupMenuItem(value: 'unmatch', child: Text('Unmatch')),
-              if (!widget.isGroup && conv?.peerRef != null)
-                const PopupMenuItem(value: 'block', child: Text('Block')),
-              if (!widget.isGroup)
-                const PopupMenuItem(key: Key('menu_plan'), value: 'plan', child: Text('Share my date plan')),
-              if (!widget.isGroup && conv?.peerRef != null)
-                const PopupMenuItem(value: 'report', child: Text('Report')),
-            ],
+            itemBuilder: (_) => [for (final a in caps.menu) _menuRow(a)],
           ),
         ],
       ),

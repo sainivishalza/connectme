@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"connectme/internal/users"
-	"connectme/pkg/metrics"
 
 	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -226,28 +225,4 @@ func (s *Service) sweepInactiveMatches(ctx context.Context) error {
 		}
 	}
 	return rows.Err()
-}
-
-// StartJob runs RunJob every interval until ctx ends.
-func (s *Service) StartJob(ctx context.Context, interval time.Duration, logErr func(error)) {
-	go func() {
-		t := time.NewTicker(interval)
-		defer t.Stop()
-		for {
-			started := time.Now()
-			n, err := s.RunJob(ctx)
-			if ctx.Err() == nil {
-				metrics.Job("chat_retention", time.Since(started), err)
-				metrics.JobItems("chat_retention", "burned_messages", int(n))
-			}
-			if err != nil && ctx.Err() == nil {
-				logErr(err)
-			}
-			select {
-			case <-ctx.Done():
-				return
-			case <-t.C:
-			}
-		}
-	}()
 }

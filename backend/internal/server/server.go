@@ -335,7 +335,6 @@ func (p plainSender) Send(ctx context.Context, to, subject, body string) error {
 // StartJobs launches background workers; they stop when ctx is cancelled.
 func StartJobs(ctx context.Context, d Deps) {
 	matching.NewService(d.PG, newUsers(d)).StartRevealJob(ctx, 5*time.Second)
-	games.NewService(d.PG).StartMaskedJob(ctx, 10*time.Minute)
 	digest.NewService(d.PG, plainSender{newMailer(d)}, []byte(d.Cfg.JWTSecret), d.Cfg.AppURL).StartJob(ctx, time.Hour)
 	{
 		sf := safety.NewService(d.PG, newUsers(d), plainSender{newMailer(d)}, d.Cfg.AppURL)
@@ -343,19 +342,102 @@ func StartJobs(ctx context.Context, d Deps) {
 		sf.SetSMS(newSMS(d))
 		sf.StartJob(ctx, time.Minute)
 	}
-	var purgers []geo.Purger
-	if c := NewChat(d); c != nil {
+	c := NewChat(d)
+	if c != nil {
 		if err := c.EnsureIndexes(ctx); err != nil {
 			slog.Error("chat: ensure indexes", "err", err)
 		}
-		c.StartJob(ctx, time.Minute, func(err error) { slog.Error("chat: retention job", "err", err) })
+	}
+	random.NewService(d.PG, newUsers(d)).StartJob(ctx, 15*time.Second)
+	newRetention(d, c).Start(ctx, d.PG)
+}
+
+// NewRetention builds the registry StartJobs runs, for tests to look at.
+func NewRetention(d Deps) *retention.Registry { return newRetention(d, NewChat(d)) }
+
+// newRetention is the only place a kind of record that is deleted by age is
+// registered, and every one is run by the same scheduler (retention.Registry),
+// which records each run. A package that starts its own cleanup ticker instead is
+// caught by TestOnlyTheKnownJobsStartTheirOwnTicker. [chat] is nil when chat
+// storage is not configured. A job keeps the metrics name it always had, because
+// alerts watch some of them.
+func newRetention(d Deps, c *chat.Service) *retention.Registry {
+	reg := retention.Default(d.PG)
+	var purgers []geo.Purger
+	if c != nil {
 		purgers = append(purgers, c) // hotel retention also wipes chat for the stay
 	}
-	NewGeo(d, purgers...).StartJob(ctx, time.Minute)
-	random.NewService(d.PG, newUsers(d)).StartJob(ctx, 15*time.Second)
-	social.NewService(d.PG, newUsers(d)).StartJob(ctx, 5*time.Minute)
-	idcheck.NewService(d.PG, newMedia(d, "idcheck"), csamScanner(d)).StartJob(ctx, 10*time.Minute)
-	retention.StartJob(ctx, d.PG, 6*time.Hour)
+	g := NewGeo(d, purgers...)
+	posts := social.NewService(d.PG, newUsers(d))
+	masked := games.NewService(d.PG)
+	devices := push.NewService(d.PG, d.Redis.Client, &push.Stub{})
+	ids := idcheck.NewService(d.PG, newMedia(d, "idcheck"), csamScanner(d))
+
+	subjects := []retention.Subject{
+		{
+			Name: "post_expiry", Keep: "until each post's own expiry time",
+			Why:   "A moment, a universe post or a missed connection is meant to disappear; once it has expired nobody can see it.",
+			Every: 5 * time.Minute, Job: "post_expiry",
+			Purge: func(ctx context.Context, _ *pgxpool.Pool) (retention.Outcome, error) {
+				n, err := posts.Expire(ctx)
+				return retention.Outcome{Deleted: n, Counts: map[string]int{"deleted": n}}, err
+			},
+		},
+		{
+			Name: "masked_rooms", Keep: "1 hour after the room ended",
+			Why:   "A masked room is anonymous and temporary: its aliases, answers and game state go an hour after it ends.",
+			Every: 10 * time.Minute,
+			Purge: func(ctx context.Context, _ *pgxpool.Pool) (retention.Outcome, error) {
+				n, err := masked.ExpireMasked(ctx)
+				return retention.Outcome{Deleted: n}, err
+			},
+		},
+		{
+			Name: "push_devices", Keep: "90 days without being seen",
+			Why:   "A device token not seen for three months is dead; keeping it would hold an identifier for nothing.",
+			Every: 6 * time.Hour,
+			Purge: func(ctx context.Context, _ *pgxpool.Pool) (retention.Outcome, error) {
+				n, err := devices.PurgeStale(ctx)
+				return retention.Outcome{Deleted: n}, err
+			},
+		},
+		{
+			Name: "hotel_checkins", Keep: "24 hours after check-out; a drink record it sent, 30 days",
+			Why:   "Hotel mode promises that a stay's matches, reveal consents, swipes, board posts, chats and photos are deleted a day after it ends. The same pass checks out people past the maximum stay or outside the fence.",
+			Hold:  "a drink record with an open or under-review report is kept until the report is resolved",
+			Every: time.Minute, Job: "geo_retention",
+			Purge: func(ctx context.Context, _ *pgxpool.Pool) (retention.Outcome, error) {
+				res, err := g.RunOnce(ctx)
+				return retention.Outcome{Deleted: res.Purged, Counts: map[string]int{"purged_stays": res.Purged, "auto_checkouts": res.AutoCheckedOut}}, err
+			},
+		},
+		{
+			Name: "id_check_images", Keep: "until the check is decided or has expired",
+			Why:   "An ID photo and selfie exist only for a person to review; they are deleted once the check is approved, rejected or expired.",
+			Every: 10 * time.Minute,
+			Purge: func(ctx context.Context, _ *pgxpool.Pool) (retention.Outcome, error) {
+				n, err := ids.Sweep(ctx)
+				return retention.Outcome{Deleted: n}, err
+			},
+		},
+	}
+	if c != nil {
+		subjects = append(subjects, retention.Subject{
+			Name: "chat_messages", Keep: "30 days from sending at most; sooner when a timer runs from the read",
+			Why:   "A disappearing message lives for the shorter of its timer from the read and 30 days from the send (decision 251); an attachment never attached is deleted after an hour; the messages of a match that has ended go with it.",
+			Every: time.Minute, Job: "chat_retention",
+			Purge: func(ctx context.Context, _ *pgxpool.Pool) (retention.Outcome, error) {
+				n, err := c.RunJob(ctx)
+				return retention.Outcome{Deleted: int(n), Counts: map[string]int{"burned_messages": int(n)}}, err
+			},
+		})
+	}
+	for _, sub := range subjects {
+		if err := reg.Register(sub); err != nil {
+			panic(err.Error()) // a programming error, found the first time the server starts
+		}
+	}
+	return reg
 }
 
 // newAI returns the AI client, or nil when no AI service is configured.

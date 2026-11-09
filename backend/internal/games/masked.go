@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
-	"log/slog"
 	"math/big"
 	"time"
 	"unicode"
@@ -348,22 +347,4 @@ func (s *Service) ExpireMasked(ctx context.Context) (int, error) {
 	}
 	tag, err := s.db.Exec(ctx, `DELETE FROM masked_rooms WHERE ends_at < NOW() - $1::interval`, maskedKeep.String())
 	return int(tag.RowsAffected()), err
-}
-
-// StartMaskedJob clears old masked rooms every interval until ctx ends.
-func (s *Service) StartMaskedJob(ctx context.Context, interval time.Duration) {
-	go func() {
-		t := time.NewTicker(interval)
-		defer t.Stop()
-		for {
-			if _, err := s.ExpireMasked(ctx); err != nil && ctx.Err() == nil {
-				slog.Error("games: masked room cleanup", "err", err)
-			}
-			select {
-			case <-ctx.Done():
-				return
-			case <-t.C:
-			}
-		}
-	}()
 }

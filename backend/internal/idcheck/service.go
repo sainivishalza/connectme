@@ -354,7 +354,7 @@ func (s *Service) Decide(ctx context.Context, a Actor, checkID, action, reason s
 
 // deleteFiles removes the images and clears the keys; a failure leaves the
 // keys in place so the sweeper tries again.
-func (s *Service) deleteFiles(ctx context.Context, checkID string, keys ...*string) {
+func (s *Service) deleteFiles(ctx context.Context, checkID string, keys ...*string) bool {
 	ok := true
 	for _, k := range keys {
 		if k != nil && *k != "" {
@@ -367,19 +367,22 @@ func (s *Service) deleteFiles(ctx context.Context, checkID string, keys ...*stri
 	if ok {
 		_, _ = s.db.Exec(ctx, `UPDATE id_checks SET id_key=NULL, selfie_key=NULL WHERE id=$1::uuid`, checkID)
 	}
+	return ok
 }
 
-// Sweep expires stale checks and deletes any image that outlived its check.
-func (s *Service) Sweep(ctx context.Context) error {
+// Sweep expires stale checks and deletes any image that outlived its check. It
+// returns how many checks had their images deleted; one whose image could not be
+// deleted is left for the next pass and is not counted.
+func (s *Service) Sweep(ctx context.Context) (int, error) {
 	if _, err := s.db.Exec(ctx, `UPDATE id_checks SET status='expired' WHERE status='awaiting' AND expires_at < NOW()`); err != nil {
-		return err
+		return 0, err
 	}
 	if _, err := s.db.Exec(ctx, `UPDATE id_checks SET status='expired' WHERE status='pending' AND submitted_at < NOW() - make_interval(secs => $1)`, pendingTTL.Seconds()); err != nil {
-		return err
+		return 0, err
 	}
 	rows, err := s.db.Query(ctx, `SELECT id::text, id_key, selfie_key FROM id_checks WHERE status IN ('approved','rejected','expired') AND (id_key IS NOT NULL OR selfie_key IS NOT NULL) LIMIT 200`)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	type leftover struct {
 		id        string
@@ -390,33 +393,18 @@ func (s *Service) Sweep(ctx context.Context) error {
 		var l leftover
 		if err := rows.Scan(&l.id, &l.idk, &l.selk); err != nil {
 			rows.Close()
-			return err
+			return 0, err
 		}
 		left = append(left, l)
 	}
 	rows.Close()
+	swept := 0
 	for _, l := range left {
-		s.deleteFiles(ctx, l.id, l.idk, l.selk)
-	}
-	return nil
-}
-
-// StartJob runs Sweep periodically until ctx ends.
-func (s *Service) StartJob(ctx context.Context, every time.Duration) {
-	go func() {
-		t := time.NewTicker(every)
-		defer t.Stop()
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-t.C:
-				if err := s.Sweep(ctx); err != nil {
-					slog.Error("idcheck: sweep failed", "err", err)
-				}
-			}
+		if s.deleteFiles(ctx, l.id, l.idk, l.selk) {
+			swept++
 		}
-	}()
+	}
+	return swept, nil
 }
 
 // PurgeFiles deletes every stored image of a member who is erasing their

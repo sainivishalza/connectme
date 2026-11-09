@@ -117,6 +117,7 @@ var textColumns = map[string]colRule{
 	"masked_members.alias":           exempt("made-up name chosen by the server (games/masked.go)"),
 	"one_time_prekeys.public_key":    exempt("end-to-end key material the server cannot read"),
 	"open_checkouts.session_id":      exempt("Stripe Checkout session identifier returned by Stripe"),
+	"retention_runs.*":               exempt("written only by the retention job (retention/ledger.go): a fixed subject name from the code and a database error message cut to 200 characters; no route reads it and it holds no row content or member identifier"),
 	"payments.*":                     exempt("Stripe identifiers and status written from the signed Stripe webhook"),
 	"posts.alias":                    exempt("made-up name chosen by the server (social/service.go)"),
 	"profile_prompts.prompt_key":     exempt("checked against the fixed prompt list (users.promptText) before it is stored"),

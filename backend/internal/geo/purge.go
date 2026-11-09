@@ -4,9 +4,6 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"time"
-
-	"connectme/pkg/metrics"
 )
 
 // JobResult reports what one pass of the retention job did.
@@ -119,29 +116,4 @@ func (s *Service) RunOnce(ctx context.Context) (JobResult, error) {
 		 WHERE p.mode = 'hotel'
 		   AND NOT EXISTS (SELECT 1 FROM hotel_checkins c WHERE c.user_id = p.user_id AND c.checked_out_at IS NULL)`)
 	return res, err
-}
-
-// StartJob runs RunOnce every interval until ctx is cancelled.
-func (s *Service) StartJob(ctx context.Context, interval time.Duration) {
-	go func() {
-		t := time.NewTicker(interval)
-		defer t.Stop()
-		for {
-			started := time.Now()
-			res, err := s.RunOnce(ctx)
-			metrics.Job("geo_retention", time.Since(started), err)
-			metrics.JobItems("geo_retention", "purged_stays", res.Purged)
-			metrics.JobItems("geo_retention", "auto_checkouts", res.AutoCheckedOut)
-			if err != nil {
-				slog.Error("geo: retention job", "err", err)
-			} else if res.AutoCheckedOut+res.Purged > 0 {
-				slog.Info("geo: retention job", "auto_checked_out", res.AutoCheckedOut, "purged", res.Purged)
-			}
-			select {
-			case <-ctx.Done():
-				return
-			case <-t.C:
-			}
-		}
-	}()
 }

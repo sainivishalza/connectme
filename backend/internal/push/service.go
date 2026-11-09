@@ -59,7 +59,8 @@ func NewService(db *pgxpool.Pool, rdb *redis.Client, p Provider) *Service {
 	return &Service{db: db, rdb: rdb, provider: p, jobs: make(chan job, queueSize)}
 }
 
-// Start launches the delivery workers and the stale-token cleanup until ctx ends.
+// Start launches the delivery workers until ctx ends. Stale tokens are cleaned up
+// by the retention registry (PurgeStale).
 func (s *Service) Start(ctx context.Context) {
 	for i := 0; i < workers; i++ {
 		go func() {
@@ -75,20 +76,13 @@ func (s *Service) Start(ctx context.Context) {
 			}
 		}()
 	}
-	go func() {
-		t := time.NewTicker(6 * time.Hour)
-		defer t.Stop()
-		for {
-			if _, err := s.db.Exec(ctx, `DELETE FROM push_devices WHERE last_seen < $1`, time.Now().Add(-staleAfter)); err != nil && ctx.Err() == nil {
-				slog.Warn("push: stale token cleanup failed", "err", err)
-			}
-			select {
-			case <-ctx.Done():
-				return
-			case <-t.C:
-			}
-		}
-	}()
+}
+
+// PurgeStale deletes the tokens of devices not seen for 90 days, which no
+// provider would deliver to any more. It returns how many it removed.
+func (s *Service) PurgeStale(ctx context.Context) (int, error) {
+	tag, err := s.db.Exec(ctx, `DELETE FROM push_devices WHERE last_seen < $1`, time.Now().Add(-staleAfter))
+	return int(tag.RowsAffected()), err
 }
 
 // Notify queues a notification. It never blocks and never fails the caller:

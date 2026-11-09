@@ -46,7 +46,8 @@ func (e *env) idSubmit(uid string, id, selfie []byte) (int, string) {
 
 func (e *env) sweepIDChecks() error {
 	st := users.LocalStore{Dir: filepath.Join(e.deps.Cfg.MediaDir, "idcheck")}
-	return idcheck.NewService(e.db, st, csam.Stub{}).Sweep(context.Background())
+	_, err := idcheck.NewService(e.db, st, csam.Stub{}).Sweep(context.Background())
+	return err
 }
 
 func idFilesOnDisk(e *env) int {

@@ -7,7 +7,6 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
-	"log/slog"
 	"math/big"
 	"strconv"
 	"time"
@@ -446,26 +445,4 @@ func (s *Service) Report(ctx context.Context, userID, postID, reason string) err
 func (s *Service) Expire(ctx context.Context) (int, error) {
 	tag, err := s.db.Exec(ctx, `DELETE FROM posts WHERE expires_at <= NOW()`)
 	return int(tag.RowsAffected()), err
-}
-
-// StartJob deletes expired posts every interval until ctx is cancelled.
-func (s *Service) StartJob(ctx context.Context, interval time.Duration) {
-	go func() {
-		t := time.NewTicker(interval)
-		defer t.Stop()
-		for {
-			started := time.Now()
-			n, err := s.Expire(ctx)
-			metrics.Job("post_expiry", time.Since(started), err)
-			metrics.JobItems("post_expiry", "deleted", n)
-			if err != nil {
-				slog.Error("social: expiry job", "err", err)
-			}
-			select {
-			case <-ctx.Done():
-				return
-			case <-t.C:
-			}
-		}
-	}()
 }

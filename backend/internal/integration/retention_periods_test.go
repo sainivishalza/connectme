@@ -78,7 +78,10 @@ func TestEverySubjectDeletesAtItsStatedPeriod(t *testing.T) {
 
 	// Every subject the registry lists with a number of days is covered here, so a
 	// new one cannot be added without its period being held to the SQL.
-	covered := map[string]bool{"daily_pick_runs": true} // pick days: TestRetentionRuleKeepsTheRightPickDaysAtFixedInstants
+	covered := map[string]bool{
+		"daily_pick_runs": true, // pick days: TestRetentionRuleKeepsTheRightPickDaysAtFixedInstants
+		"group_td":        true, // by a game's last move and its room: TestGroupTruthOrDareGamesDoNotOutliveTheirGroupMatchOrAWeekOfSilence
+	}
 	for _, c := range cases {
 		covered[c.subject] = true
 	}

@@ -190,10 +190,9 @@ var tableRules = map[string]tableRule{
 	"live_stage_requests": removedFeature(removed),
 	"host_payouts":        removedFeature(removed),
 
-	// ---- open questions for the owner: no retention period has been decided ----
-	"reports":          openQuestion("staff reports (reporter, reported member, details, evidence) have no retention period: they stay until a member in the row erases their account"),
-	"erasure_requests": openQuestion("proof that an erasure was requested and completed keeps the erased member's id and dates with no end; decide how long the proof is needed"),
-	"group_td":         openQuestion("a Truth or Dare game in a matched group chat is deleted only if someone presses stop: if the game is abandoned, or the group match ends or a member erases their account, the row stays with member ids in it; a masked room's rows are deleted with the room"),
+	"reports":          kept("staff reports are kept: they are the record behind a ban, an appeal and a repeat-offender check, and some are legal evidence. No period is set; setting one is a decision for counsel, made by adding a retention subject in server.newRetention"),
+	"erasure_requests": kept("proof that an erasure was requested and completed: the erased member's id (no name or email) and the dates, kept so the erasure promise can be shown. No period is set; setting one is a decision for counsel, made by adding a retention subject in server.newRetention"),
+	"group_td":         retained("group_td"),
 }
 
 // mongoRules are the chat collections (MongoDB), which the schema query cannot see.
@@ -204,7 +203,7 @@ var mongoRules = map[string]tableRule{
 
 // openQuestions are the ones the owner has to decide; adding or removing one is a
 // decision that shows up as a changed line here.
-var openQuestions = []string{"erasure_requests", "group_td", "reports"}
+var openQuestions = []string{}
 
 type fk struct{ parent, del string }
 

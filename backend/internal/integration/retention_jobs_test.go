@@ -42,6 +42,7 @@ func TestTheServerRegistersEverySubjectItRuns(t *testing.T) {
 		{"email_tokens", 6 * time.Hour, "retention"},
 		{"open_checkouts", 6 * time.Hour, "retention"},
 		{"daily_pick_runs", 6 * time.Hour, "retention"},
+		{"group_td", 6 * time.Hour, "retention"},
 		{"retention_runs", 6 * time.Hour, "retention"},
 		{"post_expiry", 5 * time.Minute, "post_expiry"},
 		{"masked_rooms", 10 * time.Minute, "retention"},

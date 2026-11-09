@@ -213,6 +213,15 @@ func sqlSubject(name, keep, why, sql string) Subject {
 // instants and holds it to picks.PickDay, so the two cannot drift apart.
 const DailyPicksRuleSQL = `DELETE FROM daily_pick_runs WHERE pick_day < ((NOW() AT TIME ZONE 'UTC') - INTERVAL '6 hours')::date - 2`
 
+// groupTDSQL deletes a Truth or Dare game a week after its last move, and as soon
+// as its room is gone: a masked room that no longer exists, or a group match that
+// is not 'matched' any more (ended, or deleted with a group). A masked room's own
+// games are also deleted with the room (games.ExpireMasked).
+const groupTDSQL = `DELETE FROM group_td t
+ WHERE t.updated_at < NOW() - INTERVAL '7 days'
+    OR (NOT EXISTS (SELECT 1 FROM masked_rooms r WHERE r.id = t.room_id)
+        AND NOT EXISTS (SELECT 1 FROM group_matches g WHERE g.id = t.room_id AND g.status = 'matched'))`
+
 // ledgerSQL deletes ledger rows after 30 days: the ledger is a record that
 // cleanup runs, not an archive.
 const ledgerSQL = `DELETE FROM retention_runs WHERE ran_at < NOW() - INTERVAL '30 days'`
@@ -240,6 +249,9 @@ func Default(db *pgxpool.Pool) *Registry {
 		sqlSubject("daily_pick_runs", "the current pick day and the two before it",
 			"Daily picks are only read for today, and earlier ones say who was suggested to whom. The picks go with their run.",
 			DailyPicksRuleSQL),
+		sqlSubject("group_td", "7 days without a move, or as soon as its group match or room is gone",
+			"A Truth or Dare game is working state with member ids in it: nobody resumes one after a week, and one whose group match has ended or whose masked room is deleted can never be played again.",
+			groupTDSQL),
 		sqlSubject("retention_runs", "30 days",
 			"The ledger is a record that cleanup runs, not an archive.",
 			ledgerSQL),

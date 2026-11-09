@@ -157,6 +157,7 @@ func TestTheDefaultSubjectsAreTheRulesWeAlreadyHad(t *testing.T) {
 		{"email_tokens", "30 days after they expired or were used"},
 		{"open_checkouts", "2 days"},
 		{"daily_pick_runs", "the current pick day and the two before it"},
+		{"group_td", "7 days without a move, or as soon as its group match or room is gone"},
 		{"retention_runs", "30 days"},
 	}
 	got := Default(nil).Subjects()

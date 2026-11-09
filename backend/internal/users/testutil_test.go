@@ -8,29 +8,19 @@ import (
 	"image"
 	"image/color"
 	"image/jpeg"
-	"math/rand"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"testing"
 	"time"
 
 	"connectme/internal/csam"
-	"connectme/migrations"
-	"connectme/pkg/database"
+	"connectme/internal/testenv"
 	"connectme/pkg/middleware"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/redis/go-redis/v9"
 )
-
-// randomBase picks a random point so test data left in the shared database by
-// earlier runs can never fall inside a later run's search radius.
-func randomBase() (lat, lng float64) {
-	return -55 + rand.Float64()*100, -170 + rand.Float64()*340
-}
 
 var testSecret = bytes.Repeat([]byte("k"), 40)
 
@@ -55,22 +45,7 @@ type env struct {
 
 func setup(t *testing.T, scan MediaScanner) *env {
 	t.Helper()
-	pgURL, redisURL := os.Getenv("TEST_POSTGRES_URL"), os.Getenv("TEST_REDIS_URL")
-	if pgURL == "" || redisURL == "" {
-		t.Skip("TEST_POSTGRES_URL / TEST_REDIS_URL not set")
-	}
-	ctx := context.Background()
-	db, err := database.NewPostgres(ctx, pgURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	if err := database.Migrate(ctx, db, migrations.FS); err != nil {
-		t.Fatal(err)
-	}
-	opt, _ := redis.ParseURL(redisURL)
-	rdb := redis.NewClient(opt)
-	t.Cleanup(func() { rdb.Close() })
+	db, rdb := testenv.Stores(t)
 
 	svc := NewService(db, LocalStore{Dir: t.TempDir()}, scan)
 	svc.SetDevBypass(true) // these tests are about users, not about the AI service

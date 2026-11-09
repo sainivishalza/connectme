@@ -8,18 +8,15 @@ import (
 	"math/rand"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"sync"
 	"testing"
 	"time"
 
-	"connectme/migrations"
-	"connectme/pkg/database"
+	"connectme/internal/testenv"
 	"connectme/pkg/middleware"
 	"connectme/pkg/utils"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/redis/go-redis/v9"
 )
 
 // captureMailer records the latest raw tokens instead of sending email.
@@ -57,25 +54,7 @@ type env struct {
 
 func setup(t *testing.T) *env {
 	t.Helper()
-	pgURL, redisURL := os.Getenv("TEST_POSTGRES_URL"), os.Getenv("TEST_REDIS_URL")
-	if pgURL == "" || redisURL == "" {
-		t.Skip("TEST_POSTGRES_URL / TEST_REDIS_URL not set")
-	}
-	ctx := context.Background()
-	db, err := database.NewPostgres(ctx, pgURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	if err := database.Migrate(ctx, db, migrations.FS); err != nil {
-		t.Fatal(err)
-	}
-	opt, err := redis.ParseURL(redisURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	rdb := redis.NewClient(opt)
-	t.Cleanup(func() { rdb.Close() })
+	db, rdb := testenv.Stores(t)
 
 	secret := bytes.Repeat([]byte("k"), 40)
 	mail := &captureMailer{}

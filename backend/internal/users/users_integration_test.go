@@ -3,6 +3,7 @@ package users
 import (
 	"bytes"
 	"connectme/internal/csam"
+	"connectme/internal/testenv"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -17,7 +18,7 @@ func TestDualModeVisibilityEndToEnd(t *testing.T) {
 	e := setup(t, allowAll{})
 	alice := e.user(true, "Alicia Zanzibar", "my-secret-bio", "hiking")
 	bob := e.user(true, "Bobby", "bio")
-	lat, lng := randomBase()
+	lat, lng := testenv.RandomBase()
 	e.locate(alice, lat, lng)
 	e.locate(bob, lat+0.01, lng+0.005)
 
@@ -122,7 +123,7 @@ func TestPrivacyOfOwnProfileAndLocation(t *testing.T) {
 	if c, _, _ := e.do("PUT", "/users/me/location", LocationRequest{Lat: 91, Lng: 0}, u); c != 422 {
 		t.Fatalf("bad lat: %d", c)
 	}
-	lat, lng := randomBase()
+	lat, lng := testenv.RandomBase()
 	if c, _, _ := e.do("PUT", "/users/me/location", LocationRequest{Lat: lat, Lng: lng}, u); c != 204 {
 		t.Fatalf("set location: %d", c)
 	}
@@ -142,7 +143,7 @@ func TestNearbyRules(t *testing.T) {
 	hotel := e.user(true, "InHotel", "b")
 	swiped := e.user(true, "Swiped", "b")
 	unverified := e.user(false, "Nope", "b")
-	lat, lng := randomBase()
+	lat, lng := testenv.RandomBase()
 	e.locate(viewer, lat, lng)
 	e.locate(near, lat+0.004, lng+0.008)
 	e.locate(far, lat+3, lng) // ~333 km away

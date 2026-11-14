@@ -1,0 +1,22 @@
+name: ios-build
+# Proves that the iPhone project compiles, on a Mac that GitHub provides. It is
+# started by hand only: macOS minutes cost ten times a Linux minute on a private
+# repository, so it must never run on every push. It is not signed, and it
+# publishes nothing; signing and TestFlight need an Apple Developer account
+# (docs/IOS.md). The addresses below are placeholders, so no real server is named.
+on: workflow_dispatch
+permissions: {contents: read}
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with: {channel: stable}
+      - run: cd mobile && flutter pub get
+      - name: Build for iPhone without signing
+        run: >
+          cd mobile && flutter build ios --release --no-codesign
+          --dart-define=API_BASE=https://api.example.invalid
+          --dart-define=REALTIME_BASE=https://realtime.example.invalid

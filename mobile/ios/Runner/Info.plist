@@ -5,11 +5,18 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>ConnectMe uses your location to show people nearby. Others only see a rounded distance.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>ConnectMe uses the camera for profile photos and when you go live.</string>
+	<string>ConnectMe uses the camera for profile photos, video clips, video calls and when you go live.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>ConnectMe can use Face ID to unlock the app instead of your PIN.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>ConnectMe uses the microphone when you go live.</string>
+	<string>ConnectMe uses the microphone for voice notes, your voice intro, calls and when you go live.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>In a test build, ConnectMe talks to a server on your Wi-Fi network. Released versions do not use the local network.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>ConnectMe lets you pick photos for your profile.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
@@ -17,7 +24,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Connectme</string>
+	<string>ConnectMe</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

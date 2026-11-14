@@ -59,7 +59,7 @@ Status key: [x] done and verified in this repo, [ ] you must do it, [~] partly d
 - [ ] Email: set `SMTP_*` for your relay (implemented, required in production) and configure SPF, DKIM and DMARC for the sending domain; bounce/complaint handling is not built
 - [ ] Media: set `S3_*` for an object store (private bucket, no public ACLs, versioning/lifecycle per your retention policy, `S3_USE_SSL=true`); otherwise run a single API replica on a persistent disk or a ReadWriteMany volume
 - [ ] Real CSAM + ID/liveness providers
-- [ ] In-app purchase decision for iOS/Android
+- [ ] In-app purchase decision for iOS/Android (iPhone steps and the Apple payment rule: docs/IOS.md)
 - [ ] Load test at target scale; tune pools and indexes with production-like data
 - [x] Incident response runbook and key-rotation plan drafted: `docs/RUNBOOK.md` (not yet exercised in a drill). Note: rotating `JWT_SECRET` invalidates access tokens only; refresh tokens live in Redis and must be deleted to force a full sign-out
 - [ ] Android/iOS signing, store listings, privacy labels / data-safety forms

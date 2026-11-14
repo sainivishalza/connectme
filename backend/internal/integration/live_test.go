@@ -51,7 +51,7 @@ func TestLiveTokenIsScopedToRoomAndRole(t *testing.T) {
 		t.Error("viewer was granted publish")
 	}
 	claims := jwt.MapClaims{}
-	if _, err := jwt.ParseWithClaims(j.Token, claims, func(*jwt.Token) (any, error) { return []byte(liveSecret), nil },
+	if _, err := jwt.ParseWithClaims(j.Token, claims, func(*jwt.Token) (any, error) { return []byte(liveKitSecret()), nil },
 		jwt.WithValidMethods([]string{"HS256"})); err != nil {
 		t.Fatalf("token does not verify: %v", err)
 	}

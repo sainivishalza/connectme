@@ -58,9 +58,9 @@ func (e *env) withAI() *stubAI {
 			http.Error(w, "boom", http.StatusInternalServerError)
 			return
 		}
-		if st.delay > 0 {
+		if d := st.delay; d > 0 { // read while the lock is held: a test sets it from another goroutine
 			st.mu.Unlock()
-			time.Sleep(st.delay)
+			time.Sleep(d)
 			st.mu.Lock()
 		}
 		body, _ := io.ReadAll(r.Body)

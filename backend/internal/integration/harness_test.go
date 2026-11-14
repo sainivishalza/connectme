@@ -107,6 +107,17 @@ func connectShared(pgURL, redisURL, mongoURL string) error {
 	return nil
 }
 
+// liveKitSecret is the secret the server under test signs LiveKit tokens with:
+// the one in TEST_LIVEKIT_SECRET when a real LiveKit server is in use (CI runs
+// one), otherwise the fixed test secret. Tests that check a token must use this,
+// not the constant, or they fail whenever a real server is configured.
+func liveKitSecret() string {
+	if u, sec := os.Getenv("TEST_LIVEKIT_URL"), os.Getenv("TEST_LIVEKIT_SECRET"); u != "" && sec != "" {
+		return sec
+	}
+	return liveSecret
+}
+
 func setup(t *testing.T) *env {
 	t.Helper()
 	pgURL, redisURL := os.Getenv("TEST_POSTGRES_URL"), os.Getenv("TEST_REDIS_URL")
@@ -123,7 +134,7 @@ func setup(t *testing.T) *env {
 
 	cfg := config.Config{Env: "development", ModerationDevBypass: true, JWTSecret: secret, JWTAccessExpiry: 15 * time.Minute,
 		JWTRefreshExpiry: time.Hour, MediaDir: t.TempDir(), EnableVideo: true, EnableInvestors: true, InvestorOwnerName: "Vishal Saini", InvestorPaymentNote: "Bank transfer details are sent by the owner.", VideoScanner: "http", VideoScannerURL: scanner.URL, VideoScannerKey: "test-key",
-		LiveKitURL: "ws://livekit.test:7880", LiveKitAPIKey: "devkey", LiveKitAPISecret: "livekit-test-secret-at-least-32-bytes!!"}
+		LiveKitURL: "ws://livekit.test:7880", LiveKitAPIKey: "devkey", LiveKitAPISecret: liveKitSecret()}
 	if u, sec := os.Getenv("TEST_LIVEKIT_URL"), os.Getenv("TEST_LIVEKIT_SECRET"); u != "" && sec != "" {
 		cfg.LiveKitURL, cfg.LiveKitAPISecret = u, sec // a real server, for livekit_real_test.go
 	}

@@ -75,7 +75,7 @@ func (e *env) audioState(uid, room string) (int, audioState) {
 func tokenGrant(t *testing.T, tok string) (jwt.MapClaims, map[string]any) {
 	t.Helper()
 	claims := jwt.MapClaims{}
-	if _, err := jwt.ParseWithClaims(tok, claims, func(*jwt.Token) (any, error) { return []byte(liveSecret), nil },
+	if _, err := jwt.ParseWithClaims(tok, claims, func(*jwt.Token) (any, error) { return []byte(liveKitSecret()), nil },
 		jwt.WithValidMethods([]string{"HS256"})); err != nil {
 		t.Fatalf("token does not verify: %v", err)
 	}

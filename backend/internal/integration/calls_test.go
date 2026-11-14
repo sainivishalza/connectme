@@ -61,7 +61,7 @@ func TestCallRingAcceptEnd(t *testing.T) {
 	}
 	// The caller's token is scoped to this call's room and lets them speak.
 	claims := jwt.MapClaims{}
-	if _, err := jwt.ParseWithClaims(call.Connect.Token, claims, func(*jwt.Token) (any, error) { return []byte(liveSecret), nil },
+	if _, err := jwt.ParseWithClaims(call.Connect.Token, claims, func(*jwt.Token) (any, error) { return []byte(liveKitSecret()), nil },
 		jwt.WithValidMethods([]string{"HS256"})); err != nil {
 		t.Fatalf("token: %v", err)
 	}

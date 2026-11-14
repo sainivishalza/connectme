@@ -12,7 +12,7 @@ of tests. What differs is how it is built and shipped.
 | Permission texts (camera, microphone, location, photos, Face ID, local network) | Done and tested (`mobile/test/ios_config_test.dart`) |
 | Minimum iPhone software | iOS 15 (what the Firebase plugin needs), tested |
 | Test builds may talk to a server on the Wi-Fi | Done: plain http is allowed on the local network only, never anywhere else |
-| A cloud build that proves the project compiles | Done: Actions > ios-build > Run workflow (by hand only) |
+| A cloud build that proves the project compiles | Written (`docs/ios-build.workflow.yml`); add it to GitHub once (step 1 below), then run it by hand |
 | Push notifications on iPhone | Needs an Apple account, see below |
 | Signing, TestFlight, App Store | Needs an Apple account |
 | Building on a real iPhone | Nothing was run on an iPhone yet |
@@ -31,8 +31,12 @@ first real check; run it before anything else.
 
 ## Steps, in order
 
-1. Run **Actions > ios-build > Run workflow**. It builds the iPhone app without
-   signing. If it fails, fix that first; it needs no account.
+1. Add the cloud build once. On github.com open the repository, **Add file > Create
+   new file**, name it `.github/workflows/ios-build.yml`, paste in the contents of
+   `docs/ios-build.workflow.yml`, and commit. (The push key cannot create workflow
+   files on purpose, see docs/SECURITY_AUDIT.md.) Then run **Actions > ios-build >
+   Run workflow**. It builds the iPhone app without signing and needs no account.
+   If it fails, fix that first.
 2. Create the Apple Developer account. In **Certificates, Identifiers & Profiles**,
    create an App ID with the id `com.connectme.connectme`.
 3. **Push notifications.** In Firebase, add an iOS app with that id and download

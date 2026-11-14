@@ -1,4 +1,9 @@
 name: ios-build
+# This is the iPhone cloud build. To use it, add a copy of this file to the
+# repository as .github/workflows/ios-build.yml, using GitHub's website (Add file >
+# Create new file). The push key cannot create workflow files on purpose, so it is
+# kept here until someone with a browser adds it (docs/IOS.md).
+#
 # Proves that the iPhone project compiles, on a Mac that GitHub provides. It is
 # started by hand only: macOS minutes cost ten times a Linux minute on a private
 # repository, so it must never run on every push. It is not signed, and it

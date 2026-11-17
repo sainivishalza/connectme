@@ -197,6 +197,9 @@ Live streams and audio rooms (`internal/live`, `internal/audio`) exist in code b
 | POST | `/moderation/videos/{id}/approve` | staff | moderator | 600 | staff role enforced in middleware; per-object staff actions are audited |
 | POST | `/moderation/videos/{id}/remove` | staff | moderator | 600 | staff role enforced in middleware; per-object staff actions are audited |
 | GET | `/moderation/videos/{id}/ticket` | staff | moderator | 600 | staff role enforced in middleware; per-object staff actions are audited |
+| GET | `/paths/` | user | user | 60 | n/a: acts on the caller's own data (user id comes from the signed token) |
+| GET | `/paths/me` | user | user | 60 | n/a: acts on the caller's own data (user id comes from the signed token) |
+| PUT | `/paths/me` | user | user | 30 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | GET | `/payments/balance` | user | user | 300 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | POST | `/payments/cancel` | user | user | 10 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | POST | `/payments/coins` | user | user | 20 | n/a: acts on the caller's own data (user id comes from the signed token) |

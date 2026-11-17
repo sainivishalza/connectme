@@ -158,6 +158,7 @@ func TestTheDefaultSubjectsAreTheRulesWeAlreadyHad(t *testing.T) {
 		{"open_checkouts", "2 days"},
 		{"daily_pick_runs", "the current pick day and the two before it"},
 		{"group_td", "7 days without a move, or as soon as its group match or room is gone"},
+		{"path_points", "48 hours"},
 		{"profile_visits", "14 days"},
 		{"retention_runs", "30 days"},
 	}

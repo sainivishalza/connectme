@@ -45,6 +45,12 @@ func TestEverySubjectDeletesAtItsStatedPeriod(t *testing.T) {
 			e.exec(fmt.Sprintf(`INSERT INTO open_checkouts (user_id, session_id, created_at) VALUES ($1::uuid,$2, NOW() - INTERVAL '%d days')`, age), e.user("Checkout "+tag), tag)
 			return `SELECT COUNT(*) FROM open_checkouts WHERE session_id=$1`, []any{tag}
 		}},
+		{"path_points", 2, func(age int, tag string) (string, []any) {
+			// one row per member and window, so each row gets its own member
+			m := e.user("Path " + tag)
+			e.exec(fmt.Sprintf(`INSERT INTO path_points (user_id, cell_lat, cell_lng, window_start) VALUES ($1::uuid, 1, 1, NOW() - INTERVAL '%d days')`, age), m)
+			return `SELECT COUNT(*) FROM path_points WHERE user_id=$1::uuid`, []any{m}
+		}},
 		{"profile_visits", 14, func(age int, tag string) (string, []any) {
 			// one row per viewer and target, so each row gets its own pair of members
 			viewer, target := e.user("Viewer "+tag), e.user("Target "+tag)

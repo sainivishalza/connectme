@@ -81,6 +81,7 @@ var tableRules = map[string]tableRule{
 	"open_checkouts":   retained("open_checkouts"),
 	"daily_pick_runs":  retained("daily_pick_runs"),
 	"profile_visits":   retained("profile_visits"),
+	"path_points":      retained("path_points"),
 	"retention_runs":   retained("retention_runs"),
 	"push_devices":     retained("push_devices"),
 	"posts":            retained("post_expiry"),
@@ -118,6 +119,7 @@ var tableRules = map[string]tableRule{
 	"voice_consents":           with("matches"),
 
 	// ---- member data, kept while the account exists, erased with it ----
+	"path_optins":       account("a member's choice to use Crossed paths; having no row means nothing about them is stored"),
 	"appeals":           account("a member's appeal of a moderation decision, read only by staff"),
 	"billing_customers": account("the payment provider's customer id, so a returning payer is recognised"),
 	"blocks":            account("who a member blocked; it has to last as long as the block"),

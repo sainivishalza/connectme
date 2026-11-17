@@ -31,6 +31,10 @@ type Service struct {
 	devBypass bool           // development only: screening failures let content through
 	revoker   csam.SessionRevoker
 	cities    []City // the places a member can explore
+
+	// onLocation, when set, is told after a member's location was saved. It must be quick
+	// and its failures are its own: they never fail the update.
+	onLocation func(ctx context.Context, userID string, lat, lng float64)
 }
 
 func NewService(db *pgxpool.Pool, media MediaStore, scan MediaScanner) *Service {
@@ -238,7 +242,15 @@ func (s *Service) SetLocation(ctx context.Context, userID string, lat, lng float
 		   SET location = ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography,
 		       location_updated_at = NOW(), last_active = NOW()
 		 WHERE user_id = $3`, lng, lat, userID)
+	if err == nil && s.onLocation != nil {
+		s.onLocation(ctx, userID, lat, lng)
+	}
 	return err
+}
+
+// SetLocationObserver installs what is told after each saved location (Crossed paths).
+func (s *Service) SetLocationObserver(fn func(ctx context.Context, userID string, lat, lng float64)) {
+	s.onLocation = fn
 }
 
 // GetPublic returns another user's profile, by public ref, as the viewer is

@@ -150,7 +150,7 @@ func setup(t *testing.T) *env {
 	deps.Mongo = shared.mongo
 	// Videos, the investor board and purchase analytics ship switched off; the feature tests need them on. The
 	// switches live in the database, so every test starts from the same state.
-	if _, err := db.Exec(ctx, `INSERT INTO feature_flags (key, enabled) VALUES ('video', true), ('investors', true), ('analytics', true), ('daily_picks', true)
+	if _, err := db.Exec(ctx, `INSERT INTO feature_flags (key, enabled) VALUES ('video', true), ('investors', true), ('analytics', true), ('daily_picks', true), ('paths', true)
 		ON CONFLICT (key) DO UPDATE SET enabled = true`); err != nil {
 		t.Fatal(err)
 	}

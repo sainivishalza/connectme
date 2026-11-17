@@ -18,6 +18,7 @@ type Export struct {
 	Details       map[string]any   `json:"profile_details"`
 	Prompts       []map[string]any `json:"profile_prompts"`
 	Visits        []map[string]any `json:"profile_visits_made"`
+	CrossedPaths  map[string]any   `json:"crossed_paths"`
 	Matches       []map[string]any `json:"matches"`
 	Swipes        map[string]int   `json:"swipes"`
 	Blocks        int              `json:"blocks"`
@@ -96,6 +97,18 @@ func (s *Service) Export(ctx context.Context, userID string) (*Export, error) {
 	if ex.Visits == nil {
 		ex.Visits = []map[string]any{}
 	}
+
+	// Crossed paths: the choice, and the areas (grid cells about a kilometre wide, shown by
+	// their middle) and two-hour windows kept for the last 48 hours. Never an exact position.
+	var pathsOn bool
+	_ = s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM path_optins WHERE user_id = $1::uuid)`, userID).Scan(&pathsOn)
+	points, _ := s.maps(ctx, `
+		SELECT window_start AS window, (cell_lat + 0.5) * 0.01 AS area_lat, (cell_lng + 0.5) * 0.01 AS area_lng
+		  FROM path_points WHERE user_id = $1::uuid ORDER BY window_start DESC LIMIT 100`, userID)
+	if points == nil {
+		points = []map[string]any{}
+	}
+	ex.CrossedPaths = map[string]any{"enabled": pathsOn, "points": points}
 
 	ex.Matches, err = s.maps(ctx, `
 		SELECT m.id::text AS match_id, m.mode, m.status, m.created_at, m.compat_score,

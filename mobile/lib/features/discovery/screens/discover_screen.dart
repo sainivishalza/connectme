@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/analytics.dart';
 import '../../../core/models.dart';
+import '../../../core/features.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/network/api_client.dart';
 import '../../../shared/widgets/app_button.dart';
@@ -430,12 +431,21 @@ class _ExploreBar extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
         child: Align(
           alignment: Alignment.centerLeft,
-          child: ActionChip(
-            key: const Key('explore_city'),
-            avatar: const Icon(Icons.travel_explore, size: 18),
-            label: const Text('Explore a city'),
-            onPressed: () => showCitySheet(context),
-          ),
+          child: Wrap(spacing: 8, runSpacing: 8, children: [
+            ActionChip(
+              key: const Key('explore_city'),
+              avatar: const Icon(Icons.travel_explore, size: 18),
+              label: const Text('Explore a city'),
+              onPressed: () => showCitySheet(context),
+            ),
+            if (ref.features.allows('paths'))
+              ActionChip(
+                key: const Key('paths_entry'),
+                avatar: const Icon(Icons.route_outlined, size: 18),
+                label: const Text('Crossed paths'),
+                onPressed: () => context.push('/paths'),
+              ),
+          ]),
         ),
       );
     }

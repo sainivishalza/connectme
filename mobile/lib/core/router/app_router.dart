@@ -51,6 +51,7 @@ import '../../features/profile/screens/prompts_screen.dart';
 import '../../features/profile/screens/profile_score_screen.dart';
 import '../../features/digest/unsubscribe_screen.dart';
 import '../../features/follows/screens/follows_screen.dart';
+import '../../features/paths/screens/paths_screen.dart';
 import '../../features/profile/screens/visitors_screen.dart';
 import '../../features/investors/invest_screen.dart';
 import '../../features/games/screens/most_likely_screen.dart';
@@ -128,6 +129,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/masked', builder: (_, _) => const RandomScreen(style: 'truth')),
       GoRoute(path: '/explore', builder: (_, _) => const ExploreScreen()),
       GoRoute(path: '/picks', builder: (_, _) => const DailyPicksScreen()),
+      GoRoute(path: '/paths', builder: (_, _) => const PathsScreen()),
       GoRoute(path: '/communities', builder: (_, _) => const CommunitiesScreen()),
       GoRoute(path: '/search', builder: (_, s) => MessageSearchScreen(convId: s.uri.queryParameters['conv'])),
       GoRoute(path: '/starred', builder: (_, s) => StarredScreen(convId: s.uri.queryParameters['conv'] ?? '', group: s.uri.queryParameters['group'] == 'true')),

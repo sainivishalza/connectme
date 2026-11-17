@@ -6,7 +6,7 @@ import 'package:connectme/features/chat/data/message_cache.dart';
 import 'package:connectme/features/chat/data/chat_repository.dart';
 import 'package:connectme/features/chat/screens/chat_list_screen.dart';
 import 'package:connectme/shared/widgets/skeleton.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';

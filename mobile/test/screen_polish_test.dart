@@ -2,7 +2,7 @@ import 'package:connectme/core/router/app_shell.dart';
 import 'package:connectme/core/theme/app_theme.dart';
 import 'package:connectme/features/discovery/widgets/deck_actions.dart';
 import 'package:connectme/features/discovery/widgets/swipe_stack.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

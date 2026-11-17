@@ -5,7 +5,7 @@ import 'package:connectme/features/live/screens/live_list_screen.dart';
 import 'package:connectme/features/live/screens/live_room_screen.dart';
 import 'package:connectme/features/social/screens/feed_screen.dart';
 import 'package:connectme/features/social/social_repository.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';

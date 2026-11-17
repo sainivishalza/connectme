@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The looks a live room can have. The host picks one; viewers see it as the
 /// tint behind the room and as the colour of its card in the list. It is

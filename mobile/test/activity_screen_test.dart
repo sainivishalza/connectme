@@ -4,7 +4,7 @@ import 'package:connectme/core/theme/app_theme.dart';
 import 'package:connectme/features/settings/activity_screen.dart';
 import 'package:connectme/shared/widgets/skeleton.dart';
 import 'package:connectme/shared/widgets/states.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

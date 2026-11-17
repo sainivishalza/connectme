@@ -1,6 +1,6 @@
 import 'package:connectme/core/theme/app_theme.dart';
 import 'package:connectme/shared/widgets/glass.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _host({bool highContrast = false}) => MaterialApp(

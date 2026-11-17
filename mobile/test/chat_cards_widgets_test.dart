@@ -4,7 +4,7 @@ import 'package:connectme/features/chat/widgets/card_sheets.dart';
 import 'package:connectme/features/chat/widgets/message_bubble.dart';
 import 'package:connectme/features/chat/widgets/message_menu.dart';
 import 'package:connectme/features/chat/widgets/pin_bar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final _soon = DateTime.now().add(const Duration(days: 2));

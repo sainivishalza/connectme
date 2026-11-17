@@ -3,7 +3,7 @@ import 'package:connectme/features/group_dates/screens/group_dates_screen.dart';
 import 'package:connectme/features/payments/payments_repository.dart' show UrlOpener, urlOpenerProvider;
 import 'package:connectme/features/social/screens/feed_screen.dart';
 import 'package:connectme/features/social/social_repository.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';

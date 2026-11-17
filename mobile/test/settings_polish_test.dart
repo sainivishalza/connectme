@@ -10,7 +10,7 @@ import 'package:connectme/features/settings/chat_privacy_screen.dart';
 import 'package:connectme/shared/widgets/brand_hero.dart';
 import 'package:connectme/shared/widgets/settings_kit.dart';
 import 'package:connectme/shared/widgets/skeleton.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';

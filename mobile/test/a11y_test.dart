@@ -22,7 +22,7 @@ import 'package:connectme/features/push/screens/notifications_screen.dart';
 import 'package:connectme/features/quiz/screens/compat_quiz_screen.dart';
 import 'package:connectme/features/settings/appearance_screen.dart';
 import 'package:dio/dio.dart' show RequestOptions;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -7,7 +7,7 @@ import 'package:connectme/features/auth/auth_controller.dart';
 import 'package:connectme/features/profile/screens/profile_score_screen.dart';
 import 'package:connectme/features/profile/widgets/completeness_card.dart';
 import 'package:connectme/features/profile/widgets/score_ring.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';

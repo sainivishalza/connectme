@@ -4,7 +4,7 @@ import 'package:connectme/features/live/screens/broadcast_screen.dart';
 import 'package:connectme/features/live/screens/live_room_screen.dart';
 import 'package:connectme/features/live/live_repository.dart';
 import 'package:connectme/features/live/widgets/room_theme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

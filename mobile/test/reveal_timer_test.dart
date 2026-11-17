@@ -2,7 +2,7 @@ import 'package:connectme/core/models.dart';
 import 'package:connectme/core/providers.dart';
 import 'package:connectme/features/chat/data/chat_models.dart';
 import 'package:connectme/features/chat/widgets/reveal_timer_banner.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

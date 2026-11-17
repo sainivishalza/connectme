@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:connectme/core/providers.dart';
 import 'package:connectme/features/chat/widgets/gif_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

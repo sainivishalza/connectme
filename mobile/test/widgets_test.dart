@@ -6,7 +6,7 @@ import 'package:connectme/features/profile/widgets/mode_switch.dart';
 import 'package:connectme/shared/widgets/app_button.dart';
 import 'package:connectme/shared/widgets/skeleton.dart';
 import 'package:connectme/shared/widgets/states.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

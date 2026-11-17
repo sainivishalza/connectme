@@ -6,7 +6,7 @@ import 'package:connectme/features/payments/payments_repository.dart';
 import 'package:connectme/features/payments/screens/payments_screens.dart';
 import 'package:connectme/features/payments/widgets/tier_card.dart';
 import 'package:connectme/shared/widgets/skeleton.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

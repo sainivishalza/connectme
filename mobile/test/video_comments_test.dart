@@ -1,7 +1,7 @@
 import 'package:connectme/core/providers.dart';
 import 'package:connectme/features/videos/screens/video_feed_screen.dart';
 import 'package:connectme/features/videos/widgets/video_view.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

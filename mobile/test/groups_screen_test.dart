@@ -6,7 +6,7 @@ import 'package:connectme/features/group_dates/widgets/group_card.dart';
 import 'package:connectme/shared/widgets/app_button.dart';
 import 'package:connectme/shared/widgets/pill_tabs.dart';
 import 'package:connectme/shared/widgets/skeleton.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';

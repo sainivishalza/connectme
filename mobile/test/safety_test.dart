@@ -2,7 +2,7 @@ import 'package:connectme/core/providers.dart';
 import 'package:connectme/features/chat/data/safety_scan.dart';
 import 'package:connectme/features/chat/widgets/risk_banner.dart';
 import 'package:connectme/features/safety/safety_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

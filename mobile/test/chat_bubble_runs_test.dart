@@ -1,7 +1,7 @@
 import 'package:connectme/core/theme/app_theme.dart';
 import 'package:connectme/features/chat/data/chat_models.dart';
 import 'package:connectme/features/chat/widgets/message_bubble.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 ChatMessage _m(String id, {bool mine = true, DateTime? at, MsgKind kind = MsgKind.text, String text = 'hello'}) =>

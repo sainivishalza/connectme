@@ -1,7 +1,7 @@
 import 'package:connectme/features/chat/data/chat_models.dart';
 import 'package:connectme/features/chat/widgets/message_bubble.dart';
 import 'package:connectme/features/chat/widgets/message_menu.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 ChatMessage msg({bool mine = false, String text = 'See you at 8', String? replyTo, String quote = '', Map<String, String> reactions = const {}, MsgKind kind = MsgKind.text}) =>

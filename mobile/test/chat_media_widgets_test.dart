@@ -2,7 +2,7 @@ import 'package:connectme/features/chat/data/chat_models.dart';
 import 'package:connectme/features/chat/widgets/attach_sheet.dart';
 import 'package:connectme/features/chat/widgets/emoji_panel.dart';
 import 'package:connectme/features/chat/widgets/message_bubble.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 ChatMessage _msg({bool mine = false, MsgKind kind = MsgKind.image, bool viewOnce = true, DateTime? openedAt, String text = ''}) =>

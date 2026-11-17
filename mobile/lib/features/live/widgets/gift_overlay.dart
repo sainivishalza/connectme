@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shows short "you sent a gift" toasts floating over the video. Push a label
 /// with [GiftOverlayController.show]; each one fades out on its own.

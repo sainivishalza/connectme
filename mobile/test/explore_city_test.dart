@@ -5,7 +5,7 @@ import 'package:connectme/features/discovery/discovery_repository.dart';
 import 'package:connectme/features/discovery/screens/discover_screen.dart';
 import 'package:connectme/features/discovery/widgets/filter_sheet.dart';
 import 'package:dio/dio.dart' show RequestOptions;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -2,7 +2,7 @@ import 'package:connectme/core/providers.dart';
 import 'package:connectme/features/live/media_session.dart';
 import 'package:connectme/features/live/screens/broadcast_screen.dart';
 import 'package:connectme/features/live/screens/live_room_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Emoji grouped the way people look for them. Every one is a single, widely
 /// supported character (no skin-tone or joined sequences), so they render the

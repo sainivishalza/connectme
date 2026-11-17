@@ -79,7 +79,7 @@ func (h *Handler) swipe(w http.ResponseWriter, r *http.Request) {
 		middleware.WriteError(w, http.StatusUnprocessableEntity, "use /matching/superlike")
 		return
 	}
-	res, err := h.svc.Swipe(r.Context(), middleware.UserID(r.Context()), req.TargetRef, req.Action, req.Comment)
+	res, err := h.svc.SwipeWith(r.Context(), middleware.UserID(r.Context()), req.TargetRef, req.Action, req.Comment, req.About)
 	if err != nil {
 		fail(w, err)
 		return
@@ -95,7 +95,7 @@ func (h *Handler) superlike(w http.ResponseWriter, r *http.Request) {
 		middleware.WriteError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	res, err := h.svc.Swipe(r.Context(), middleware.UserID(r.Context()), req.TargetRef, ActionSuperLike, req.Comment)
+	res, err := h.svc.SwipeWith(r.Context(), middleware.UserID(r.Context()), req.TargetRef, ActionSuperLike, req.Comment, req.About)
 	if err != nil {
 		fail(w, err)
 		return

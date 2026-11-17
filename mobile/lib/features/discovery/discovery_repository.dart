@@ -107,10 +107,11 @@ class CityChoice {
 }
 
 class SwipeResult {
-  const SwipeResult({required this.matched, this.matchId, this.theirComment = ''});
+  const SwipeResult({required this.matched, this.matchId, this.theirComment = '', this.theirAbout = ''});
   final bool matched;
   final String? matchId;
   final String theirComment; // the note they sent with their earlier like
+  final String theirAbout; // the prompt or photo that like pointed at, e.g. "photo:0"
 }
 
 /// One of today's best people for you and why.
@@ -121,13 +122,16 @@ class TopPick {
 }
 
 class LikesYou {
-  const LikesYou({required this.count, required this.locked, required this.profiles, this.comments = const {}});
+  const LikesYou({required this.count, required this.locked, required this.profiles, this.comments = const {}, this.abouts = const {}});
   final int count;
   final bool locked;
   final List<PublicProfile> profiles;
 
   /// Notes sent with a like, by the sender's profile ref.
   final Map<String, String> comments;
+
+  /// The prompt or photo a like points at ("prompt:1", "photo:0"), by the sender's profile ref.
+  final Map<String, String> abouts;
 }
 
 /// What a boost costs when it is not free; keep in step with `BoostCoins` in
@@ -144,14 +148,14 @@ class DiscoveryRepository {
   Future<List<CityChoice>> cities() async => jsonMaps((await _api.getMap('/users/cities'))['cities']).map((m) => CityChoice(jsonString(m['key']), jsonString(m['name']))).toList();
 
   /// [comment] is an optional one-line note that goes with a like.
-  Future<SwipeResult> swipe(String ref, String action, {String comment = ''}) async {
-    final m = await _api.postMap('/matching/swipe', body: {'target_ref': ref, 'action': action, if (comment.isNotEmpty) 'comment': comment});
-    return SwipeResult(matched: m['matched'] == true, matchId: m['match_id'] as String?, theirComment: (m['their_comment'] as String?) ?? '');
+  Future<SwipeResult> swipe(String ref, String action, {String comment = '', String about = ''}) async {
+    final m = await _api.postMap('/matching/swipe', body: {'target_ref': ref, 'action': action, if (comment.isNotEmpty) 'comment': comment, if (about.isNotEmpty) 'about': about});
+    return SwipeResult(matched: m['matched'] == true, matchId: m['match_id'] as String?, theirComment: (m['their_comment'] as String?) ?? '', theirAbout: (m['their_about'] as String?) ?? '');
   }
 
-  Future<SwipeResult> superLike(String ref, {String comment = ''}) async {
-    final m = await _api.postMap('/matching/superlike', body: {'target_ref': ref, if (comment.isNotEmpty) 'comment': comment});
-    return SwipeResult(matched: m['matched'] == true, matchId: m['match_id'] as String?, theirComment: (m['their_comment'] as String?) ?? '');
+  Future<SwipeResult> superLike(String ref, {String comment = '', String about = ''}) async {
+    final m = await _api.postMap('/matching/superlike', body: {'target_ref': ref, if (comment.isNotEmpty) 'comment': comment, if (about.isNotEmpty) 'about': about});
+    return SwipeResult(matched: m['matched'] == true, matchId: m['match_id'] as String?, theirComment: (m['their_comment'] as String?) ?? '', theirAbout: (m['their_about'] as String?) ?? '');
   }
 
   Future<void> boost() => _api.post('/matching/boost');
@@ -184,6 +188,7 @@ class DiscoveryRepository {
       locked: m['locked'] == true,
       profiles: listOf(m['profiles'], PublicProfile.fromJson),
       comments: m['comments'] is Map ? {for (final e in (m['comments'] as Map).entries) '${e.key}': '${e.value}'} : const {},
+      abouts: m['abouts'] is Map ? {for (final e in (m['abouts'] as Map).entries) '${e.key}': '${e.value}'} : const {},
     );
   }
 

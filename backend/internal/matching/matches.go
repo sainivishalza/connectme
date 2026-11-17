@@ -165,6 +165,8 @@ func (s *Service) Matches(ctx context.Context, userID string, limit, offset int)
 		if !card.Anonymous {
 			r.view.TheirComment = s.visibleComment(ctx, userID, r.other)
 			r.view.MyComment = s.ownComment(ctx, userID, r.other)
+			r.view.TheirAbout = s.visibleAbout(ctx, userID, r.other)
+			r.view.MyAbout = s.ownAbout(ctx, userID, r.other)
 		}
 		out = append(out, r.view)
 	}
@@ -243,6 +245,8 @@ type LikesYou struct {
 	// Comments maps a profile ref to the note that person sent with their like
 	// (only for people visible in full).
 	Comments map[string]string `json:"comments,omitempty"`
+	// Abouts maps a profile ref to the prompt or photo that person's like points at.
+	Abouts map[string]string `json:"abouts,omitempty"`
 }
 
 func (s *Service) LikesYou(ctx context.Context, userID string, limit int) (*LikesYou, error) {
@@ -295,6 +299,12 @@ func (s *Service) LikesYou(ctx context.Context, userID string, limit int) (*Like
 				}
 				out.Comments[card.Ref] = c
 			}
+			if a := s.visibleAbout(ctx, userID, id); a != "" {
+				if out.Abouts == nil {
+					out.Abouts = map[string]string{}
+				}
+				out.Abouts[card.Ref] = a
+			}
 		}
 	}
 	return out, nil
@@ -334,6 +344,15 @@ func (s *Service) Rewind(ctx context.Context, userID string) error {
 		return err
 	}
 	return tx.Commit(ctx)
+}
+
+// ownAbout is the pointer the caller sent with their own like.
+func (s *Service) ownAbout(ctx context.Context, me, other string) string {
+	var a *string
+	if s.db.QueryRow(ctx, `SELECT about FROM swipes WHERE actor_id=$1::uuid AND target_id=$2::uuid`, me, other).Scan(&a) != nil || a == nil {
+		return ""
+	}
+	return *a
 }
 
 // ownComment is the note the caller sent with their own like, shown back to

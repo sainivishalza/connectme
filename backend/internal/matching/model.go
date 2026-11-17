@@ -37,11 +37,14 @@ type SwipeRequest struct {
 	Action    Action `json:"action"`
 	// Comment is an optional note sent with a like or super like.
 	Comment string `json:"comment,omitempty"`
+	// About points at the prompt or photo the like is about: "prompt:1" or "photo:0".
+	About string `json:"about,omitempty"`
 }
 
 type TargetRequest struct {
 	TargetRef string `json:"target_ref"`
 	Comment   string `json:"comment,omitempty"` // optional note with a super like
+	About     string `json:"about,omitempty"`   // optional prompt or photo the like is about
 }
 
 type SwipeResult struct {
@@ -50,6 +53,7 @@ type SwipeResult struct {
 	// TheirComment is the note the other person sent with their earlier like,
 	// when this swipe completed a match and they are visible in full.
 	TheirComment string `json:"their_comment,omitempty"`
+	TheirAbout   string `json:"their_about,omitempty"`
 }
 
 type MatchView struct {
@@ -61,6 +65,8 @@ type MatchView struct {
 	CompatReasons []string             `json:"compat_reasons,omitempty"`
 	MyComment     string               `json:"my_comment,omitempty"`
 	TheirComment  string               `json:"their_comment,omitempty"`
+	MyAbout       string               `json:"my_about,omitempty"`
+	TheirAbout    string               `json:"their_about,omitempty"`
 	RevealTimer   *RevealTimer         `json:"reveal_timer,omitempty"`
 	Voice         *VoiceStep           `json:"voice,omitempty"`  // anonymous matches: the voice step of the staged reveal
 	Random        *RandomInfo          `json:"random,omitempty"` // set for anonymous random chats

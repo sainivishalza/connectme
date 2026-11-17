@@ -45,8 +45,11 @@ Future<void> showProfileSheet(BuildContext context, PublicProfile profile, {Widg
 /// "Say something with your like": a one-line note that goes with the like.
 /// The other person sees it next to your profile, and in the chat if you match.
 class LikeWithNote extends StatefulWidget {
-  const LikeWithNote({super.key, required this.onSend});
-  final void Function(String note) onSend;
+  const LikeWithNote({super.key, required this.profile, required this.onSend});
+  final PublicProfile profile;
+
+  /// [about] is "prompt:N" or "photo:N" when one was chosen, otherwise ''.
+  final void Function(String note, String about) onSend;
 
   @override
   State<LikeWithNote> createState() => _LikeWithNoteState();
@@ -54,12 +57,20 @@ class LikeWithNote extends StatefulWidget {
 
 class _LikeWithNoteState extends State<LikeWithNote> {
   final _text = TextEditingController();
+  String _about = '';
 
   @override
   void dispose() {
     _text.dispose();
     super.dispose();
   }
+
+  Widget _choice(String value, String key, String label) => ChoiceChip(
+        key: Key(key),
+        label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+        selected: _about == value,
+        onSelected: (on) => setState(() => _about = on ? value : ''),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -69,6 +80,15 @@ class _LikeWithNoteState extends State<LikeWithNote> {
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Say something with your like', style: t.textTheme.titleSmall),
+          if (widget.profile.prompts.isNotEmpty || widget.profile.photos.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text('What caught your eye?', style: t.textTheme.bodySmall),
+            const SizedBox(height: 4),
+            Wrap(spacing: 8, runSpacing: 4, children: [
+              for (var i = 0; i < widget.profile.prompts.length && i < 3; i++) _choice('prompt:$i', 'about_prompt_$i', widget.profile.prompts[i].prompt),
+              for (var i = 0; i < widget.profile.photos.length && i < 6; i++) _choice('photo:$i', 'about_photo_$i', 'Photo ${i + 1}'),
+            ]),
+          ],
           const SizedBox(height: 8),
           TextField(
             key: const Key('like_note'),
@@ -81,7 +101,7 @@ class _LikeWithNoteState extends State<LikeWithNote> {
             alignment: Alignment.centerRight,
             child: FilledButton.icon(
               key: const Key('send_like_note'),
-              onPressed: _text.text.trim().isEmpty ? null : () => widget.onSend(_text.text.trim()),
+              onPressed: _text.text.trim().isEmpty && _about.isEmpty ? null : () => widget.onSend(_text.text.trim(), _about),
               icon: const Icon(Icons.favorite),
               label: Text(AppLocalizations.of(context)?.sSendLike ?? 'Send like'),
             ),

@@ -231,6 +231,8 @@ class MatchView {
     this.revealTimer,
     this.myComment = '',
     this.theirComment = '',
+    this.myAbout = '',
+    this.theirAbout = '',
   });
 
   /// The notes sent with each side's like ('' = none, or the sender is anonymous).
@@ -238,6 +240,10 @@ class MatchView {
   final RevealTimerInfo? revealTimer;
   final String myComment;
   final String theirComment;
+
+  /// The prompt or photo each side's like pointed at, as "prompt:1" or "photo:0" ('' = none).
+  final String myAbout;
+  final String theirAbout;
   final String id;
   final String mode;
   final PublicProfile profile;
@@ -257,6 +263,8 @@ class MatchView {
         compatReasons: jsonStrings(j['compat_reasons']),
         myComment: jsonString(j['my_comment']),
         theirComment: jsonString(j['their_comment']),
+        myAbout: jsonString(j['my_about']),
+        theirAbout: jsonString(j['their_about']),
         randomExpiresAt: j['random'] is Map ? DateTime.tryParse(jsonString((j['random'] as Map)['expires_at'])) : null,
         revealTimer: j['reveal_timer'] is Map ? RevealTimerInfo.fromJson(Map<String, dynamic>.from(j['reveal_timer'] as Map)) : null,
         voice: j['voice'] is Map ? VoiceStepInfo.fromJson(Map<String, dynamic>.from(j['voice'] as Map)) : null,

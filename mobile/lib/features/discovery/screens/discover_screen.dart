@@ -184,14 +184,17 @@ class _SwipeDeckState extends ConsumerState<SwipeDeck> {
   final List<PublicProfile> _passed = []; // most recent last, for rewind
   final _controller = SwipeStackController();
   String _pendingNote = ''; // sent with the next like, then cleared
+  String _pendingAbout = ''; // the prompt or photo that note is about
 
   /// Sends the swipe. Returns true if the card should leave the deck.
   Future<bool> _send(PublicProfile p, String action) async {
     final repo = ref.read(discoveryRepositoryProvider);
     try {
       final note = action == 'pass' ? '' : _pendingNote;
+      final about = action == 'pass' ? '' : _pendingAbout;
       _pendingNote = '';
-      final r = action == 'superlike' ? await repo.superLike(p.ref, comment: note) : await repo.swipe(p.ref, action, comment: note);
+      _pendingAbout = '';
+      final r = action == 'superlike' ? await repo.superLike(p.ref, comment: note, about: about) : await repo.swipe(p.ref, action, comment: note, about: about);
       if (!mounted) return true;
       setState(() {
         _done.add(p.ref);
@@ -289,9 +292,10 @@ class _SwipeDeckState extends ConsumerState<SwipeDeck> {
                   onOpen: () => showProfileSheet(
                     context,
                     p,
-                    actions: LikeWithNote(onSend: (note) {
+                    actions: LikeWithNote(profile: p, onSend: (note, about) {
                       Navigator.of(context).pop();
                       _pendingNote = note;
+                      _pendingAbout = about;
                       _controller.swipe('like');
                     }),
                   ),
@@ -501,11 +505,36 @@ class LikesYouList extends ConsumerWidget {
           emptyTitle: 'No likes yet',
           emptyIcon: Icons.favorite_border,
           itemBuilder: (_, p) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if ((l.abouts[p.ref] ?? '').isNotEmpty) _LikeAbout(about: l.abouts[p.ref]!),
             if ((l.comments[p.ref] ?? '').isNotEmpty) _LikeNote(text: l.comments[p.ref]!),
             ProfileCard(profile: p),
           ]),
         );
       },
+    );
+  }
+}
+
+/// Which of your prompts or photos a like is about, in words ("Liked your photo 1").
+String likeAboutLabel(String about) {
+  final parts = about.split(':');
+  final n = parts.length == 2 ? int.tryParse(parts[1]) : null;
+  if (n == null || (parts[0] != 'prompt' && parts[0] != 'photo')) return '';
+  return 'Liked your ${parts[0]} ${n + 1}';
+}
+
+class _LikeAbout extends StatelessWidget {
+  const _LikeAbout({required this.about});
+  final String about;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = likeAboutLabel(about);
+    if (label.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      key: const Key('like_about_label'),
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(label, style: Theme.of(context).textTheme.labelLarge),
     );
   }
 }

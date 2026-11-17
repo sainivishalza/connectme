@@ -36,10 +36,19 @@ func NewService(db *pgxpool.Pool, u *users.Service) *Service { return &Service{d
 // A per-pair advisory lock serialises the two directions, so two people
 // liking each other at the same instant always produce exactly one match.
 func (s *Service) Swipe(ctx context.Context, userID, targetRef string, action Action, comment string) (*SwipeResult, error) {
+	return s.SwipeWith(ctx, userID, targetRef, action, comment, "")
+}
+
+// SwipeWith is Swipe with an optional pointer at the prompt or photo the like is about.
+func (s *Service) SwipeWith(ctx context.Context, userID, targetRef string, action Action, comment, about string) (*SwipeResult, error) {
 	if action != ActionLike && action != ActionPass && action != ActionSuperLike {
 		return nil, users.ValidationError{Msg: "action must be like, pass or superlike"}
 	}
 	comment, err := s.cleanComment(ctx, userID, action, comment)
+	if err != nil {
+		return nil, err
+	}
+	about, err = cleanAbout(action, about)
 	if err != nil {
 		return nil, err
 	}
@@ -126,8 +135,8 @@ func (s *Service) Swipe(ctx context.Context, userID, targetRef string, action Ac
 		 WHERE a.user_id=$1 AND b.user_id=$2 AND a.checked_out_at IS NULL AND b.checked_out_at IS NULL`,
 		userID, targetID).Scan(&swipeCheckin)
 	if _, err := tx.Exec(ctx,
-		`INSERT INTO swipes (actor_id, target_id, action, checkin_id, comment) VALUES ($1,$2,$3,$4,NULLIF($5,''))`,
-		userID, targetID, string(action), swipeCheckin, comment); err != nil {
+		`INSERT INTO swipes (actor_id, target_id, action, checkin_id, comment, about) VALUES ($1,$2,$3,$4,NULLIF($5,''),NULLIF($6,''))`,
+		userID, targetID, string(action), swipeCheckin, comment, about); err != nil {
 		return nil, err
 	}
 	if action == ActionPass {
@@ -158,6 +167,7 @@ func (s *Service) Swipe(ctx context.Context, userID, targetRef string, action Ac
 	}
 	res := &SwipeResult{Matched: true, MatchID: matchID}
 	res.TheirComment = s.visibleComment(ctx, userID, targetID)
+	res.TheirAbout = s.visibleAbout(ctx, userID, targetID)
 	return res, nil
 }
 
@@ -179,6 +189,36 @@ func (s *Service) cleanComment(ctx context.Context, userID string, action Action
 		return "", err
 	}
 	return c, nil
+}
+
+// cleanAbout checks the pointer sent with a like: "prompt:0".."prompt:2" or
+// "photo:0".."photo:5", written exactly so, and only on a like.
+func cleanAbout(action Action, a string) (string, error) {
+	if a == "" {
+		return "", nil
+	}
+	if action == ActionPass {
+		return "", users.ValidationError{Msg: "a pass cannot point at a prompt or photo"}
+	}
+	kind, idx, ok := strings.Cut(a, ":")
+	limit := map[string]string{"prompt": "012", "photo": "012345"}[kind]
+	if !ok || len(idx) != 1 || limit == "" || !strings.Contains(limit, idx) {
+		return "", users.ValidationError{Msg: "about must be prompt:0-2 or photo:0-5"}
+	}
+	return a, nil
+}
+
+// visibleAbout is the pointer `from` sent to `to`, under the same rule as the note.
+func (s *Service) visibleAbout(ctx context.Context, to, from string) string {
+	var a *string
+	if s.db.QueryRow(ctx, `SELECT about FROM swipes WHERE actor_id=$1::uuid AND target_id=$2::uuid`, from, to).Scan(&a) != nil || a == nil {
+		return ""
+	}
+	card, err := s.users.Card(ctx, to, from, "")
+	if err != nil || card.Anonymous {
+		return ""
+	}
+	return *a
 }
 
 // visibleComment is the note `from` sent to `to` with a like, but only if `from`

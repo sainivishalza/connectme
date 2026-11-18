@@ -14,7 +14,7 @@ Every optional feature can be turned on or off from the admin dashboard (sign in
 
 | Ships **off** | Ships **on** |
 |---|---|
-| Short videos, Investor board, Purchase analytics, Daily picks, Crossed paths | Calls, Moments / Little Universe / Missed connections, Nearby groups, Forums, Follows, Group dates, Random chat, Games, Compatibility quiz, Profile stories, Levels, Sponsored cards |
+| Short videos, Investor board, Purchase analytics, Daily picks, Crossed paths, Gentle nudge | Calls, Moments / Little Universe / Missed connections, Nearby groups, Forums, Follows, Group dates, Random chat, Games, Compatibility quiz, Profile stories, Levels, Sponsored cards |
 
 Defaults live in `backend/internal/featureflags/featureflags.go`. A row in `feature_flags` overrides the default; deleting the row goes back to it.
 

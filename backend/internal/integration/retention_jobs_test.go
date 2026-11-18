@@ -120,6 +120,7 @@ func TestOnlyTheKnownJobsStartTheirOwnTicker(t *testing.T) {
 	allowed := []string{
 		"../digest/digest.go",        // sends the digest email
 		"../matching/revealtimer.go", // opens a staged reveal when its time comes
+		"../nudge/nudge.go",          // one reminder to a match that went quiet; deletes nothing
 		"../random/service.go",       // pairs people waiting for a Random chat
 		"../retention/retention.go",  // the scheduler itself
 		"../safety/service.go",       // date-plan reminders and alerts

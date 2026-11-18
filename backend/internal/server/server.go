@@ -36,6 +36,7 @@ import (
 	"connectme/internal/live"
 	"connectme/internal/livekit"
 	"connectme/internal/matching"
+	"connectme/internal/nudge"
 	"connectme/internal/moderation"
 	"connectme/internal/paths"
 	"connectme/internal/payments"
@@ -342,6 +343,10 @@ func (p plainSender) Send(ctx context.Context, to, subject, body string) error {
 func StartJobs(ctx context.Context, d Deps) {
 	matching.NewService(d.PG, newUsers(d)).StartRevealJob(ctx, 5*time.Second)
 	digest.NewService(d.PG, plainSender{newMailer(d)}, []byte(d.Cfg.JWTSecret), d.Cfg.AppURL).StartJob(ctx, time.Hour)
+	if d.Mongo != nil {
+		flags := featureflags.New(d.PG, d.Cfg, time.Duration(d.Cfg.FeatureCacheMS)*time.Millisecond)
+		nudge.NewService(d.PG, d.Mongo.DB, newPush(d), func(c context.Context) bool { return flags.Enabled(c, "nudge") }).StartJob(ctx, 15*time.Minute)
+	}
 	{
 		sf := safety.NewService(d.PG, newUsers(d), plainSender{newMailer(d)}, d.Cfg.AppURL)
 		sf.SetNotifier(newPush(d))

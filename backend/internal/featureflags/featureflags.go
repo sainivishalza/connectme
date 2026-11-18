@@ -73,6 +73,7 @@ func registry() []Feature {
 		{Key: "random", Title: "Random chat", Description: "Anonymous one-to-one chat with someone new.", Group: "Dating", Default: true},
 		{Key: "daily_picks", Title: "Daily picks", Description: "Up to three members chosen for each member every day, from a shared goal and shared interests.", Group: "Dating", Default: false},
 		{Key: "paths", Title: "Crossed paths", Description: "Members who chose it see who was near them, in the same two-hour window, in the last 48 hours. Records only while the app is open, and nothing for anyone who did not opt in.", Group: "Dating", Default: false},
+		{Key: "nudge", Title: "Gentle nudge", Description: "One reminder to both people of a match that has been silent for a day. Generic wording, follows each person's match notifications and quiet hours, and is sent once per match.", Group: "Dating", Default: false},
 		{Key: "games", Title: "Games", Description: "Truth or dare, would-you-rather, quizzes and masked rooms.", Group: "Dating", Default: true},
 		{Key: "quiz", Title: "Compatibility quiz", Description: "Answer questions and see how well you match before photos.", Group: "Dating", Default: true},
 		{Key: "chapters", Title: "Profile stories", Description: "Short written chapters on a profile.", Group: "Profile", Default: true},

@@ -27,6 +27,7 @@ const (
 	KindComment Kind = "comment"
 	KindSafety  Kind = "safety"
 	KindReport  Kind = "report"
+	KindNudge   Kind = "nudge" // one reminder to a match that went quiet; follows the match-notification setting
 )
 
 const (
@@ -110,6 +111,8 @@ func content(kind Kind) Message {
 		return Message{Title: "ConnectMe", Body: "Someone you follow is live", TTLSeconds: 1800}
 	case KindComment:
 		return Message{Title: "ConnectMe", Body: "Someone replied to your post", TTLSeconds: 24 * 3600}
+	case KindNudge:
+		return Message{Title: "ConnectMe", Body: "A match is waiting to hear from you", TTLSeconds: 24 * 3600}
 	case KindReport:
 		return Message{Title: "ConnectMe", Body: "Your report was reviewed", TTLSeconds: 24 * 3600}
 	case KindSafety:
@@ -153,7 +156,7 @@ func (s *Service) deliver(ctx context.Context, j job) {
 		  JOIN users u ON u.id = d.user_id AND NOT u.is_banned AND u.is_verified
 		  LEFT JOIN push_prefs p ON p.user_id = d.user_id
 		 WHERE d.user_id = $1::uuid
-		   AND COALESCE(CASE $2::text WHEN 'message' THEN p.messages WHEN 'match' THEN p.matches
+		   AND COALESCE(CASE $2::text WHEN 'message' THEN p.messages WHEN 'match' THEN p.matches WHEN 'nudge' THEN p.matches
 		                              WHEN 'call' THEN p.calls WHEN 'booking' THEN p.bookings WHEN 'live' THEN p.live WHEN 'comment' THEN p.comments END, TRUE)`, j.user, string(j.kind))
 	if err != nil {
 		slog.Warn("push: device lookup failed", "err", err)

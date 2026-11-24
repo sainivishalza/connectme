@@ -124,4 +124,33 @@ void main() {
     expect(find.text('Liked your prompt 2'), findsOneWidget);
     expect(find.text('Liked your photo 1'), findsOneWidget);
   });
+
+  testWidgets('Likes you quotes your own prompt when your profile is known', (t) async {
+    final client = fakeClient((o) async {
+      if (o.path == '/users/me') {
+        return Reply(200, {
+          'prompts': [
+            {'key': 'k0', 'prompt': 'Best trip', 'answer': 'Lisbon'},
+            {'key': 'k1', 'prompt': 'Sunday', 'answer': 'Market'},
+          ],
+        });
+      }
+      if (o.path == '/matching/likes-you') {
+        return Reply(200, {
+          'count': 2,
+          'locked': false,
+          'profiles': [
+            {'ref': 'r1', 'mode': 'open', 'anonymous': false, 'display_name': 'Ana', 'tags': <String>[]},
+            {'ref': 'r2', 'mode': 'open', 'anonymous': false, 'display_name': 'Bea', 'tags': <String>[]},
+          ],
+          'abouts': {'r1': 'prompt:1', 'r2': 'prompt:7'}, // 7: you no longer have that many prompts
+        });
+      }
+      return Reply(404);
+    });
+    await t.pumpWidget(ProviderScope(overrides: [apiClientProvider.overrideWithValue(client)], child: const MaterialApp(home: Scaffold(body: LikesYouList()))));
+    await t.pumpAndSettle();
+    expect(find.text('Liked your answer to “Sunday”'), findsOneWidget);
+    expect(find.text('Liked your prompt 8'), findsOneWidget, reason: 'a prompt you have since removed falls back to the position');
+  });
 }

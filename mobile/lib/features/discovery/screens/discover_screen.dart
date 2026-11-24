@@ -483,6 +483,8 @@ class LikesYouList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final likes = ref.watch(likesYouProvider);
+    // Your own prompts let the label quote the one that was liked; without them it names the position.
+    final myPrompts = ref.watch(meProvider).asData?.value.prompts ?? const <PromptAnswer>[];
     return likes.when(
       loading: () => const Padding(padding: EdgeInsets.fromLTRB(14, 8, 14, 12), child: Center(child: SkeletonCard())),
       error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(likesYouProvider)),
@@ -505,7 +507,7 @@ class LikesYouList extends ConsumerWidget {
           emptyTitle: 'No likes yet',
           emptyIcon: Icons.favorite_border,
           itemBuilder: (_, p) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if ((l.abouts[p.ref] ?? '').isNotEmpty) _LikeAbout(about: l.abouts[p.ref]!),
+            if ((l.abouts[p.ref] ?? '').isNotEmpty) _LikeAbout(about: l.abouts[p.ref]!, myPrompts: myPrompts),
             if ((l.comments[p.ref] ?? '').isNotEmpty) _LikeNote(text: l.comments[p.ref]!),
             ProfileCard(profile: p),
           ]),
@@ -516,20 +518,22 @@ class LikesYouList extends ConsumerWidget {
 }
 
 /// Which of your prompts or photos a like is about, in words ("Liked your photo 1").
-String likeAboutLabel(String about) {
+String likeAboutLabel(String about, {List<PromptAnswer> myPrompts = const []}) {
   final parts = about.split(':');
   final n = parts.length == 2 ? int.tryParse(parts[1]) : null;
   if (n == null || (parts[0] != 'prompt' && parts[0] != 'photo')) return '';
+  if (parts[0] == 'prompt' && n < myPrompts.length && myPrompts[n].prompt.isNotEmpty) return 'Liked your answer to “${myPrompts[n].prompt}”';
   return 'Liked your ${parts[0]} ${n + 1}';
 }
 
 class _LikeAbout extends StatelessWidget {
-  const _LikeAbout({required this.about});
+  const _LikeAbout({required this.about, this.myPrompts = const []});
   final String about;
+  final List<PromptAnswer> myPrompts;
 
   @override
   Widget build(BuildContext context) {
-    final label = likeAboutLabel(about);
+    final label = likeAboutLabel(about, myPrompts: myPrompts);
     if (label.isEmpty) return const SizedBox.shrink();
     return Padding(
       key: const Key('like_about_label'),

@@ -183,6 +183,8 @@ class ChatRepository {
           revealTimer: m.profile.anonymous ? m.revealTimer : null,
           myOpeningNote: m.myComment,
           theirOpeningNote: m.theirComment,
+          myOpeningAbout: m.myAbout,
+          theirOpeningAbout: m.theirAbout,
         ),
     ];
   }

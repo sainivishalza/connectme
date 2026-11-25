@@ -519,11 +519,11 @@ class LikesYouList extends ConsumerWidget {
 
 /// Which of your prompts or photos a like is about, in words ("Liked your photo 1").
 String likeAboutLabel(String about, {List<PromptAnswer> myPrompts = const []}) {
-  final parts = about.split(':');
-  final n = parts.length == 2 ? int.tryParse(parts[1]) : null;
-  if (n == null || (parts[0] != 'prompt' && parts[0] != 'photo')) return '';
-  if (parts[0] == 'prompt' && n < myPrompts.length && myPrompts[n].prompt.isNotEmpty) return 'Liked your answer to “${myPrompts[n].prompt}”';
-  return 'Liked your ${parts[0]} ${n + 1}';
+  final thing = aboutThing(about);
+  if (thing.isEmpty) return '';
+  final n = int.parse(about.split(':')[1]);
+  if (thing.startsWith('prompt') && n < myPrompts.length && myPrompts[n].prompt.isNotEmpty) return 'Liked your answer to “${myPrompts[n].prompt}”';
+  return 'Liked your $thing';
 }
 
 class _LikeAbout extends StatelessWidget {

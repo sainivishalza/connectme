@@ -837,7 +837,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             ),
           ..._pinBar(chat.value),
           ..._riskBanner(chat.value, conv, caps),
-          if (conv != null && (conv.theirOpeningNote.isNotEmpty || conv.myOpeningNote.isNotEmpty))
+          if (conv != null && (conv.theirOpeningNote.isNotEmpty || conv.myOpeningNote.isNotEmpty || aboutThing(conv.theirOpeningAbout).isNotEmpty || aboutThing(conv.myOpeningAbout).isNotEmpty))
             OpeningNotes(conv: conv),
           Expanded(
             child: Stack(children: [
@@ -1093,7 +1093,9 @@ class OpeningNotes extends StatelessWidget {
       decoration: BoxDecoration(color: t.colorScheme.primaryContainer.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(14)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('How it started', style: t.textTheme.labelSmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+        if (aboutThing(conv.theirOpeningAbout).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${conv.title} liked your ${aboutThing(conv.theirOpeningAbout)}', style: t.textTheme.bodySmall)),
         if (conv.theirOpeningNote.isNotEmpty) quote(conv.title, conv.theirOpeningNote),
+        if (aboutThing(conv.myOpeningAbout).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('You liked their ${aboutThing(conv.myOpeningAbout)}', style: t.textTheme.bodySmall)),
         if (conv.myOpeningNote.isNotEmpty) quote('You', conv.myOpeningNote),
       ]),
     );

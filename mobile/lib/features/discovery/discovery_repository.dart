@@ -106,6 +106,14 @@ class CityChoice {
   final String name;
 }
 
+/// "photo 1" or "prompt 2" for a like pointer such as `photo:0`; '' when it cannot be read.
+String aboutThing(String about) {
+  final parts = about.split(':');
+  final n = parts.length == 2 ? int.tryParse(parts[1]) : null;
+  if (n == null || n < 0 || (parts[0] != 'prompt' && parts[0] != 'photo')) return '';
+  return '${parts[0]} ${n + 1}';
+}
+
 class SwipeResult {
   const SwipeResult({required this.matched, this.matchId, this.theirComment = '', this.theirAbout = ''});
   final bool matched;

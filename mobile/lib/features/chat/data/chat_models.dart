@@ -268,11 +268,17 @@ class Conversation {
     this.revealTimer,
     this.myOpeningNote = '',
     this.theirOpeningNote = '',
+    this.myOpeningAbout = '',
+    this.theirOpeningAbout = '',
   });
 
   /// Notes sent with each side's like, shown at the top of the chat.
   final String myOpeningNote;
   final String theirOpeningNote;
+
+  /// The prompt or photo each like was about ("prompt:1", "photo:0"), or ''.
+  final String myOpeningAbout;
+  final String theirOpeningAbout;
   final String id;
   final String title;
   final String subtitle;

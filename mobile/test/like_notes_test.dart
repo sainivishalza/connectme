@@ -71,6 +71,15 @@ void main() {
     expect(find.textContaining('You: '), findsOneWidget);
   });
 
+  testWidgets('the chat says which prompt or photo each like was about, even with no note', (t) async {
+    final conv = Conversation(id: 'm', title: 'Ana', subtitle: '', isGroup: false, theirOpeningAbout: 'photo:0', myOpeningAbout: 'prompt:1');
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: OpeningNotes(conv: conv))));
+    expect(find.text('Ana liked your photo 1'), findsOneWidget);
+    expect(find.text('You liked their prompt 2'), findsOneWidget);
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: OpeningNotes(conv: Conversation(id: 'm', title: 'Ana', subtitle: '', isGroup: false, theirOpeningAbout: 'nonsense')))));
+    expect(find.textContaining('liked your'), findsNothing, reason: 'an unreadable pointer says nothing');
+  });
+
   testWidgets('Top picks lists people with a reason, and liking one removes it from the list', (t) async {
     t.view.physicalSize = const Size(800, 2400);
     t.view.devicePixelRatio = 1;

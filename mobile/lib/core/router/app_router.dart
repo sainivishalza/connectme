@@ -101,12 +101,17 @@ class _AuthRefresh extends ChangeNotifier {
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
+  // The app's outermost navigator. The welcome sits on it, above the bottom-bar shell, so the
+  // screens it opens from inside the shell must open on it too: otherwise the shell is added a
+  // second time and the app fails with a duplicate-key error.
+  final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
   final refresh = _AuthRefresh();
   ref.listen(authControllerProvider.select((s) => s.status), (_, _) => refresh.poke());
   ref.onDispose(refresh.dispose);
   final links = LinkRedirector();
 
   return GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: '/',
     refreshListenable: refresh,
     errorBuilder: (_, _) => const NotFoundScreen(),
@@ -223,15 +228,15 @@ final routerProvider = Provider<GoRouter>((ref) {
               path: '/profile',
               builder: (_, _) => const ProfileScreen(),
               routes: [
-                GoRoute(path: 'edit', builder: (_, _) => const EditProfileScreen()),
+                GoRoute(path: 'edit', parentNavigatorKey: rootNavigatorKey, builder: (_, _) => const EditProfileScreen()),
                 GoRoute(path: 'premium', builder: (_, _) => const SubscriptionScreen()),
                 GoRoute(path: 'coins', builder: (_, _) => const CoinShopScreen()),
                 GoRoute(path: 'gifts', builder: (_, _) => const GiftsScreen()),
                 GoRoute(path: 'verify-id', builder: (_, _) => const IdCheckScreen()),
-                GoRoute(path: 'about', builder: (_, _) => const AboutYouScreen()),
-                GoRoute(path: 'prompts', builder: (_, _) => const PromptsScreen()),
+                GoRoute(path: 'about', parentNavigatorKey: rootNavigatorKey, builder: (_, _) => const AboutYouScreen()),
+                GoRoute(path: 'prompts', parentNavigatorKey: rootNavigatorKey, builder: (_, _) => const PromptsScreen()),
                 GoRoute(path: 'score', builder: (_, _) => const ProfileScoreScreen()),
-                GoRoute(path: 'quiz', builder: (_, _) => const CompatQuizScreen()),
+                GoRoute(path: 'quiz', parentNavigatorKey: rootNavigatorKey, builder: (_, _) => const CompatQuizScreen()),
                 GoRoute(path: 'levels', builder: (_, _) => const LevelsScreen()),
                 GoRoute(path: 'following', builder: (_, _) => const FollowsScreen()),
                 GoRoute(path: 'visitors', builder: (_, _) => const VisitorsScreen()),

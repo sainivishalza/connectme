@@ -206,5 +206,40 @@ void main() {
       c.read(connectionProvider.notifier).report(true);
       await t.pumpWidget(const SizedBox());
     });
+
+    // The app's root Navigator carries a GlobalKey. Going offline and back changes what wraps it, so
+    // this guards that it stays the same navigator with its pages, and that a debug build raises no
+    // duplicate-key error while the connection comes and goes.
+    testWidgets('the root navigator keeps its place and its pages when the connection goes and comes back', (t) async {
+      final c = _container(_Server());
+      final key = GlobalKey<NavigatorState>(debugLabel: 'root');
+      await t.pumpWidget(UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: OfflineFrame(
+            child: HeroControllerScope(
+              controller: MaterialApp.createMaterialHeroController(),
+              child: Navigator(
+                key: key,
+                onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('the app'))),
+              ),
+            ),
+          ),
+        ),
+      ));
+      final before = key.currentState;
+      expect(before, isNotNull);
+      for (var i = 0; i < 3; i++) {
+        c.read(connectionProvider.notifier).report(false);
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull, reason: 'offline $i');
+        c.read(connectionProvider.notifier).report(true);
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull, reason: 'online $i');
+      }
+      expect(identical(key.currentState, before), isTrue, reason: 'the same navigator, not a rebuilt one');
+      expect(find.text('the app'), findsOneWidget);
+    });
   });
 }

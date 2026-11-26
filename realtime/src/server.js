@@ -28,6 +28,28 @@ const SIGNAL_TOPIC = /^(live|masked|event|game):[0-9a-fA-F-]{36}$/;
 function isObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
 function isId(v) { return typeof v === 'string' && /^[0-9a-fA-F-]{36}$/.test(v); }
 
+// A lost connection arrives as an 'error' event, and Node ends the process when
+// nobody listens. The client reconnects and resubscribes on its own, so this
+// only says so, once per outage. The error's text is left out: it can name the
+// Redis address. Attached after the first connect, so that a relay which cannot
+// reach Redis at all still fails at startup.
+function surviveOutages(client, name) {
+  let lost = false;
+  client.on('error', (err) => {
+    if (lost) return;
+    lost = true;
+    console.error(`redis connection lost (${name}): ${(err && (err.code || err.name)) || 'Error'}`);
+  });
+  client.on('ready', () => {
+    if (!lost) return;
+    lost = false;
+    console.log(`redis connection restored (${name})`);
+  });
+}
+
+// quit() waits for an answer, which never comes while Redis is away.
+const closeClient = (client) => (client.isReady ? client.quit() : client.destroy());
+
 async function createRealtime(opts) {
   const {
     apiBase, jwtSecret, port = 0, redisUrl = '', allowedOrigins = [],
@@ -55,7 +77,7 @@ async function createRealtime(opts) {
     pingTimeout: 20_000,
   });
 
-  const cleanup = [];
+  const cleanup = [], beforeClose = [];
   let redis = null; // set when Redis is available: budgets are then shared by every node
   if (redisUrl) {
     const { createClient } = require('redis');
@@ -63,13 +85,24 @@ async function createRealtime(opts) {
     const pub = createClient({ url: redisUrl });
     const sub = pub.duplicate();
     await Promise.all([pub.connect(), sub.connect()]);
+    surviveOutages(pub, 'commands');
+    surviveOutages(sub, 'fan-out');
     redis = pub;
+    // The adapter publishes without catching, so a fan-out cut off by a lost
+    // connection would end the process. That one is dropped (clients refetch);
+    // the outage itself is reported above.
+    const publish = pub.publish.bind(pub);
+    pub.publish = (...args) => publish(...args).catch(() => 0);
     io.adapter(createAdapter(pub, sub)); // multi-node fan-out
-    cleanup.push(() => pub.quit(), () => sub.quit());
+    // Nor does it catch its unsubscribes on close; without a connection there is
+    // nothing to unsubscribe.
+    beforeClose.push(() => { if (!sub.isReady) io.of('/').adapter.close = () => {}; });
+    cleanup.push(() => closeClient(pub), () => closeClient(sub));
     // The Go API publishes "this topic changed" here after a write; every
     // node forwards it to the sockets watching that topic.
     const signals = pub.duplicate();
     await signals.connect();
+    surviveOutages(signals, 'signals');
     // At most one signal per topic every 400 ms (a busy room would otherwise
     // make every viewer refetch on every message); the last change always
     // goes out.
@@ -91,7 +124,7 @@ async function createRealtime(opts) {
     }, 60_000);
     sweep.unref();
     cleanup.push(() => { clearInterval(sweep); pending.forEach(clearTimeout); });
-    cleanup.push(() => signals.quit());
+    cleanup.push(() => closeClient(signals));
   }
 
   // Budgets are per user (not per socket) so extra devices cannot bypass them.
@@ -101,6 +134,7 @@ async function createRealtime(opts) {
   const windows = new Map();
   async function allow(name, id, limit) {
     if (redis) {
+      if (!redis.isReady) return false; // do not queue behind a reconnect
       const key = `rt:${name}:${id}:${Math.floor(Date.now() / 60_000)}`;
       try {
         const n = await redis.incr(key);
@@ -327,6 +361,7 @@ async function createRealtime(opts) {
     signal(topic) { if (SIGNAL_TOPIC.test(topic)) io.to(`sig:${topic}`).emit('signal', { topic }); },
     async close() {
       clearInterval(sweeper);
+      beforeClose.forEach((fn) => fn());
       await new Promise((resolve) => io.close(resolve));
       for (const fn of cleanup) await fn();
     },

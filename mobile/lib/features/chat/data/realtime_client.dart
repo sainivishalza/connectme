@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:socket_io_client/socket_io_client.dart' as io;
 
@@ -67,10 +68,12 @@ class SocketRealtimeClient implements RealtimeClient {
     required this.accessToken,
     required this.api,
     String? url,
+    this.retryAfter = const Duration(seconds: 5),
   }) : _url = url ?? AppConfig.realtimeBase;
 
   final TokenSource accessToken;
   final ApiClient api;
+  final Duration retryAfter; // the first wait after a refusal
   final String _url;
   io.Socket? _socket;
   final _joined = <String>{};
@@ -115,6 +118,8 @@ class SocketRealtimeClient implements RealtimeClient {
     );
     _socket = s;
     s.onConnect((_) {
+      _retry?.cancel();
+      _refusals = 0;
       // Re-join rooms after every (re)connect.
       for (final m in _joined) {
         s.emit('join_match', {'match_id': m});
@@ -140,24 +145,54 @@ class SocketRealtimeClient implements RealtimeClient {
       if (t is String) _signals.add(t);
     });
     s.on('auth_expired', (_) => _reauth());
-    // Only a refusal about the token is fixed by a new token. Any other failure
-    // (relay down, wrong address, no network) is left to the socket's own back-off.
+    // The library retries a lost or unreachable relay by itself, and leaves the
+    // socket active while it does. It gives the socket up when the relay refuses
+    // it or closes it; trying again then is on us. Only a refusal about the token
+    // is helped by a new token.
     s.onConnectError((e) {
-      if (isAuthRefusal(e)) _reauth(reconnect: true);
+      if (isAuthRefusal(e)) {
+        _reauth(reconnect: true);
+      } else if (!s.active) {
+        _retryLater();
+      }
+    });
+    s.onDisconnect((_) {
+      if (!s.active) _retryLater();
     });
     s.connect();
   }
 
   final _reauthGate = ReauthThrottle(const Duration(seconds: 20));
 
+  Timer? _retry;
+  var _refusals = 0;
+
+  /// Tries the relay again, waiting twice as long each time, up to 16 times
+  /// [retryAfter].
+  void _retryLater() {
+    if (_retry?.isActive ?? false) return;
+    _retry = Timer(retryAfter * (1 << min(_refusals++, 4)), () async {
+      final s = _socket;
+      if (s == null || s.active) return;
+      final t = await accessToken();
+      if (t == null || _socket != s) return;
+      s.auth = {'token': t};
+      s.connect();
+    });
+  }
+
   /// Gets a fresh access token and tells the relay (or reconnects with it).
   Future<void> _reauth({bool reconnect = false}) async {
     final s = _socket;
     if (s == null) return;
-    if (!_reauthGate.allow()) return;
-    if (!await api.refresh()) return;
+    // A refused socket that gets no new token now must still be tried later.
+    void giveUpForNow() {
+      if (reconnect) _retryLater();
+    }
+
+    if (!_reauthGate.allow() || !await api.refresh()) return giveUpForNow();
     final t = await accessToken();
-    if (t == null) return;
+    if (t == null) return giveUpForNow();
     if (reconnect) {
       s.auth = {'token': t};
       s.connect();
@@ -222,6 +257,7 @@ class SocketRealtimeClient implements RealtimeClient {
   void dispose() {
     _socket?.dispose();
     _socket = null;
+    _retry?.cancel(); // after dispose, which itself reports a disconnect
     for (final c in [_messages, _typing, _receipts, _closed, _signals]) {
       c.close();
     }

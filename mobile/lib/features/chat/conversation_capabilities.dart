@@ -48,6 +48,7 @@ class ConversationCapabilities {
     required this.showsRiskWarning,
     required this.showsStagedReveal,
     required this.showsRandomCountdown,
+    required this.emptyChatNote,
   });
 
   /// [conv] is null while the conversation list has not loaded; [isGroup] comes
@@ -86,6 +87,9 @@ class ConversationCapabilities {
       showsRiskWarning: direct,
       showsStagedReveal: direct && anonymous,
       showsRandomCountdown: randomChat,
+      emptyChatNote: isGroup
+          ? 'Messages are end-to-end encrypted. Only members of this group can read them.'
+          : 'Messages are end-to-end encrypted. Only the two of you can read them.',
     );
   }
 
@@ -116,4 +120,7 @@ class ConversationCapabilities {
 
   /// "Ends in 8 min" for a Random chat that disappears unless both keep it.
   final bool showsRandomCountdown;
+
+  /// Who can read the chat, said before the first message.
+  final String emptyChatNote;
 }

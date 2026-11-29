@@ -51,6 +51,19 @@ Future<void> _end(WidgetTester t) async {
 void main() {
   const common = ['Search in chat', 'Starred messages', 'Photos and videos', 'Chat theme', 'Play a game', 'Disappearing messages'];
 
+  testWidgets('an empty group chat does not say only two people can read it', (t) async {
+    await _open(t, _conv(group: true, peerRef: null), group: true);
+    expect(find.textContaining('two of you'), findsNothing);
+    expect(find.textContaining('Only members of this group can read them'), findsOneWidget);
+    await _end(t);
+  });
+
+  testWidgets('an empty one-to-one chat still says it is just the two of you', (t) async {
+    await _open(t, _conv());
+    expect(find.textContaining('Only the two of you can read them'), findsOneWidget);
+    await _end(t);
+  });
+
   group('the rows, by kind of conversation', () {
     testWidgets('someone shown in full', (t) async {
       await _open(t, _conv());

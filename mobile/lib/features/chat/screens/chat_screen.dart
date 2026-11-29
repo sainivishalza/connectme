@@ -855,10 +855,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   WidgetsBinding.instance.addPostFrameCallback((_) => _jumpTo(id, msgs));
                 }
                 if (msgs.isEmpty) {
-                  return const EmptyState(
+                  return EmptyState(
                     icon: Icons.lock_outline,
                     title: 'Say hello',
-                    message: 'Messages are end-to-end encrypted. Only the two of you can read them.',
+                    message: _caps.emptyChatNote,
                   );
                 }
                 return RefreshIndicator(

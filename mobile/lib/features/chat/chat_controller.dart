@@ -228,6 +228,17 @@ class ChatController extends AsyncNotifier<ChatState> {
         openedAt: w.openedAt,
       );
 
+  /// A member can post their key after this chat was opened, so a message that
+  /// will not decrypt is tried once more after collecting new keys.
+  Future<Uint8List> _decryptFromGroup(WireMessage w) async {
+    try {
+      return await _sec.decryptGroup(_id, w.senderToken, w.ciphertext);
+    } catch (_) {
+      await _sec.prepareGroup(_id);
+      return _sec.decryptGroup(_id, w.senderToken, w.ciphertext);
+    }
+  }
+
   Future<ChatMessage> _decrypt(WireMessage w) async {
     ChatMessage locked(String why) => ChatMessage(
       id: w.id,
@@ -240,7 +251,7 @@ class ChatController extends AsyncNotifier<ChatState> {
     if (w.fromMe) return locked('Sent from another device');
     try {
       final Uint8List bytes = key.group
-          ? await _sec.decryptGroup(_id, w.senderToken, w.ciphertext)
+          ? await _decryptFromGroup(w)
           : await _sec.decryptDirect(_id, w.ciphertext);
       final p = MessagePayload.decode(bytes);
       if (p == null) return locked('Unsupported message');

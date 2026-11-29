@@ -52,10 +52,11 @@ class RevealTimerBanner extends ConsumerWidget {
         TextButton(key: const Key('reveal_timer_cancel'), onPressed: () => _run(context, ref, () => repo.cancelRevealTimer(conv.id)), child: Text(AppLocalizations.of(context)?.sCancel ?? 'Cancel')),
       ]);
     } else if (rt.needsReply) {
-      body = Row(children: [
-        Expanded(child: Text('They suggest revealing ${revealClock(rt.at)}', key: const Key('reveal_timer_offer'))),
+      // The button drops below the sentence when there is no room beside it.
+      body = Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 8, children: [
+        Text('They suggest revealing ${revealClock(rt.at)}', key: const Key('reveal_timer_offer')),
         TextButton(key: const Key('reveal_timer_no'), onPressed: () => _run(context, ref, () => repo.cancelRevealTimer(conv.id)), child: Text(AppLocalizations.of(context)?.sNotNow ?? 'Not now')),
-        FilledButton.tonal(key: const Key('reveal_timer_yes'), onPressed: () => _run(context, ref, () => repo.proposeRevealTimer(conv.id, 1)), child: Text(AppLocalizations.of(context)?.sAgree ?? 'Agree')),
+        FilledButton.tonal(key: const Key('reveal_timer_yes'), style: FilledButton.styleFrom(minimumSize: const Size(0, 48)), onPressed: () => _run(context, ref, () => repo.proposeRevealTimer(conv.id, 1)), child: Text(AppLocalizations.of(context)?.sAgree ?? 'Agree')),
       ]);
     } else {
       body = Row(children: [

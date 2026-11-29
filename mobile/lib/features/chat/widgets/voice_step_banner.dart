@@ -38,10 +38,13 @@ class VoiceStepBanner extends ConsumerWidget {
     } else if (step.byMe) {
       body = const Text('Waiting for them to agree. You will both hear each other when they do.', key: Key('voice_waiting'));
     } else {
-      body = Row(children: [
-        const Expanded(child: Text('Hear each other\'s voice before photos')),
+      // The button drops below the sentence when there is no room beside it.
+      body = Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 8, children: [
+        const Text('Hear each other\'s voice before photos'),
         FilledButton.tonal(
           key: const Key('voice_step_ask'),
+          // The theme's filled buttons take the full width; beside a sentence it keeps its own.
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
           onPressed: () async {
             final ok = await guarded(context, () => ref.read(discoveryRepositoryProvider).revealVoice(conv.id));
             if (ok) ref.invalidate(conversationsProvider);

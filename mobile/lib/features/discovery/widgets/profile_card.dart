@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/models.dart';
 import '../../../core/providers.dart';
+import '../../../core/theme/spacing.dart';
 import '../../../core/theme/tokens.dart';
 import '../../chat/voice/voice_bubble.dart';
 import '../../hotel_mode/moods.dart';
@@ -18,7 +19,11 @@ import 'photo_carousel.dart';
 /// photo or name; the card says so rather than hiding it, and shows them
 /// behind the light of their mode instead of a grey placeholder.
 class ProfileCard extends StatelessWidget {
-  const ProfileCard({super.key, required this.profile, this.onLike, this.onPass, this.onSuperLike, this.onTap});
+  const ProfileCard({super.key, required this.profile, this.onLike, this.onPass, this.onSuperLike, this.onTap, this.flush = false});
+
+  /// Edge to edge, without the card's own box: the profile detail, where the
+  /// photo is the page.
+  final bool flush;
 
   final PublicProfile profile;
   final VoidCallback? onLike;
@@ -33,23 +38,25 @@ class ProfileCard extends StatelessWidget {
     final light = ModeLight.of(p.anonymous && p.mode == 'open' ? 'incognito' : p.mode);
     return Card(
       clipBehavior: Clip.antiAlias,
+      margin: flush ? EdgeInsets.zero : null,
+      color: flush ? Colors.transparent : null,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Radii.hero),
-        side: BorderSide(color: t.colorScheme.outlineVariant),
+        borderRadius: flush ? BorderRadius.zero : BorderRadius.circular(Radii.hero),
+        side: flush ? BorderSide.none : BorderSide(color: t.colorScheme.outlineVariant),
       ),
       child: InkWell(
         onTap: onTap,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _Stage(profile: p, light: light),
+            _Stage(profile: p, light: light, tall: flush),
             Padding(
-              padding: const EdgeInsets.fromLTRB(22, 16, 22, 18),
+              padding: const EdgeInsets.all(Space.screen),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(children: [
-                    Flexible(child: Text(p.title, style: t.textTheme.headlineMedium, overflow: TextOverflow.ellipsis)),
+                    Flexible(child: Text(p.title, style: t.textTheme.headlineLarge, overflow: TextOverflow.ellipsis)),
                     if (p.idVerified) ...[const SizedBox(width: 8), const VerifiedBadge()],
                     if (p.charmLevel >= 2) ...[const SizedBox(width: 8), CharmBadge(level: p.charmLevel)],
                     if (p.vip) ...[
@@ -57,8 +64,8 @@ class ProfileCard extends StatelessWidget {
                       Icon(Icons.workspace_premium, color: t.colorScheme.tertiary, size: 24),
                     ],
                   ]),
-                  const SizedBox(height: 10),
-                  Wrap(spacing: 8, runSpacing: 8, children: [
+                  const SizedBox(height: Space.x2),
+                  Wrap(spacing: Space.x3, runSpacing: Space.x2, children: [
                     if (p.quizMatch > 0) QuizMatchBadge(percent: p.quizMatch),
                     if (p.age != null) _Fact(icon: Icons.cake_outlined, text: '${p.age}'),
                     if (p.distance.isNotEmpty) _Fact(icon: Icons.near_me_outlined, text: p.distance),
@@ -73,26 +80,29 @@ class ProfileCard extends StatelessWidget {
                         visualDensity: VisualDensity.compact,
                       ),
                   ]),
-                  if (p.intro.isNotEmpty) ...[const SizedBox(height: 16), Text(p.intro, style: t.textTheme.bodyLarge)],
+                  if (p.intro.isNotEmpty) ...[const SizedBox(height: Space.x4), Text(p.intro, style: t.textTheme.bodyLarge)],
                   if (p.details != null && p.details!.facts.isNotEmpty) ...[
-                    const SizedBox(height: 14),
+                    const SizedBox(height: Space.x5),
                     DetailChips(key: const Key('detail_chips'), facts: p.details!.facts),
                   ],
-                  for (final pr in p.prompts) ...[const SizedBox(height: 12), PromptBlock(prompt: pr)],
-                  if (p.voiceIntroS > 0 && !p.anonymous) ...[const SizedBox(height: 12), _VoiceIntro(profile: p)],
+                  for (final pr in p.prompts) ...[const SizedBox(height: Space.x5), PromptBlock(prompt: pr)],
+                  if (p.voiceIntroS > 0 && !p.anonymous) ...[const SizedBox(height: Space.x4), _VoiceIntro(profile: p)],
                   if (p.reelS > 0 && !p.anonymous) _ReelButton(profile: p),
                   if (p.chapters > 0 && !p.anonymous) _ChaptersButton(profile: p),
                   if (p.bio.isNotEmpty && p.bio.trim() != p.intro.trim()) ...[
-                    const SizedBox(height: 8),
+                    const SizedBox(height: Space.x4),
                     Text(p.bio, maxLines: 3, overflow: TextOverflow.ellipsis, style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
                   ],
-                  if (p.mood.isNotEmpty) ...[const SizedBox(height: 10), Align(alignment: Alignment.centerLeft, child: StatusPill(text: p.mood))],
+                  if (p.mood.isNotEmpty) ...[const SizedBox(height: Space.x4), Align(alignment: Alignment.centerLeft, child: StatusPill(text: p.mood))],
                   if (p.tags.isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    Wrap(spacing: 8, runSpacing: 8, children: [for (final tag in p.tags) Chip(label: Text(tag), visualDensity: VisualDensity.compact)]),
+                    const SizedBox(height: Space.x5),
+                    Wrap(spacing: Space.x2, runSpacing: Space.x2, children: [
+                      for (final tag in p.tags)
+                        Chip(label: Text(tag), backgroundColor: Colors.transparent, side: BorderSide(color: t.colorScheme.outlineVariant), visualDensity: VisualDensity.compact),
+                    ]),
                   ],
                   if (onLike != null || onPass != null || onSuperLike != null) ...[
-                    const SizedBox(height: 18),
+                    const SizedBox(height: Space.x6),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       crossAxisAlignment: CrossAxisAlignment.center,
@@ -100,7 +110,7 @@ class ProfileCard extends StatelessWidget {
                         if (onPass != null) RoundAction(key: const Key('pass'), tooltip: 'Pass', icon: Icons.close, size: 56, onPressed: onPass!),
                         if (onSuperLike != null)
                           RoundAction(
-                              key: const Key('superlike'), tooltip: 'Super Like', icon: Icons.star_rounded, size: 56, onPressed: onSuperLike!, accent: t.colorScheme.tertiary),
+                              key: const Key('superlike'), tooltip: 'Super Like', icon: Icons.star_rounded, size: 56, onPressed: onSuperLike!),
                         if (onLike != null) RoundAction(key: const Key('like'), tooltip: 'Like', icon: Icons.favorite, size: 72, onPressed: onLike!, filled: true),
                       ],
                     ),
@@ -118,7 +128,8 @@ class ProfileCard extends StatelessWidget {
 /// The top of the card: the photo when the server allows one, otherwise the
 /// light of the person's mode with their avatar or veil.
 class _Stage extends StatelessWidget {
-  const _Stage({required this.profile, required this.light});
+  const _Stage({required this.profile, required this.light, this.tall = false});
+  final bool tall;
   final PublicProfile profile;
   final ModeLight light;
 
@@ -128,15 +139,21 @@ class _Stage extends StatelessWidget {
     final hasPhotos = p.photos.isNotEmpty;
     // Short screens get a shorter stage so Like and Pass stay within reach.
     final compact = MediaQuery.sizeOf(context).height < 760;
-    return SizedBox(
-      height: hasPhotos ? (compact ? 320 : 420) : (compact ? 112 : 150),
-      child: PhotoCarousel(
-        profile: p,
-        child: Stack(children: [
-          Positioned(top: p.photos.length > 1 ? 26 : 14, left: 14, child: _ModeBadge(light: light)),
-        ]),
-      ),
-    );
+    Widget photos(double height) => SizedBox(
+          key: const Key('profile_stage'),
+          height: height,
+          child: PhotoCarousel(
+            profile: p,
+            child: Stack(children: [
+              Positioned(top: p.photos.length > 1 ? 24 : 16, left: 16, child: _ModeBadge(light: light)),
+            ]),
+          ),
+        );
+    if (!hasPhotos) return photos(compact ? 112 : 150);
+    if (!tall) return photos(compact ? 320 : 420);
+    // 4:5, as DESIGN.md asks of a profile photo, but never more than the screen can hold.
+    final screen = MediaQuery.sizeOf(context).height;
+    return LayoutBuilder(builder: (context, box) => photos((box.maxWidth * 1.25).clamp(240.0, screen * 0.7)));
   }
 }
 

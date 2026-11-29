@@ -26,13 +26,17 @@ Future<void> showProfileSheet(BuildContext context, PublicProfile profile, {Widg
           child: ListView(
             key: const Key('profile_sheet'),
             controller: scroll,
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+            padding: const EdgeInsets.only(bottom: 24),
             children: [
-              ProfileCard(profile: profile),
-              if (!profile.anonymous) ...[const SizedBox(height: 12), FollowButton(profile: profile)],
-              if (actions != null) ...[const SizedBox(height: 12), actions],
-              const SizedBox(height: 8),
-              SafetyRows(profile: profile),
+              ProfileCard(profile: profile, flush: true),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  if (!profile.anonymous) ...[FollowButton(profile: profile), const SizedBox(height: 20)],
+                  if (actions != null) ...[actions, const SizedBox(height: 20)],
+                  SafetyRows(profile: profile),
+                ]),
+              ),
             ],
           ),
         ),
@@ -77,7 +81,7 @@ class _LikeWithNoteState extends State<LikeWithNote> {
     final t = Theme.of(context);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Say something with your like', style: t.textTheme.titleSmall),
           if (widget.profile.prompts.isNotEmpty || widget.profile.photos.isNotEmpty) ...[
@@ -101,6 +105,11 @@ class _LikeWithNoteState extends State<LikeWithNote> {
             alignment: Alignment.centerRight,
             child: FilledButton.icon(
               key: const Key('send_like_note'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 48),
+                backgroundColor: t.colorScheme.secondary,
+                foregroundColor: t.colorScheme.onSecondary,
+              ),
               onPressed: _text.text.trim().isEmpty && _about.isEmpty ? null : () => widget.onSend(_text.text.trim(), _about),
               icon: const Icon(Icons.favorite),
               label: Text(AppLocalizations.of(context)?.sSendLike ?? 'Send like'),

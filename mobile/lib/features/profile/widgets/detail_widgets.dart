@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/models.dart';
+import '../../../core/theme/tokens.dart';
 
 IconData detailIcon(DetailIcon i) => switch (i) {
       DetailIcon.goal => Icons.favorite_border,
@@ -30,11 +31,11 @@ class DetailChips extends StatelessWidget {
       for (final f in facts)
         DecoratedBox(
           decoration: BoxDecoration(
-            color: t.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
-            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: t.colorScheme.outlineVariant),
+            borderRadius: BorderRadius.circular(Radii.pill),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(detailIcon(f.icon), size: 16, color: t.colorScheme.onSurfaceVariant),
               const SizedBox(width: 6),
@@ -56,14 +57,12 @@ class PromptBlock extends StatelessWidget {
     final t = Theme.of(context);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: t.colorScheme.primaryContainer.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(16),
-      ),
+      // A line above, not a box: the words are the content.
+      padding: const EdgeInsets.only(top: 16),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: t.colorScheme.outlineVariant))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(prompt.prompt, style: t.textTheme.labelMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         Text(prompt.answer, style: t.textTheme.titleMedium),
       ]),
     );

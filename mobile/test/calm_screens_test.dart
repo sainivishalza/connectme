@@ -7,6 +7,7 @@ import 'package:connectme/core/models.dart';
 import 'package:connectme/core/providers.dart';
 import 'package:connectme/core/router/app_shell.dart';
 import 'package:connectme/core/theme/app_theme.dart';
+import 'package:connectme/core/theme/tokens.dart';
 import 'package:connectme/features/discovery/screens/discover_screen.dart';
 import 'package:connectme/features/discovery/widgets/deck_actions.dart';
 import 'package:connectme/features/discovery/widgets/deck_card.dart';
@@ -166,6 +167,41 @@ void main() {
     final title = t.widget<Text>(find.byKey(const Key('match_title')));
     expect(title.data, "It's a match");
     expect(title.style!.fontWeight, FontWeight.w400);
+  });
+
+  group('one accent, no gradients', () {
+    testWidgets('Like wears the accent', (t) async {
+      await t.pumpWidget(MaterialApp(theme: AppTheme.light(), home: Scaffold(body: DeckActions(onRewind: () {}, onPass: () {}, onSuperLike: () {}, onLike: () {}))));
+      final fills = _decorations(t, find.byKey(const Key('like'))).map((d) => d.color).toList();
+      expect(fills, contains(_scheme.secondary));
+    });
+
+    testWidgets('the open tab wears a soft tint of the same accent', (t) async {
+      await t.pumpWidget(MaterialApp(theme: AppTheme.light(), home: Scaffold(bottomNavigationBar: PillNav(index: 0, onSelect: (_) {}))));
+      final selected = t.widget<AnimatedContainer>(find.descendant(of: find.byKey(const Key('nav_item_0')), matching: find.byType(AnimatedContainer))).decoration! as BoxDecoration;
+      expect(selected.color, _scheme.secondaryContainer);
+    });
+
+    testWidgets("an avatar's ring and veil are flat colours", (t) async {
+      await t.pumpWidget(ProviderScope(child: MaterialApp(theme: AppTheme.light(), home: const Scaffold(body: Avatar(name: '', anonymous: true, mode: 'incognito')))));
+      final all = _decorations(t, find.byType(Avatar)).toList();
+      expect(all, isNotEmpty);
+      for (final d in all) {
+        expect(d.gradient, isNull);
+      }
+      expect(all.map((d) => d.color), containsAll([ModeLight.dusk.solid, ModeLight.dusk.start]));
+    });
+
+    testWidgets("a card's edge is the same colour as its mode's ring", (t) async {
+      await _card(t, person('a', 'Maya'));
+      final edge = t.widget<DecoratedBox>(find.byKey(const Key('deck_edge'))).decoration as BoxDecoration;
+      expect((edge.border! as Border).top.color, ModeLight.daylight.solid);
+    });
+
+    testWidgets('a hidden person is explained once on their card', (t) async {
+      await _card(t, person('a', '')..['anonymous'] = true);
+      expect(find.textContaining('until you both reveal'), findsOneWidget);
+    });
   });
 
   group('the welcome', () {

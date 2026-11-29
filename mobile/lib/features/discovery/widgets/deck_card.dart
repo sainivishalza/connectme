@@ -53,6 +53,7 @@ class DeckCard extends StatelessWidget {
         child: PhotoCarousel(
           profile: p,
           onCenterTap: onOpen,
+          hiddenNote: false, // the card says it under the name
           child: Stack(fit: StackFit.expand, children: [
             // A long, soft fade so text is legible over any photo, light or dark.
             if (onPhoto)
@@ -75,7 +76,7 @@ class DeckCard extends StatelessWidget {
                 key: const Key('deck_edge'),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(Radii.hero),
-                  border: Border.all(color: light.start.withValues(alpha: 0.7), width: 1.5),
+                  border: Border.all(color: light.solid, width: 1.5),
                 ),
               ),
             ),

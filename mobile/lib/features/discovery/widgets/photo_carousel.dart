@@ -10,12 +10,15 @@ import '../../../shared/widgets/skeleton.dart';
 /// for the previous one. When the server sends no photo (anonymous profiles, or
 /// none uploaded) it shows a quiet veil; the person's mode is on their avatar ring.
 class PhotoCarousel extends ConsumerStatefulWidget {
-  const PhotoCarousel({super.key, required this.profile, this.onCenterTap, this.child});
+  const PhotoCarousel({super.key, required this.profile, this.onCenterTap, this.child, this.hiddenNote = true});
 
   final PublicProfile profile;
 
   /// Tapping the middle of the photo (not an edge) does this.
   final VoidCallback? onCenterTap;
+
+  /// False when [child] already says why there is no face to see.
+  final bool hiddenNote;
 
   /// Drawn on top of the photo (name, chips, stamps).
   final Widget? child;
@@ -78,7 +81,7 @@ class _PhotoCarouselState extends ConsumerState<PhotoCarousel> {
             // Held in the upper part of the card, so it never sits behind the name and the pills.
             Align(alignment: const Alignment(0, -0.42), child: Avatar(name: p.displayName, anonymous: p.anonymous, radius: 46, mode: p.mode)),
           ],
-          if (p.anonymous && !hasPhotos)
+          if (p.anonymous && !hasPhotos && widget.hiddenNote)
             Positioned(
               left: 22,
               right: 22,

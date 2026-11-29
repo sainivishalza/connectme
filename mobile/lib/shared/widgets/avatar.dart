@@ -33,10 +33,10 @@ class Avatar extends ConsumerWidget {
     final light = mode == null ? null : ModeLight.of(mode!);
     Widget fallback() {
       if (anonymous) {
-        // A veil, not a grey placeholder: the mode's light with a closed eye.
+        // A veil, not a grey placeholder: the mode's colour with a closed eye.
         final v = light ?? ModeLight.dusk;
         return DecoratedBox(
-          decoration: BoxDecoration(shape: BoxShape.circle, gradient: v.gradient),
+          decoration: BoxDecoration(shape: BoxShape.circle, color: v.start),
           child: SizedBox.expand(child: Icon(Icons.visibility_off_outlined, size: radius * 0.9, color: v.ink)),
         );
       }
@@ -63,7 +63,7 @@ class Avatar extends ConsumerWidget {
     final ring = (radius * 0.08).clamp(2.0, 4.0);
     return Container(
       padding: EdgeInsets.all(ring),
-      decoration: BoxDecoration(shape: BoxShape.circle, gradient: light.gradient),
+      decoration: BoxDecoration(shape: BoxShape.circle, color: light.solid),
       child: Container(
         padding: const EdgeInsets.all(2.5),
         decoration: BoxDecoration(shape: BoxShape.circle, color: scheme.surface),

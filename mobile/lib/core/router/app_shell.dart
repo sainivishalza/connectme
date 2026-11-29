@@ -120,7 +120,7 @@ class _NavItem extends StatelessWidget {
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
           decoration: BoxDecoration(
-            color: selected ? ModeLight.daylight.start : Colors.transparent,
+            color: selected ? Theme.of(context).colorScheme.secondaryContainer : Colors.transparent,
             borderRadius: BorderRadius.circular(Radii.pill),
           ),
           alignment: Alignment.center,
@@ -132,11 +132,11 @@ class _NavItem extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 22, color: selected ? ModeLight.daylight.ink : Colors.white.withValues(alpha: 0.84)),
+                Icon(icon, size: 22, color: selected ? Theme.of(context).colorScheme.onSecondaryContainer : Colors.white.withValues(alpha: 0.84)),
                 const SizedBox(height: 2),
                 FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(label, maxLines: 1, style: TextStyle(fontSize: 11, height: 1.1, fontWeight: selected ? FontWeight.w600 : FontWeight.w500, color: selected ? ModeLight.daylight.ink : Colors.white.withValues(alpha: 0.84))),
+                  child: Text(label, maxLines: 1, style: TextStyle(fontSize: 11, height: 1.1, fontWeight: selected ? FontWeight.w600 : FontWeight.w500, color: selected ? Theme.of(context).colorScheme.onSecondaryContainer : Colors.white.withValues(alpha: 0.84))),
                 ),
               ],
             ),

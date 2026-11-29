@@ -18,7 +18,7 @@ class DeckActions extends StatelessWidget {
       _Round(key: const Key('rewind'), tooltip: 'Rewind', icon: Icons.replay, size: 56, color: t.colorScheme.onSurfaceVariant, onPressed: onRewind),
       _Round(key: const Key('pass'), tooltip: 'Pass', icon: Icons.close, size: 56, color: t.colorScheme.onSurfaceVariant, onPressed: onPass),
       _Round(key: const Key('superlike'), tooltip: 'Super Like', icon: Icons.star_outline_rounded, size: 56, color: t.colorScheme.onSurface, onPressed: onSuperLike),
-      _Round(key: const Key('like'), tooltip: 'Like', icon: Icons.favorite, size: 72, color: t.colorScheme.onPrimary, filled: true, strong: true, onPressed: onLike),
+      _Round(key: const Key('like'), tooltip: 'Like', icon: Icons.favorite, size: 72, color: t.colorScheme.onSecondary, filled: true, strong: true, onPressed: onLike),
     ]);
   }
 }
@@ -43,7 +43,7 @@ class _Round extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: filled ? t.colorScheme.primary : t.colorScheme.surfaceContainerLow,
+        color: filled ? t.colorScheme.secondary : t.colorScheme.surfaceContainerLow,
         border: filled ? null : Border.all(color: t.colorScheme.outlineVariant),
       ),
       child: IconButton(

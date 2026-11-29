@@ -5,6 +5,7 @@ import 'package:connectme/core/network/api_client.dart';
 import 'package:connectme/features/chat/chat_controller.dart';
 import 'package:connectme/features/chat/crypto/secret_store.dart';
 import 'package:connectme/features/chat/data/chat_models.dart';
+import 'package:connectme/features/chat/data/chat_seen.dart';
 import 'package:connectme/features/chat/data/chat_repository.dart';
 import 'package:connectme/features/chat/data/chat_security.dart';
 import 'package:connectme/features/chat/chat_providers.dart';
@@ -180,6 +181,7 @@ void main() {
       chatRepositoryProvider.overrideWithValue(failing),
       chatSecurityProvider.overrideWithValue(ChatSecurity(crypto: rig.aliceCrypto, repo: failing, secrets: MemorySecretStore(), ns: 'alice')),
       messageCacheProvider.overrideWithValue(rig.cache),
+      chatSeenProvider.overrideWithValue(ChatSeen(MemorySecretStore(), 'alice')),
       realtimeProvider.overrideWithValue(rig.rt),
     ]);
     addTearDown(c2.dispose);

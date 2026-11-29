@@ -16,21 +16,22 @@ class PinBar extends StatelessWidget {
     final t = Theme.of(context);
     return Material(
       key: const Key('pin_bar'),
-      color: t.colorScheme.secondaryContainer,
+      color: t.colorScheme.surfaceContainerLow,
+      shape: Border(bottom: BorderSide(color: t.colorScheme.outlineVariant)),
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
+          padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
           child: Row(
             children: [
-              Icon(Icons.push_pin, size: 18, color: t.colorScheme.onSecondaryContainer),
-              const SizedBox(width: 10),
+              Icon(Icons.push_pin, size: 18, color: t.colorScheme.onSurfaceVariant),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   excerpt.isEmpty ? 'Pinned message' : excerpt,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSecondaryContainer),
+                  style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant),
                 ),
               ),
               IconButton(key: const Key('pin_close'), tooltip: 'Unpin', visualDensity: VisualDensity.compact, onPressed: onClose, icon: const Icon(Icons.close, size: 18)),

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/spacing.dart';
 import '../../../core/theme/tokens.dart';
 import '../data/chat_models.dart';
 import '../voice/voice_bubble.dart';
@@ -111,10 +112,7 @@ class MessageBubble extends StatelessWidget {
             Flexible(
               child: Text(
                 message.text,
-                style: TextStyle(
-                  color: fg.withValues(alpha: 0.7),
-                  fontStyle: FontStyle.italic,
-                ),
+                style: TextStyle(color: fg.withValues(alpha: 0.7)),
               ),
             ),
           ],
@@ -145,8 +143,8 @@ class MessageBubble extends StatelessWidget {
           maxWidth: MediaQuery.of(context).size.width * 0.78,
         ),
         // Messages in a run sit close; a new run gets more room.
-        margin: EdgeInsets.only(top: joinsPrevious ? 1.5 : 5, bottom: joinsNext ? 1.5 : 5),
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+        margin: EdgeInsets.only(top: joinsPrevious ? 2 : Space.x1, bottom: joinsNext ? 2 : Space.x1),
+        padding: const EdgeInsets.symmetric(horizontal: Space.x4, vertical: Space.x2),
         decoration: BoxDecoration(
           color: mine ? ModeLight.daylight.start : bg,
           // The side the bubble leans on keeps small corners where it joins its
@@ -170,7 +168,7 @@ class MessageBubble extends StatelessWidget {
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(Icons.forward, size: 13, color: fg.withValues(alpha: 0.7)),
                     const SizedBox(width: 3),
-                    Text('Forwarded', key: const Key('forwarded_label'), style: TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: fg.withValues(alpha: 0.75))),
+                    Text('Forwarded', key: const Key('forwarded_label'), style: TextStyle(fontSize: 11, color: fg.withValues(alpha: 0.75))),
                   ]),
                 ),
               ),
@@ -191,7 +189,7 @@ class MessageBubble extends StatelessWidget {
                 if (message.edited)
                   Padding(
                     padding: const EdgeInsets.only(right: 4),
-                    child: Text('edited', key: const Key('edited_label'), style: TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: fg.withValues(alpha: 0.75))),
+                    child: Text('edited', key: const Key('edited_label'), style: TextStyle(fontSize: 11, color: fg.withValues(alpha: 0.75))),
                   ),
                 Text(
                   _time(message.createdAt),

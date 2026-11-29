@@ -35,6 +35,7 @@ Live streams and audio rooms (`internal/live`, `internal/audio`) exist in code b
 | GET | `/chat/keys/count` | user | user | 300 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | GET | `/chat/keys/{matchID}` | user | user | 60 | reviewed: chat.participant(), then only the OTHER party's key bundle; consumes one one-time prekey per call (see audit: prekey drain) |
 | POST | `/chat/keys` | user | user | 20 | n/a: acts on the caller's own data (user id comes from the signed token) |
+| GET | `/chat/latest` | user | user | 600 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | GET | `/chat/matches/{id}/access` | user | user | 600 | reviewed: chat.participant(): party to an unexpired matched match, or member of a matched group pair; neither user banned; else 404 |
 | POST | `/chat/matches/{id}/media` | user | user | 30 | reviewed: chat.participant(): party to an unexpired matched match, or member of a matched group pair; neither user banned; else 404 |
 | DELETE | `/chat/matches/{id}/messages/{mid}` | user | user | 120 | reviewed: chat.participant(): party to an unexpired matched match, or member of a matched group pair; neither user banned; else 404 |

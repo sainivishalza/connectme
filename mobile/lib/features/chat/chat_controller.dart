@@ -383,8 +383,23 @@ class ChatController extends AsyncNotifier<ChatState> {
     );
   }
 
+  /// Remembers on this phone what has been shown, for the chat list's unread
+  /// marks. It happens whatever the read-receipt setting: nothing is sent.
+  Future<void> _markSeen(List<ChatMessage> msgs) async {
+    final seen = ref.read(chatSeenProvider);
+    String? newest;
+    for (final m in msgs) {
+      if (!m.fromMe && (newest == null || m.id.compareTo(newest) > 0)) newest = m.id;
+    }
+    if (seen == null || newest == null) return;
+    await seen.mark(_id, newest);
+    if (ref.mounted) ref.invalidate(chatNewsProvider);
+  }
+
   Future<void> _markRead([List<ChatMessage>? msgs]) async {
     try {
+      await _markSeen(msgs ?? state.value?.messages ?? const []);
+      if (!ref.mounted) return;
       if (!ref.read(chatPrivacyProvider).receipts) {
         // Receipts are off. The one exception: a disappearing timer starts when a
         // message is read, so those still have to be marked or they would never go.

@@ -55,8 +55,9 @@ class VoiceStepBanner extends ConsumerWidget {
     }
     return Material(
       key: const Key('voice_step'),
-      color: t.colorScheme.secondaryContainer,
-      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10), child: SizedBox(width: double.infinity, child: body)),
+      color: t.colorScheme.surfaceContainerLow,
+      shape: Border(bottom: BorderSide(color: t.colorScheme.outlineVariant)),
+      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), child: SizedBox(width: double.infinity, child: body)),
     );
   }
 }

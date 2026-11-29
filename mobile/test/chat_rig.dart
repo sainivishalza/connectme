@@ -10,6 +10,7 @@ import 'package:connectme/features/chat/crypto/secret_store.dart';
 import 'package:connectme/features/chat/data/chat_models.dart';
 import 'package:connectme/features/chat/data/chat_repository.dart';
 import 'package:connectme/features/chat/data/chat_security.dart';
+import 'package:connectme/features/chat/data/chat_seen.dart';
 import 'package:connectme/features/chat/data/message_cache.dart';
 import 'package:connectme/features/chat/data/realtime_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -190,6 +191,7 @@ class Rig {
       chatRepositoryProvider.overrideWithValue(server),
       chatSecurityProvider.overrideWithValue(ChatSecurity(crypto: alice, repo: server, secrets: secrets, ns: 'alice')),
       messageCacheProvider.overrideWithValue(cache),
+      chatSeenProvider.overrideWithValue(ChatSeen(secrets, 'alice')),
       secretStoreProvider.overrideWithValue(secrets),
       realtimeProvider.overrideWithValue(rt),
       ...overrides,

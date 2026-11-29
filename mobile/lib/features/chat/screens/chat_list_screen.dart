@@ -30,20 +30,21 @@ class _Heading extends _Row {
 }
 
 class _Chat extends _Row {
-  _Chat(this.c);
+  _Chat(this.c, {this.unread = false});
   final Conversation c;
+  final bool unread;
 }
 
 /// Splits conversations into the rows above. A conversation has "started" when
 /// this device holds a message of it ([startedIds]); groups always count as started.
-List<Object> chatRows(List<Conversation> all, Set<String> startedIds) {
+List<Object> chatRows(List<Conversation> all, Set<String> startedIds, {Set<String> unread = const {}}) {
   bool isNew(Conversation c) => !c.isGroup && !startedIds.contains(c.id);
   final fresh = [for (final c in all) if (isNew(c)) c];
   final started = [for (final c in all) if (!isNew(c)) c];
   return [
     if (fresh.isNotEmpty) _NewMatches(fresh),
     if (fresh.isNotEmpty && started.isNotEmpty) _Heading('Messages'),
-    for (final c in started) _Chat(c),
+    for (final c in started) _Chat(c, unread: unread.contains(c.id)),
   ];
 }
 
@@ -62,7 +63,9 @@ String? chatEndsIn(Conversation c, DateTime now) {
 final chatRowsProvider = FutureProvider.autoDispose<List<Object>>((ref) async {
   final all = await ref.watch(conversationsProvider.future);
   final started = await ref.watch(startedChatsProvider.future);
-  return chatRows(all, started);
+  final news = await ref.watch(chatNewsProvider.future);
+  // A message waiting on the server starts a chat too, before this phone holds it.
+  return chatRows(all, {...started, ...news.incoming}, unread: news.unread);
 });
 
 class ChatListScreen extends ConsumerWidget {
@@ -111,7 +114,7 @@ class ChatListScreen extends ConsumerWidget {
                 padding: const EdgeInsets.only(top: Space.x2),
                 child: Text(text, style: Theme.of(context).textTheme.titleMedium),
               ),
-            _Chat(:final c) => _ConversationTile(c: c),
+            _Chat(:final c, :final unread) => _ConversationTile(c: c, unread: unread),
             _ => const SizedBox.shrink(),
           },
         ),
@@ -132,15 +135,11 @@ class _NewMatchesStrip extends StatelessWidget {
       Row(children: [
         Flexible(child: Text('New matches', maxLines: 1, overflow: TextOverflow.ellipsis, style: t.textTheme.titleMedium)),
         const SizedBox(width: Space.x2),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-          decoration: BoxDecoration(color: t.colorScheme.secondary, borderRadius: BorderRadius.circular(Radii.pill)),
-          child: Text('${people.length}', style: t.textTheme.labelSmall?.copyWith(color: t.colorScheme.onSecondary, fontWeight: FontWeight.w600)),
-        ),
+        Text('${people.length}', style: t.textTheme.titleMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
       ]),
       const SizedBox(height: Space.x3),
       SizedBox(
-        height: 74 + MediaQuery.textScalerOf(context).scale(20),
+        height: 76 + MediaQuery.textScalerOf(context).scale(20),
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           itemCount: people.length,
@@ -164,7 +163,7 @@ class _NewMatchesStrip extends StatelessWidget {
                       child: Avatar(name: c.title, photoPath: c.photoPath, anonymous: c.anonymous, radius: 28),
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: Space.x2),
                   // Shrinks a little rather than cutting a name like "Anonymous" short.
                   FittedBox(fit: BoxFit.scaleDown, child: Text(c.title, maxLines: 1, style: t.textTheme.labelMedium)),
                 ]),
@@ -178,56 +177,60 @@ class _NewMatchesStrip extends StatelessWidget {
   }
 }
 
-/// One conversation: a hairline card with the avatar, the name and the latest
-/// line. A chat that ends on its own says when.
+/// One conversation: the face, the name and one line, on a hairline. An unread
+/// one is the only row with weight and the accent. A chat that ends on its own
+/// says when.
 class _ConversationTile extends StatelessWidget {
-  const _ConversationTile({required this.c});
+  const _ConversationTile({required this.c, required this.unread});
   final Conversation c;
+  final bool unread;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final cs = t.colorScheme;
     final ends = chatEndsIn(c, DateTime.now());
-    return Container(
-      margin: const EdgeInsets.only(bottom: Space.x3),
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(Radii.card),
-        border: Border.all(color: cs.outlineVariant),
-      ),
+    // Messages are encrypted, so the list has no line of them to show.
+    final about = c.subtitle.trim().isNotEmpty ? c.subtitle : (c.isGroup ? 'Open the group chat' : 'Open to read your messages');
+    return DecoratedBox(
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: cs.outlineVariant))),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(Radii.card),
-        clipBehavior: Clip.antiAlias,
         child: ListTile(
           key: ValueKey(c.id),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          contentPadding: const EdgeInsets.symmetric(vertical: Space.x2),
           leading: c.isGroup
-              ? CircleAvatar(radius: 26, backgroundColor: cs.primaryContainer, child: Icon(Icons.groups, color: cs.onPrimaryContainer))
+              ? CircleAvatar(radius: 26, backgroundColor: cs.surfaceContainerHighest, child: Icon(Icons.groups, color: cs.onSurfaceVariant))
               : Avatar(name: c.title, photoPath: c.photoPath, anonymous: c.anonymous),
-          title: Text(c.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          title: Text(c.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.textTheme.titleMedium?.copyWith(fontWeight: unread ? FontWeight.w600 : FontWeight.w500)),
           subtitle: Padding(
-            padding: const EdgeInsets.only(top: 2),
+            padding: const EdgeInsets.only(top: Space.x1),
             child: Text(
-              // Messages are encrypted, so the list has no line of them to show.
-              c.subtitle.trim().isNotEmpty ? c.subtitle : (c.isGroup ? 'Open the group chat' : 'Open to read your messages'),
+              unread ? 'New activity' : about,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: t.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+              style: t.textTheme.bodyMedium?.copyWith(
+                color: unread ? cs.onSurface : cs.onSurfaceVariant,
+                fontWeight: unread ? FontWeight.w600 : null,
+              ),
             ),
           ),
-          trailing: ends == null
-              ? Icon(Icons.chevron_right, color: cs.onSurfaceVariant)
-              : ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 96),
-                  child: Container(
-                    key: const Key('chat_ends'),
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(color: cs.errorContainer.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(Radii.card)),
-                    child: Text(ends, textAlign: TextAlign.center, style: t.textTheme.labelSmall?.copyWith(color: cs.onSurface)),
-                  ),
-                ),
+          trailing: ends == null && !unread
+              ? null
+              : Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (ends != null)
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 96),
+                      child: Text(ends, key: const Key('chat_ends'), textAlign: TextAlign.end, style: t.textTheme.labelMedium?.copyWith(color: cs.onSurfaceVariant)),
+                    ),
+                  if (unread) ...[
+                    const SizedBox(width: Space.x2),
+                    Semantics(
+                      label: 'Unread',
+                      child: Container(key: Key('unread_${c.id}'), width: 8, height: 8, decoration: BoxDecoration(color: cs.secondary, shape: BoxShape.circle)),
+                    ),
+                  ],
+                ]),
           onTap: () => context.push('/chats/${c.id}?group=${c.isGroup ? 1 : 0}'),
         ),
       ),

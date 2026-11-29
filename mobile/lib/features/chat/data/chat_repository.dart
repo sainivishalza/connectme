@@ -6,6 +6,7 @@ import '../../../core/models.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/providers.dart';
 import 'chat_models.dart';
+import 'chat_seen.dart';
 
 /// Raw server message (ciphertext still encrypted).
 class WireMessage {
@@ -129,6 +130,10 @@ class ChatRepository {
     ),
   );
 
+  /// The newest message the other person sent, per conversation. Ids only.
+  Future<List<LatestIncoming>> latest() async =>
+      listOf((await _api.getMap('/chat/latest'))['latest'], LatestIncoming.fromJson);
+
   Future<void> markRead(String convId) =>
       _api.post('/chat/matches/$convId/read');
   Future<void> unsendMessage(String convId, String messageId) =>
@@ -162,7 +167,7 @@ class ChatRepository {
         Conversation(
           id: g.id,
           title: g.other.name,
-          subtitle: '${g.other.activityName}, group date',
+          subtitle: ['Group date', g.other.activityName].where((s) => s.isNotEmpty).join(', '),
           isGroup: true,
         ),
       for (final m in matches)
@@ -171,7 +176,8 @@ class ChatRepository {
           title: m.profile.title,
           subtitle: [
             if (m.compatScore != null) '${m.compatScore}% match',
-            m.profile.anonymous ? 'Anonymous, ${m.mode}' : m.profile.intro,
+            // The title already says "Anonymous": this line says where you met.
+            m.profile.anonymous ? _matchIn(m.mode) : m.profile.intro,
           ].where((s) => s.isNotEmpty).join(', '),
           isGroup: false,
           anonymous: m.profile.anonymous,
@@ -189,6 +195,9 @@ class ChatRepository {
     ];
   }
 }
+
+/// "Hotel match", from the mode a match was made in.
+String _matchIn(String mode) => mode.isEmpty ? 'Anonymous match' : '${mode[0].toUpperCase()}${mode.substring(1)} match';
 
 final chatRepositoryProvider = Provider<ChatRepository>(
   (ref) => ChatRepository(ref.watch(apiClientProvider)),

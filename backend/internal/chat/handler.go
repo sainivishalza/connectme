@@ -29,6 +29,7 @@ func Routes(svc *Service, rdb *redis.Client, secret []byte) http.Handler {
 	r.With(lim("read", 300, 15*time.Minute)).Get("/keys/count", h.prekeyCount)
 	r.With(lim("fetchkeys", 60, time.Hour)).Get("/keys/{matchID}", h.fetchKeys)
 
+	r.With(lim("read", 600, 15*time.Minute)).Get("/latest", h.latest)
 	r.With(lim("read", 600, 15*time.Minute)).Get("/matches/{id}/access", h.access)
 	r.With(lim("read", 600, 15*time.Minute)).Get("/matches/{id}/messages", h.list)
 	r.With(small, lim("send", 30, time.Minute)).Post("/matches/{id}/messages", h.send)
@@ -101,6 +102,15 @@ func (h *Handler) fetchKeys(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	middleware.WriteJSON(w, http.StatusOK, b)
+}
+
+func (h *Handler) latest(w http.ResponseWriter, r *http.Request) {
+	l, err := h.svc.Latest(r.Context(), uid(r))
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	middleware.WriteJSON(w, http.StatusOK, map[string]any{"latest": l})
 }
 
 func (h *Handler) access(w http.ResponseWriter, r *http.Request) {

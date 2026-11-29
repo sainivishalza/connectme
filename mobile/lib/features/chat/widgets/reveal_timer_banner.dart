@@ -66,8 +66,9 @@ class RevealTimerBanner extends ConsumerWidget {
     }
     return Material(
       key: const Key('reveal_timer'),
-      color: t.colorScheme.surfaceContainerHigh,
-      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6), child: SizedBox(width: double.infinity, child: body)),
+      color: t.colorScheme.surfaceContainerLow,
+      shape: Border(bottom: BorderSide(color: t.colorScheme.outlineVariant)),
+      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4), child: SizedBox(width: double.infinity, child: body)),
     );
   }
 }

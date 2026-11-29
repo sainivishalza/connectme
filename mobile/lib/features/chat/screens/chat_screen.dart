@@ -49,13 +49,13 @@ import '../../../core/network/api_client.dart';
 import '../widgets/message_bubble.dart';
 import '../widgets/message_menu.dart';
 
-/// The round send / voice button next to the message box: the app's coral to
-/// pink with a dark icon, so it reads as the one thing to press.
-final ButtonStyle _composerAction = IconButton.styleFrom(
-  backgroundColor: ModeLight.daylight.start,
-  foregroundColor: ModeLight.daylight.ink,
-  fixedSize: const Size(48, 48),
-);
+/// The round send / voice button next to the message box, in the interface
+/// accent, so it reads as the one thing to press.
+ButtonStyle _composerAction(ColorScheme cs) => IconButton.styleFrom(
+      backgroundColor: cs.secondary,
+      foregroundColor: cs.onSecondary,
+      fixedSize: const Size(48, 48),
+    );
 
 /// How far from the newest message (in pixels) before "jump to latest" appears.
 const _jumpAfter = 400.0;
@@ -952,7 +952,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 12, 10),
+              padding: const EdgeInsets.all(8),
               child: _recording
                   ? VoiceComposer(
                       onSend: (clip) {
@@ -1034,7 +1034,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           IconButton.filled(
                             key: const Key('send'),
                             tooltip: 'Send',
-                            style: _composerAction,
+                            style: _composerAction(Theme.of(context).colorScheme),
                             onPressed: _send,
                             icon: const Icon(Icons.arrow_upward_rounded),
                           )
@@ -1042,7 +1042,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           IconButton.filled(
                             key: const Key('voice'),
                             tooltip: 'Record a voice note',
-                            style: _composerAction,
+                            style: _composerAction(Theme.of(context).colorScheme),
                             onPressed: () => setState(() => _recording = true),
                             icon: const Icon(Icons.mic),
                           ),
@@ -1082,7 +1082,7 @@ class OpeningNotes extends StatelessWidget {
           padding: const EdgeInsets.only(top: 4),
           child: Text.rich(TextSpan(children: [
             TextSpan(text: '$who: ', style: t.textTheme.labelMedium),
-            TextSpan(text: text, style: t.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic)),
+            TextSpan(text: text, style: t.textTheme.bodyMedium),
           ])),
         );
     return Container(
@@ -1090,7 +1090,11 @@ class OpeningNotes extends StatelessWidget {
       width: double.infinity,
       margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: t.colorScheme.primaryContainer.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(
+        color: t.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(Radii.control),
+        border: Border.all(color: t.colorScheme.outlineVariant),
+      ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('How it started', style: t.textTheme.labelSmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
         if (aboutThing(conv.theirOpeningAbout).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${conv.title} liked your ${aboutThing(conv.theirOpeningAbout)}', style: t.textTheme.bodySmall)),
@@ -1116,15 +1120,7 @@ class _DayLabel extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Space.x3),
       child: Center(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: Space.x3, vertical: Space.x1),
-          decoration: BoxDecoration(
-            color: cs.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(Radii.pill),
-            border: Border.all(color: cs.outlineVariant),
-          ),
-          child: Text(text, key: const Key('day_label'), style: Theme.of(context).textTheme.labelMedium?.copyWith(color: cs.onSurfaceVariant)),
-        ),
+        child: Text(text, key: const Key('day_label'), style: Theme.of(context).textTheme.labelMedium?.copyWith(color: cs.onSurfaceVariant)),
       ),
     );
   }

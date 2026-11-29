@@ -6,6 +6,7 @@ import 'crypto/crypto_service.dart';
 import 'crypto/persistent_signal_store.dart';
 import 'crypto/secret_store.dart';
 import 'data/chat_repository.dart';
+import 'data/chat_seen.dart';
 import 'data/chat_security.dart';
 import 'data/message_cache.dart';
 import 'data/realtime_client.dart';
@@ -44,6 +45,33 @@ final startedChatsProvider = FutureProvider.autoDispose<Set<String>>((ref) async
     for (final c in all)
       if (!c.isGroup && await cache.has(c.id)) c.id,
   };
+});
+
+final chatSeenProvider = Provider<ChatSeen?>((ref) {
+  final uid = ref.watch(_userIdProvider);
+  return uid == null ? null : ChatSeen(ref.watch(secretStoreProvider), uid);
+});
+
+/// What is new in the chat list. If it cannot be fetched the list still shows,
+/// just without unread marks.
+final chatNewsProvider = FutureProvider.autoDispose<ChatNews>((ref) async {
+  final seen = ref.watch(chatSeenProvider);
+  final repo = ref.watch(chatRepositoryProvider);
+  // Fetched again whenever the conversations are.
+  await ref.watch(conversationsProvider.future);
+  if (seen == null) return const ChatNews();
+  try {
+    final latest = await repo.latest();
+    return ChatNews(
+      incoming: {for (final l in latest) l.matchId},
+      unread: {
+        for (final l in latest)
+          if (isUnread(l, await seen.of(l.matchId))) l.matchId,
+      },
+    );
+  } catch (_) {
+    return const ChatNews();
+  }
 });
 
 /// One socket per signed-in session; closed on sign-out.

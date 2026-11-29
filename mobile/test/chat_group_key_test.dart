@@ -11,6 +11,7 @@ import 'package:connectme/features/chat/crypto/secret_store.dart';
 import 'package:connectme/features/chat/data/chat_models.dart';
 import 'package:connectme/features/chat/data/chat_repository.dart';
 import 'package:connectme/features/chat/data/chat_security.dart';
+import 'package:connectme/features/chat/data/chat_seen.dart';
 import 'package:connectme/features/chat/data/message_cache.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -121,6 +122,7 @@ void main() {
       chatRepositoryProvider.overrideWithValue(server),
       chatSecurityProvider.overrideWithValue(ChatSecurity(crypto: alice, repo: server, secrets: secrets, ns: 'alice')),
       messageCacheProvider.overrideWithValue(MessageCache(secrets, 'alice')),
+      chatSeenProvider.overrideWithValue(ChatSeen(secrets, 'alice')),
       secretStoreProvider.overrideWithValue(secrets),
       realtimeProvider.overrideWithValue(rt),
     ]);

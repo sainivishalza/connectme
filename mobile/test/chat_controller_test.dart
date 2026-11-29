@@ -76,6 +76,36 @@ void main() {
     expect(rig.state.messages.length, 1, reason: 'messages for other conversations are ignored');
   });
 
+  test('after a reconnect the chat fetches what it missed', () async {
+    final rig = await Rig.create();
+    addTearDown(rig.container.dispose);
+    await rig.load();
+
+    // Bob writes while the connection is down: it is stored, but never pushed.
+    rig.server.fromBob(await rig.bobSays('you there?'));
+    rig.rt.sig.add('match:another-chat');
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(rig.state.messages, isEmpty, reason: 'not this chat');
+
+    rig.rt.sig.add('match:$conv');
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(rig.state.messages.map((m) => m.text), ['you there?']);
+  });
+
+  test('a catch-up and a live copy of the same message give one readable message', () async {
+    final rig = await Rig.create();
+    addTearDown(rig.container.dispose);
+    await rig.load();
+    final w = rig.server.fromBob(await rig.bobSays('both at once'));
+
+    rig.rt.sig.add('match:$conv');
+    rig.rt.msg.add(wireJson(w));
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+
+    expect(rig.state.messages.map((m) => m.text), ['both at once']);
+    expect(rig.state.messages.single.kind, MsgKind.text, reason: 'decrypted once, not twice');
+  });
+
   test('typing and read receipts update the state', () async {
     final rig = await Rig.create();
     addTearDown(rig.container.dispose);

@@ -14,7 +14,8 @@ abstract class RealtimeClient {
   Stream<Map<String, dynamic>> get receipts;
   Stream<String> get closed; // match ids the server cut us off from
 
-  /// Topics (game, live, masked, event rooms) whose state changed. A signal
+  /// Topics (game, live, masked, event rooms) whose state changed, and
+  /// `match:<id>` for a chat that may have missed messages while offline. A signal
   /// carries no data: the screen refetches through the normal API.
   Stream<String> get signals;
 
@@ -117,13 +118,16 @@ class SocketRealtimeClient implements RealtimeClient {
           .build(),
     );
     _socket = s;
+    var wasConnected = false;
     s.onConnect((_) {
       _retry?.cancel();
       _refusals = 0;
       // Re-join rooms after every (re)connect.
       for (final m in _joined) {
         s.emit('join_match', {'match_id': m});
+        if (wasConnected) _signals.add('match:$m'); // fetch what was missed
       }
+      wasConnected = true;
       for (final w in _watched) {
         final i = w.indexOf(':');
         s.emit('watch', {'kind': w.substring(0, i), 'id': w.substring(i + 1)});

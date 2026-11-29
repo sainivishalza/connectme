@@ -100,6 +100,21 @@ void main() {
     await _until('a third connection', () => relay.accepted == 3 && client.connected);
   });
 
+  test('after a reconnect each open chat is told to catch up, but not on the first connect', () async {
+    final signals = <String>[];
+    final sub = client.signals.listen(signals.add);
+    addTearDown(sub.cancel);
+    await client.connect();
+    unawaited(client.join('m1'));
+    await _until('the join', () => relay.events.any((e) => e.contains('join_match')));
+    expect(signals, isEmpty, reason: 'nothing was missed yet');
+
+    await relay.dropTransport();
+    await _until('a second connection', () => relay.accepted == 2 && client.connected);
+    await _until('the catch-up signal', () => signals.isNotEmpty);
+    expect(signals, ['match:m1']);
+  });
+
   test('a token refusal that a refresh cannot fix right now is tried again later', () async {
     relay.refusals.add('unauthorized');
     await client.connect();

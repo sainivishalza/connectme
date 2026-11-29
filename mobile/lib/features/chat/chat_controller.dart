@@ -162,7 +162,10 @@ class ChatController extends AsyncNotifier<ChatState> {
     if (rt != null) {
       unawaited(rt.join(_id));
       _subs.addAll([
-        rt.messages.listen(_onIncoming),
+        rt.messages.listen((e) => _inTurn(() => _onIncoming(e))),
+        rt.signals.listen((t) {
+          if (t == 'match:$_id') _inTurn(_catchUp);
+        }),
         rt.typing.listen((e) {
           // Two-way: if I do not share when I type, I do not see theirs either.
           if (e['match_id'] == _id && ref.read(chatPrivacyProvider).typing) _setTyping(e['is_typing'] == true);
@@ -295,6 +298,35 @@ class ChatController extends AsyncNotifier<ChatState> {
   }
 
   // --- realtime --------------------------------------------------------
+
+  Future<void> _turn = Future.value();
+
+  /// Live messages and catch-ups run one at a time: a message's key works once,
+  /// so the same message must never be decrypted twice.
+  void _inTurn(Future<void> Function() work) {
+    _turn = _turn.then((_) => work()).catchError((_) {});
+  }
+
+  /// Fetches what was sent while the connection was down and adds it.
+  Future<void> _catchUp() async {
+    final fetched = await _loadAll();
+    final cur = state.value;
+    if (cur == null) return;
+    final have = {for (final m in cur.messages) m.id};
+    final readAt = {for (final m in fetched) m.id: m.readAt};
+    final added = [for (final m in fetched) if (!have.contains(m.id)) m];
+    state = AsyncData(
+      cur.copyWith(
+        messages: [
+          for (final m in cur.messages)
+            m.readAt == null && readAt[m.id] != null ? m.copyWith(readAt: readAt[m.id]) : m,
+          ...added,
+        ],
+        identityChanged: _identityChanged,
+      ),
+    );
+    if (added.any((m) => !m.fromMe)) unawaited(_markRead());
+  }
 
   Future<void> _onIncoming(Map<String, dynamic> e) async {
     if (e['match_id'] != _id) return;

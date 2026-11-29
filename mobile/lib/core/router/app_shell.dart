@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/calls/incoming_call_watcher.dart';
+import '../../features/chat/data/chat_repository.dart' show conversationsProvider;
 import '../../features/push/push_registrar.dart';
 import '../../l10n/app_localizations.dart';
 import '../../shared/widgets/glass.dart';
@@ -43,7 +45,11 @@ class AppShell extends StatelessWidget {
           padding: EdgeInsets.fromLTRB(side(context), 0, side(context), 12),
           child: PillNav(
             index: shell.currentIndex,
-            onSelect: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+            onSelect: (i) {
+              // The tab stays alive, so a match made meanwhile is fetched when it is opened.
+              if (_items[i].$3 == 'Chats') ProviderScope.containerOf(context).invalidate(conversationsProvider);
+              shell.goBranch(i, initialLocation: i == shell.currentIndex);
+            },
           ),
         ),
       ),

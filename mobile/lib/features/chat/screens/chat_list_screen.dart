@@ -95,7 +95,11 @@ class ChatListScreen extends ConsumerWidget {
         ),
         body: AsyncListView<Object>(
           value: rows,
-          onRefresh: () async => ref.refresh(chatRowsProvider.future),
+          // The rows are built from the fetched conversations, so those are what to fetch again.
+          onRefresh: () async {
+            ref.invalidate(conversationsProvider);
+            return ref.refresh(chatRowsProvider.future);
+          },
           emptyTitle: 'No conversations yet',
           emptyMessage: 'When you match with someone, your chat appears here.',
           emptyIcon: Icons.chat_bubble_outline,

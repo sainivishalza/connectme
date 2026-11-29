@@ -74,8 +74,7 @@ class TierCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(Radii.card),
-        gradient: light?.wash(t.brightness),
-        color: light == null ? cs.surfaceContainerLow : null,
+        color: cs.surfaceContainerLow,
         border: Border.all(color: border, width: current || popular ? 2 : 1.2),
       ),
       child: Padding(
@@ -98,8 +97,8 @@ class TierCard extends StatelessWidget {
                       if (popular)
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                          decoration: BoxDecoration(gradient: ModeLight.lamplight.gradient, borderRadius: BorderRadius.circular(Radii.pill)),
-                          child: Text('Most popular', style: t.textTheme.labelSmall?.copyWith(color: ModeLight.lamplight.ink, fontWeight: FontWeight.w800)),
+                          decoration: BoxDecoration(color: ModeLight.lamplight.start, borderRadius: BorderRadius.circular(Radii.pill)),
+                          child: Text('Most popular', style: t.textTheme.labelSmall?.copyWith(color: ModeLight.lamplight.ink, fontWeight: FontWeight.w600)),
                         ),
                     ],
                   ),

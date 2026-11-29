@@ -89,7 +89,7 @@ class _RandomBannerState extends ConsumerState<RandomBanner> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
       decoration: BoxDecoration(
-        gradient: light.wash(t.brightness),
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
         border: Border(
           bottom: BorderSide(color: light.solid.withValues(alpha: 0.25)),
         ),

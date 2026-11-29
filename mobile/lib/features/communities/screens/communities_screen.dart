@@ -134,7 +134,7 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
                       Container(
                         width: 52,
                         height: 52,
-                        decoration: BoxDecoration(gradient: light.gradient, borderRadius: BorderRadius.circular(Radii.control)),
+                        decoration: BoxDecoration(color: light.start, borderRadius: BorderRadius.circular(Radii.control)),
                         child: Icon(g.isHotel ? Icons.hotel_outlined : Icons.groups_2_outlined, color: light.ink),
                       ),
                       const SizedBox(width: 14),

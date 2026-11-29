@@ -50,7 +50,7 @@ class _MatchView extends ConsumerWidget {
                   height: 168,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: light.gradient,
+                    color: light.start,
                     border: Border.all(color: Colors.white, width: 4),
                     image: photo == null ? null : DecorationImage(image: MemoryImage(photo), fit: BoxFit.cover),
                   ),

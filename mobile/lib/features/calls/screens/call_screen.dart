@@ -115,7 +115,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
           if (!call.video || _status != 'active')
             Positioned.fill(
               child: Container(
-                decoration: BoxDecoration(gradient: ModeLight.dusk.gradient),
+                decoration: BoxDecoration(color: ModeLight.dusk.start),
                 child: SafeArea(
                   child: Center(
                     child: Column(

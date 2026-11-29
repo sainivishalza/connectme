@@ -47,6 +47,44 @@ void main() {
     expect(found, isEmpty, reason: found.join('; '));
   });
 
+  test('nowhere else in the app either, apart from what has a reason', () {
+    // Each of these keeps its gradient on purpose.
+    const why = {
+      'lib/core/theme/tokens.dart': 'defines the mode colours',
+      'lib/shared/widgets/brand_hero.dart': 'the logo',
+      'lib/shared/widgets/skeleton.dart': 'the loading shimmer',
+      'lib/shared/widgets/glass.dart': 'shadow is an option, off in the app bar',
+      'lib/features/chat/data/chat_theme.dart': 'wallpapers a member chooses',
+      'lib/features/live/widgets/room_theme.dart': 'room themes a host chooses',
+      'lib/features/design/design_gallery_screen.dart': 'the developer gallery of tokens',
+    };
+    // A dark or surface fade is allowed where words sit on a photo, a video or a list.
+    const fades = {
+      'lib/features/discovery/widgets/deck_card.dart',
+      'lib/features/discovery/widgets/profile_tile.dart',
+      'lib/features/discovery/widgets/profile_actions.dart',
+      'lib/features/live/screens/live_room_screen.dart',
+      'lib/features/videos/screens/video_feed_screen.dart',
+    };
+    final found = <String>[];
+    var read = 0;
+    for (final file in Directory('lib').listSync(recursive: true).whereType<File>()) {
+      final path = file.path.replaceAll(Platform.pathSeparator, '/');
+      if (!path.endsWith('.dart') || why.containsKey(path)) continue;
+      read++;
+      final lines = file.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        final line = lines[i].trim();
+        if (line.startsWith('//')) continue;
+        if (RegExp(r'\.gradient|\.wash\(|boxShadow|RadialGradient').hasMatch(line) || (line.contains('LinearGradient') && !fades.contains(path))) {
+          found.add('$path:${i + 1}');
+        }
+      }
+    }
+    expect(read, greaterThan(200), reason: 'the check must really read the app, not pass on nothing');
+    expect(found, isEmpty, reason: found.join('; '));
+  });
+
   testWidgets('the full profile view: two buttons of one size beside the bigger Like', (t) async {
     t.view.physicalSize = const Size(390, 1400);
     t.view.devicePixelRatio = 1;

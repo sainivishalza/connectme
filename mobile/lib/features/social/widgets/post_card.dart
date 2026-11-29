@@ -71,7 +71,7 @@ class PostCard extends StatelessWidget {
                   Container(
                     width: 36,
                     height: 36,
-                    decoration: BoxDecoration(shape: BoxShape.circle, gradient: light.gradient),
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: light.start),
                     child: Icon(post.kind == 'missed' ? Icons.place_outlined : Icons.visibility_off_outlined, size: 18, color: light.ink),
                   ),
                 const SizedBox(width: 12),

@@ -88,7 +88,7 @@ class _GamesSheetState extends ConsumerState<_GamesSheet> {
                   key: const Key('game_prompt'),
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    gradient: ModeLight.daylight.wash(t.brightness),
+                    border: Border.all(color: t.colorScheme.outlineVariant),
                     borderRadius: BorderRadius.circular(Radii.card),
                   ),
                   child: Text(p.text, style: t.textTheme.titleLarge),

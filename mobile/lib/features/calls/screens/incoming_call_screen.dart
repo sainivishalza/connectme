@@ -44,7 +44,7 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
     return Scaffold(
       backgroundColor: Palette.midnight,
       body: Container(
-        decoration: BoxDecoration(gradient: ModeLight.dusk.gradient),
+        decoration: BoxDecoration(color: ModeLight.dusk.start),
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(28),

@@ -240,7 +240,7 @@ class _Aura extends StatelessWidget {
                     height: 190 * r * (1 + 0.08 * v),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: light.gradient,
+                      color: light.start,
                     ),
                   ),
                 ),
@@ -249,16 +249,9 @@ class _Aura extends StatelessWidget {
                 height: 104,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: light.gradient,
-                  boxShadow: [
-                    BoxShadow(
-                      color: light.solid.withValues(alpha: 0.45),
-                      blurRadius: 28,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
+                  color: light.start,
                 ),
-                child: const Icon(Icons.shuffle, color: Colors.white, size: 38),
+                child: Icon(Icons.shuffle, color: light.ink, size: 38),
               ),
             ],
           ),

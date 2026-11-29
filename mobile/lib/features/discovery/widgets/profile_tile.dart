@@ -77,9 +77,7 @@ class ProfileTile extends ConsumerWidget {
                 if (photo != null)
                   photo
                 else
-                  DecoratedBox(
-                    decoration: BoxDecoration(gradient: light.gradient),
-                  ),
+                  ColoredBox(color: light.start),
                 if (!onPhoto)
                   Align(
                     alignment: const Alignment(0, -0.35),

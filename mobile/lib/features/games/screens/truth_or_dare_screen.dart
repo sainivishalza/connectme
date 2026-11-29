@@ -103,7 +103,6 @@ class _TruthOrDareScreenState extends ConsumerState<TruthOrDareScreen> {
     } else if (!s.active) {
       body = EmptyState(icon: Icons.theater_comedy_outlined, title: 'The game ended', message: 'Start another whenever you like.', action: FilledButton(onPressed: _start, child: Text(AppLocalizations.of(context)?.sPlayAgain ?? 'Play again')));
     } else {
-      final light = ModeLight.daylight;
       body = ListView(padding: const EdgeInsets.all(20), children: [
         Text('Round ${s.round}', style: t.textTheme.labelLarge),
         const SizedBox(height: 6),
@@ -117,7 +116,7 @@ class _TruthOrDareScreenState extends ConsumerState<TruthOrDareScreen> {
           Container(
             key: const Key('td_prompt'),
             padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(gradient: light.wash(t.brightness), borderRadius: BorderRadius.circular(Radii.card)),
+            decoration: BoxDecoration(border: Border.all(color: t.colorScheme.outlineVariant), borderRadius: BorderRadius.circular(Radii.card)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(s.kind == 'dare' ? 'Dare' : 'Truth', style: t.textTheme.labelLarge),
               const SizedBox(height: 8),

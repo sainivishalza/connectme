@@ -210,7 +210,7 @@ class _CoinShopScreenState extends ConsumerState<CoinShopScreen> {
             children: [
               Container(
                 padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-                decoration: BoxDecoration(gradient: ModeLight.lamplight.gradient, borderRadius: BorderRadius.circular(Radii.card)),
+                decoration: BoxDecoration(color: ModeLight.lamplight.start, borderRadius: BorderRadius.circular(Radii.card)),
                 child: Row(children: [
                   Icon(Icons.monetization_on, size: 34, color: ModeLight.lamplight.ink),
                   const SizedBox(width: 14),

@@ -249,7 +249,7 @@ class _Results extends StatelessWidget {
           child: Container(
             width: 150,
             height: 150,
-            decoration: BoxDecoration(shape: BoxShape.circle, gradient: ModeLight.daylight.gradient),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: ModeLight.daylight.start),
             alignment: Alignment.center,
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text('$pct%', key: const Key('quiz_percent'), style: t.textTheme.displaySmall?.copyWith(color: ModeLight.daylight.ink)),

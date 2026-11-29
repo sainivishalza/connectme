@@ -48,7 +48,7 @@ class ExploreScreen extends ConsumerWidget {
                           width: 52,
                           height: 52,
                           decoration: BoxDecoration(
-                            gradient: ModeLight.of(tile.mode).gradient,
+                            color: ModeLight.of(tile.mode).start,
                             borderRadius: BorderRadius.circular(Radii.control),
                           ),
                           child: Icon(tile.icon, color: ModeLight.of(tile.mode).ink),

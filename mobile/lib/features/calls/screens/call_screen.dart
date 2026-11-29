@@ -27,6 +27,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
   Timer? _clock;
   String _status = 'ringing';
   bool _micOn = true;
+  bool _micBlocked = false; // wanted on, but the phone or browser refused
   late bool _camOn = widget.started.call.video;
   bool _hungUp = false;
   Object? _error;
@@ -47,9 +48,28 @@ class _CallScreenState extends ConsumerState<CallScreen> {
   Future<void> _join() async {
     try {
       await _media.connect(widget.started.connect.url, widget.started.connect.token, video: call.video);
+      // Joining carries on without a microphone, so ask for it again to learn
+      // whether it is really on.
+      if (mounted) await _setMic(true);
     } catch (e) {
       if (mounted) setState(() => _error = e);
     }
+  }
+
+  /// The button shows the microphone as on only when it truly is: otherwise the
+  /// two people each believe the other can hear them.
+  Future<void> _setMic(bool on) async {
+    var done = true;
+    try {
+      await _media.setMic(on);
+    } catch (_) {
+      done = false;
+    }
+    if (!mounted) return;
+    setState(() {
+      _micOn = on && done;
+      _micBlocked = on && !done;
+    });
   }
 
   Future<void> _check() async {
@@ -135,7 +155,17 @@ class _CallScreenState extends ConsumerState<CallScreen> {
               padding: const EdgeInsets.all(20),
               child: Align(
                 alignment: Alignment.topCenter,
-                child: Text(_label(), key: const Key('call_status'), style: t.textTheme.titleMedium?.copyWith(color: Colors.white)),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(_label(), key: const Key('call_status'), style: t.textTheme.titleMedium?.copyWith(color: Colors.white)),
+                    if (_micBlocked) ...[
+                      const SizedBox(height: 8),
+                      Text('Your microphone is off. Allow it so they can hear you.',
+                          key: const Key('mic_blocked'), textAlign: TextAlign.center, style: t.textTheme.bodyMedium?.copyWith(color: Colors.white)),
+                    ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -159,10 +189,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
                       key: const Key('call_mute'),
                       icon: _micOn ? Icons.mic : Icons.mic_off,
                       tooltip: _micOn ? 'Mute' : 'Unmute',
-                      onTap: () {
-                        setState(() => _micOn = !_micOn);
-                        _media.setMic(_micOn);
-                      },
+                      onTap: () => _setMic(!_micOn),
                     ),
                     const SizedBox(width: 20),
                     _RoundControl(

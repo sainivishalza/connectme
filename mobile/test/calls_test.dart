@@ -17,6 +17,7 @@ class FakeCallMedia implements CallMedia {
   String? url, token;
   bool? video;
   bool? mic, cam;
+  bool micRefused = false;
   bool disconnected = false;
 
   @override
@@ -33,7 +34,10 @@ class FakeCallMedia implements CallMedia {
   @override
   Widget localView() => const ColoredBox(color: Colors.grey);
   @override
-  Future<void> setMic(bool on) async => mic = on;
+  Future<void> setMic(bool on) async {
+    if (on && micRefused) throw StateError('microphone permission denied');
+    mic = on;
+  }
   @override
   Future<void> setCamera(bool on) async => cam = on;
   @override
@@ -54,10 +58,10 @@ Map<String, dynamic> started({String status = 'ringing', bool video = false, boo
       'connect': {'url': 'wss://lk.example', 'token': 'TOK', 'room': 'call-c1'},
     };
 
-Future<(FakeAdapter, FakeCallMedia)> pumpCall(WidgetTester t, Handler h, {bool video = false, bool mine = true}) async {
+Future<(FakeAdapter, FakeCallMedia)> pumpCall(WidgetTester t, Handler h, {bool video = false, bool mine = true, bool micRefused = false}) async {
   final client = fakeClient(h);
   final adapter = client.dio.httpClientAdapter as FakeAdapter;
-  final media = FakeCallMedia();
+  final media = FakeCallMedia()..micRefused = micRefused;
   final s = StartedCall.fromJson(started(video: video, mine: mine));
   await t.pumpWidget(ProviderScope(
     overrides: [
@@ -124,6 +128,32 @@ void main() {
     await t.pump(const Duration(milliseconds: 250));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('call_status')), findsNothing);
+  });
+
+  testWidgets('a refused microphone is said out loud, not shown as a working one', (t) async {
+    final (_, media) = await pumpCall(t, (o) async {
+      if (o.path == '/calls/c1/end') return Reply(204);
+      return Reply(200, callJson(status: 'active'));
+    }, micRefused: true);
+    final button = find.byKey(const Key('call_mute'));
+    expect(find.byKey(const Key('mic_blocked')), findsOneWidget);
+    expect(find.descendant(of: button, matching: find.byIcon(Icons.mic_off)), findsOneWidget);
+
+    // Trying again while it is still refused changes nothing.
+    await t.tap(button);
+    await t.pump();
+    expect(find.byKey(const Key('mic_blocked')), findsOneWidget);
+    expect(find.descendant(of: button, matching: find.byIcon(Icons.mic_off)), findsOneWidget);
+
+    // Allowed in the meantime: the same button turns it on.
+    media.micRefused = false;
+    await t.tap(button);
+    await t.pump();
+    expect(media.mic, true);
+    expect(find.byKey(const Key('mic_blocked')), findsNothing);
+    expect(find.descendant(of: button, matching: find.byIcon(Icons.mic)), findsOneWidget);
+    await t.tap(find.byKey(const Key('call_hangup')));
+    await t.pumpAndSettle();
   });
 
   testWidgets('mute and camera controls reach the media layer (camera only on video calls)', (t) async {

@@ -22,7 +22,7 @@ String describeProfile(PublicProfile p) => [
     ].join('. ');
 
 class DeckCard extends StatelessWidget {
-  const DeckCard({super.key, required this.profile, this.like = 0, this.nope = 0, this.superLike = 0, this.onOpen});
+  const DeckCard({super.key, required this.profile, this.like = 0, this.nope = 0, this.superLike = 0, this.onOpen, this.peeking = false});
 
   final PublicProfile profile;
 
@@ -31,6 +31,9 @@ class DeckCard extends StatelessWidget {
   final double nope;
   final double superLike;
   final VoidCallback? onOpen;
+
+  /// Waiting under the top card: only its lower edge shows.
+  final bool peeking;
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +59,7 @@ class DeckCard extends StatelessWidget {
           hiddenNote: false, // the card says it under the name
           child: Stack(fit: StackFit.expand, children: [
             // A long, soft fade so text is legible over any photo, light or dark.
-            if (onPhoto)
+            if (onPhoto && !peeking)
             const IgnorePointer(
               key: Key('deck_scrim'),
               child: DecoratedBox(

@@ -20,7 +20,7 @@ class AppButton extends StatelessWidget {
   final bool outlined;
   final IconData? icon;
 
-  /// A primary button in a mode's own light (a gradient pill with that light's ink)
+  /// A primary button in a mode's own light (a flat pill with that light's ink)
   /// for the one call to action of a mode's screen. Ignored when [outlined].
   final ModeLight? light;
 
@@ -60,7 +60,7 @@ class AppButton extends StatelessWidget {
   }
 }
 
-/// The pill itself: a gradient in the mode's light, its ink for text, a soft glow.
+/// The pill itself: flat in the mode's colour, its ink for text.
 class _LightButton extends StatelessWidget {
   const _LightButton({required this.label, required this.icon, required this.busy, required this.onPressed, required this.light});
   final String label;
@@ -84,12 +84,11 @@ class _LightButton extends StatelessWidget {
           height: 54,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(Radii.pill),
-            boxShadow: off ? null : [BoxShadow(color: light.solid.withValues(alpha: 0.32), blurRadius: 22, offset: const Offset(0, 8))],
           ),
           child: Material(
             color: Colors.transparent,
             child: Ink(
-              decoration: BoxDecoration(gradient: light.gradient, borderRadius: BorderRadius.circular(Radii.pill)),
+              decoration: BoxDecoration(color: light.start, borderRadius: BorderRadius.circular(Radii.pill)),
               child: InkWell(
                 borderRadius: BorderRadius.circular(Radii.pill),
                 onTap: onPressed,

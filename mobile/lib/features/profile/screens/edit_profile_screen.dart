@@ -24,8 +24,7 @@ class EditProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(meProvider);
-    return LightWash(
-      strength: 0.3,
+    return PageSurface(
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(backgroundColor: Colors.transparent, title: Text(AppLocalizations.of(context)?.sEditProfile ?? 'Edit profile')),

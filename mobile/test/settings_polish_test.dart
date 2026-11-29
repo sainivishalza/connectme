@@ -76,7 +76,7 @@ void main() {
       for (final s in ['A page', 'What this page is for.', 'Heading', 'One', 'Two', 'A quiet note.']) {
         expect(find.text(s), findsOneWidget, reason: s);
       }
-      expect(find.byType(LightWash), findsOneWidget);
+      expect(find.byType(PageSurface), findsOneWidget);
     });
 
     testWidgets('a group puts a hairline between its rows, not around them', (t) async {

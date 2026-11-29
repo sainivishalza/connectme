@@ -44,9 +44,9 @@ Future<void> _pump(WidgetTester t, Widget screen, {ThemeData? theme, double text
 
 void main() {
   group('register', () {
-    testWidgets('sits on the same light as sign-in and keeps its fields', (t) async {
+    testWidgets('sits on the same plain page as sign-in and keeps its fields', (t) async {
       await _pump(t, const RegisterScreen());
-      expect(find.byType(LightWash), findsOneWidget);
+      expect(find.byType(PageSurface), findsOneWidget);
       for (final k in ['email', 'password', 'dob', 'register', 'adults_note']) {
         expect(find.byKey(Key(k)), findsOneWidget, reason: k);
       }

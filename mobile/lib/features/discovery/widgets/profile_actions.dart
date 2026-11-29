@@ -105,7 +105,7 @@ class _DecisionBarState extends State<DecisionBar> {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(0, 10, 0, 14),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          RoundAction(key: const Key('pass'), tooltip: 'Pass', icon: Icons.close, size: 60, onPressed: () => _go('pass')),
+          RoundAction(key: const Key('pass'), tooltip: 'Pass', icon: Icons.close, size: 56, onPressed: () => _go('pass')),
           const SizedBox(width: 28),
           RoundAction(key: const Key('like'), tooltip: 'Like', icon: Icons.favorite, size: 72, onPressed: () => _go('like'), filled: true),
         ]),

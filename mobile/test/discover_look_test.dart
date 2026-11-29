@@ -151,22 +151,8 @@ void testPage() {
   testWidgets('the page is plain, with the card on it', (t) async {
     await _pumpDiscover(t, people([person('a', 'Ana')]));
     await t.pumpAndSettle();
-    expect(find.byType(LightWash), findsNothing);
+    expect(find.byType(PageSurface), findsNothing);
     expect(find.text('Ana, 30'), findsOneWidget);
-  });
-
-  testWidgets('the wash can be turned down', (t) async {
-    double alpha(double strength) {
-      final w = LightWash(strength: strength, child: const SizedBox());
-      return w.strength;
-    }
-
-    expect(alpha(0.4), lessThan(alpha(1)));
-    await t.pumpWidget(MaterialApp(theme: AppTheme.light(), home: const LightWash(strength: 0.4, child: SizedBox())));
-    final gradients = t.widgetList<DecoratedBox>(find.byType(DecoratedBox)).map((d) => (d.decoration as BoxDecoration).gradient).whereType<RadialGradient>().toList();
-    await t.pumpWidget(MaterialApp(theme: AppTheme.light(), home: const LightWash(child: SizedBox())));
-    final full = t.widgetList<DecoratedBox>(find.byType(DecoratedBox)).map((d) => (d.decoration as BoxDecoration).gradient).whereType<RadialGradient>().toList();
-    expect(gradients.first.colors.first.a, lessThan(full.first.colors.first.a));
   });
 
   testWidgets('an anonymous person still gets a card with their light, not a blank', (t) async {

@@ -85,9 +85,7 @@ class _CheckInViewState extends ConsumerState<_CheckInView> {
   @override
   Widget build(BuildContext context) {
     final hotels = ref.watch(detectedHotelsProvider);
-    return LightWash(
-      tone: ModeLight.lamplight,
-      strength: 0.55,
+    return PageSurface(
       child: Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(backgroundColor: Colors.transparent, title: Text(AppLocalizations.of(context)?.sHotelMode ?? 'Hotel mode')),
@@ -154,9 +152,7 @@ class _StayView extends ConsumerWidget {
     final id = stay.hotel.id;
     return DefaultTabController(
       length: 3,
-      child: LightWash(
-        tone: ModeLight.lamplight,
-        strength: 0.45,
+      child: PageSurface(
         child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
@@ -410,7 +406,7 @@ class _VenueCard extends StatelessWidget {
         Container(
           width: 46,
           height: 46,
-          decoration: BoxDecoration(shape: BoxShape.circle, gradient: light.gradient),
+          decoration: BoxDecoration(shape: BoxShape.circle, color: light.start),
           child: Icon(Icons.apartment, color: light.ink, size: 22),
         ),
         const SizedBox(width: 14),
@@ -460,7 +456,7 @@ class _Promises extends StatelessWidget {
             Container(
               width: 40,
               height: 40,
-              decoration: BoxDecoration(shape: BoxShape.circle, gradient: light.wash(t.brightness), border: Border.all(color: light.solid.withValues(alpha: 0.28))),
+              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: t.colorScheme.outlineVariant)),
               child: Icon(icon, size: 20, color: t.brightness == Brightness.dark ? light.start : light.solid),
             ),
             const SizedBox(width: 14),
@@ -489,7 +485,7 @@ class _StayStatus extends StatelessWidget {
       key: const Key('stay_status'),
       padding: const EdgeInsets.fromLTRB(20, 2, 20, 4),
       child: Row(children: [
-        Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, gradient: light.gradient)),
+        Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, color: light.solid)),
         const SizedBox(width: 10),
         Expanded(child: Text("You're checked in and anonymous to other guests", style: t.textTheme.bodySmall)),
       ]),
@@ -509,7 +505,7 @@ class _HotelIntro extends StatelessWidget {
       key: const Key('hotel_intro'),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: light.wash(t.brightness),
+        color: t.colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(Radii.hero),
         border: Border.all(color: light.solid.withValues(alpha: 0.3)),
       ),
@@ -525,8 +521,7 @@ class _HotelIntro extends StatelessWidget {
                 height: 44,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: light.gradient,
-                  boxShadow: [BoxShadow(color: light.solid.withValues(alpha: 0.4), blurRadius: 16, offset: const Offset(0, 6))],
+                  color: light.start,
                 ),
                 child: Icon(Icons.hotel_outlined, color: light.ink, size: 22),
               ),

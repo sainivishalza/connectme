@@ -44,7 +44,7 @@ class ModeSwitch extends StatelessWidget {
       curve: Curves.easeOutCubic,
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
       decoration: BoxDecoration(
-        gradient: light.wash(t.brightness),
+        color: t.colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(Radii.hero),
         border: Border.all(color: light.solid.withValues(alpha: 0.28)),
       ),
@@ -59,8 +59,7 @@ class ModeSwitch extends StatelessWidget {
                 height: 44,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: light.gradient,
-                  boxShadow: [BoxShadow(color: light.solid.withValues(alpha: 0.45), blurRadius: 18, offset: const Offset(0, 6))],
+                  color: light.start,
                 ),
                 child: Icon(icon, color: light.ink, size: 22),
               ),

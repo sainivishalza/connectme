@@ -209,9 +209,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
   Widget build(BuildContext context) {
     final me = ref.watch(meProvider);
     final scheme = Theme.of(context).colorScheme;
-    return LightWash(
-      strength: 0.3,
-      tone: me.asData == null ? null : ModeLight.of(me.asData!.value.mode),
+    return PageSurface(
       child: Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(backgroundColor: Colors.transparent, title: Text(AppLocalizations.of(context)?.navProfile ?? 'Profile'), actions: [
@@ -578,7 +576,7 @@ class _Header extends StatelessWidget {
       key: const Key('profile_header'),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: light.wash(t.brightness),
+        color: t.colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(Radii.hero),
         border: Border.all(color: light.solid.withValues(alpha: 0.18)),
       ),
@@ -597,7 +595,7 @@ class _Header extends StatelessWidget {
                     Chip(label: Text('${p.age} years'), visualDensity: VisualDensity.compact),
                     Chip(
                       key: const Key('mode_chip'),
-                      avatar: Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, gradient: light.gradient)),
+                      avatar: Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, color: light.solid)),
                       label: Text(light.label),
                       visualDensity: VisualDensity.compact,
                     ),

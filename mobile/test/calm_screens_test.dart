@@ -132,7 +132,7 @@ void main() {
       child: MaterialApp.router(theme: AppTheme.light(), routerConfig: router),
     ));
     await t.pumpAndSettle();
-    expect(find.byType(LightWash), findsNothing);
+    expect(find.byType(PageSurface), findsNothing);
     expect(t.getRect(find.byType(DeckCard)).left, 20);
     expect(t.getRect(find.byKey(const Key('discover_title'))).left, 20);
     expect(t.widget<TabBar>(find.byType(TabBar)).padding, const EdgeInsets.symmetric(horizontal: 20));
@@ -208,7 +208,7 @@ void main() {
     testWidgets('looks the same on every step, in the plain primary style', (t) async {
       await _welcome(t, {'percent': 40, 'next_steps': ['add_photo']});
       BoxDecoration bar(int k) => t.widget<AnimatedContainer>(find.byKey(Key('dot_$k'))).decoration! as BoxDecoration;
-      expect(find.byType(LightWash), findsNothing);
+      expect(find.byType(PageSurface), findsNothing);
       for (var step = 0; step < 3; step++) {
         expect(t.widget<AppButton>(find.byKey(const Key('welcome_do'))).light, isNull, reason: 'step $step');
         expect(bar(step).color, _scheme.secondary);

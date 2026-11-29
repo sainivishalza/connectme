@@ -148,8 +148,7 @@ class MessageBubble extends StatelessWidget {
         margin: EdgeInsets.only(top: joinsPrevious ? 1.5 : 5, bottom: joinsNext ? 1.5 : 5),
         padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
         decoration: BoxDecoration(
-          color: mine ? null : bg,
-          gradient: mine ? ModeLight.daylight.gradient : null,
+          color: mine ? ModeLight.daylight.start : bg,
           // The side the bubble leans on keeps small corners where it joins its
           // neighbours (and at the foot, where the speech tail would be).
           borderRadius: BorderRadius.only(

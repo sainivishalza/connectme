@@ -62,8 +62,7 @@ class _DailyPicksScreenState extends ConsumerState<DailyPicksScreen> {
     final async = ref.watch(todayPicksProvider);
     // After a like or a pass the list reloads: keep showing it meanwhile.
     final day = async.value;
-    return LightWash(
-      strength: 0.3,
+    return PageSurface(
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(backgroundColor: Colors.transparent, title: const Text("Today's picks")),

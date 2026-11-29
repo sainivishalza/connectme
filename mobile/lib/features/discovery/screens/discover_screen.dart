@@ -283,6 +283,7 @@ class _SwipeDeckState extends ConsumerState<SwipeDeck> {
                   like: progress.like,
                   nope: progress.nope,
                   superLike: progress.superLike,
+                  peeking: progress.behind,
                   onOpen: () => showProfileSheet(
                     context,
                     p,

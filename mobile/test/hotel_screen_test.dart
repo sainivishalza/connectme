@@ -98,10 +98,9 @@ void main() {
       await t.pump(const Duration(seconds: 6));
     });
 
-    testWidgets('the page wears lamplight, not coral', (t) async {
+    testWidgets('the page itself is plain: lamplight is on the action', (t) async {
       await _pump(t);
-      final wash = t.widget<LightWash>(find.byType(LightWash));
-      expect(wash.tone, ModeLight.lamplight);
+      expect(find.byType(PageSurface), findsOneWidget);
     });
 
     testWidgets('spells out the three promises on the page', (t) async {
@@ -159,7 +158,7 @@ void main() {
         expect(find.text(tab), findsOneWidget, reason: tab);
       }
       expect(find.byKey(const Key('checkout')), findsOneWidget);
-      expect(t.widget<LightWash>(find.byType(LightWash)).tone, ModeLight.lamplight);
+      expect(find.byType(PageSurface), findsOneWidget);
     });
 
     testWidgets('the tabs switch', (t) async {

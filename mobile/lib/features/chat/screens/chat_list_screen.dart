@@ -72,8 +72,7 @@ class ChatListScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final rows = ref.watch(chatRowsProvider);
     final scheme = Theme.of(context).colorScheme;
-    return LightWash(
-      strength: 0.3,
+    return PageSurface(
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
@@ -131,8 +130,8 @@ class _NewMatchesStrip extends StatelessWidget {
         const SizedBox(width: Space.x2),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-          decoration: BoxDecoration(gradient: ModeLight.daylight.gradient, borderRadius: BorderRadius.circular(Radii.pill)),
-          child: Text('${people.length}', style: t.textTheme.labelSmall?.copyWith(color: ModeLight.daylight.ink, fontWeight: FontWeight.w700)),
+          decoration: BoxDecoration(color: t.colorScheme.secondary, borderRadius: BorderRadius.circular(Radii.pill)),
+          child: Text('${people.length}', style: t.textTheme.labelSmall?.copyWith(color: t.colorScheme.onSecondary, fontWeight: FontWeight.w600)),
         ),
       ]),
       const SizedBox(height: Space.x3),
@@ -154,7 +153,7 @@ class _NewMatchesStrip extends StatelessWidget {
                 child: Column(children: [
                   Container(
                     padding: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(shape: BoxShape.circle, gradient: ModeLight.daylight.gradient),
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: t.colorScheme.secondary),
                     child: Container(
                       padding: const EdgeInsets.all(2),
                       decoration: BoxDecoration(shape: BoxShape.circle, color: t.colorScheme.surface),
@@ -207,7 +206,8 @@ class _ConversationTile extends StatelessWidget {
           subtitle: Padding(
             padding: const EdgeInsets.only(top: 2),
             child: Text(
-              c.subtitle.trim().isNotEmpty ? c.subtitle : 'Say hello',
+              // Messages are encrypted, so the list has no line of them to show.
+              c.subtitle.trim().isNotEmpty ? c.subtitle : (c.isGroup ? 'Open the group chat' : 'Open to read your messages'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: t.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),

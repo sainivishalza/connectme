@@ -54,6 +54,14 @@ Future<List<String>> _pump(WidgetTester t, List<Conversation> list, {ThemeData? 
 }
 
 void main() {
+  testWidgets('a chat that already has messages does not ask you to say hello', (t) async {
+    await _pump(t, [_c('a', 'Bruno')], started: {'a'});
+    expect(find.text('Say hello'), findsNothing);
+    expect(find.text('Open to read your messages'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 3));
+  });
+
   group('how the list is split', () {
     test('people you have not written to go in the strip, the rest below', () {
       final rows = chatRows([_c('a', 'Ana'), _c('b', 'Ben'), _c('c', 'Cleo')], {'a', 'c'});

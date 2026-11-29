@@ -46,7 +46,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return Scaffold(
-      body: LightWash(
+      body: PageSurface(
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(

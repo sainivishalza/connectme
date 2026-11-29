@@ -6,10 +6,13 @@ import 'package:flutter/services.dart';
 
 /// How far the top card has been dragged towards each action (0 to 1).
 class SwipeProgress {
-  const SwipeProgress({this.like = 0, this.nope = 0, this.superLike = 0});
+  const SwipeProgress({this.like = 0, this.nope = 0, this.superLike = 0, this.behind = false});
   final double like;
   final double nope;
   final double superLike;
+
+  /// A card waiting under the top one, with the top one still at rest.
+  final bool behind;
 }
 
 /// Lets buttons outside the stack throw the top card.
@@ -181,7 +184,7 @@ class _SwipeStackState<T> extends State<SwipeStack<T>> with SingleTickerProvider
             key: ValueKey('behind_${widget.keyOf(items[i])}'),
             child: Transform.translate(
               offset: Offset(0, rest - (i == 1 ? rest * drag : 0)),
-              child: Transform.scale(scale: scale, child: IgnorePointer(child: widget.cardBuilder(context, items[i], const SwipeProgress()))),
+              child: Transform.scale(scale: scale, child: IgnorePointer(child: widget.cardBuilder(context, items[i], SwipeProgress(behind: i > 1 || drag == 0)))),
             ),
           ));
         }

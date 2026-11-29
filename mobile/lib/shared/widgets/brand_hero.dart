@@ -59,53 +59,12 @@ class BrandHero extends StatelessWidget {
   }
 }
 
-/// Soft light behind a screen's top area (sign-in, onboarding).
-class LightWash extends StatelessWidget {
-  const LightWash({super.key, required this.child, this.strength = 1, this.tone});
+/// The plain page behind a screen. Colour on it is kept for information, so the
+/// page itself has none.
+class PageSurface extends StatelessWidget {
+  const PageSurface({super.key, required this.child});
   final Widget child;
 
-  /// When set, the page wears this one mode's light (Hotel: lamplight) instead of
-  /// the three-light mix used for sign-in.
-  final ModeLight? tone;
-
-  /// 1 is the sign-in strength; lower is quieter (screens people stay on).
-  final double strength;
-
   @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final a = (dark ? 0.32 : 0.45) * strength;
-    RadialGradient pool(Alignment at, Color c, double r) =>
-        RadialGradient(center: at, radius: r, colors: [c.withValues(alpha: a), c.withValues(alpha: 0)]);
-    final one = tone;
-    if (one != null) {
-      return Stack(children: [
-        Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: pool(const Alignment(-0.9, -1.0), one.start, 1.0)))),
-        Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: pool(const Alignment(1.0, 1.1), one.end, 0.8)))),
-        child,
-      ]);
-    }
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: pool(const Alignment(-1.0, -1.0), ModeLight.daylight.start, 0.95),
-            ),
-          ),
-        ),
-        Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(gradient: pool(const Alignment(1.0, -0.7), ModeLight.dusk.end, 0.8)),
-          ),
-        ),
-        Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(gradient: pool(const Alignment(0.2, 1.1), ModeLight.lamplight.start, 0.7)),
-          ),
-        ),
-        child,
-      ],
-    );
-  }
+  Widget build(BuildContext context) => ColoredBox(color: Theme.of(context).colorScheme.surface, child: child);
 }

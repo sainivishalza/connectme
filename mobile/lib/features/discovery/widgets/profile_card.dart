@@ -97,10 +97,10 @@ class ProfileCard extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        if (onPass != null) RoundAction(key: const Key('pass'), tooltip: 'Pass', icon: Icons.close, size: 60, onPressed: onPass!),
+                        if (onPass != null) RoundAction(key: const Key('pass'), tooltip: 'Pass', icon: Icons.close, size: 56, onPressed: onPass!),
                         if (onSuperLike != null)
                           RoundAction(
-                              key: const Key('superlike'), tooltip: 'Super Like', icon: Icons.star_rounded, size: 52, onPressed: onSuperLike!, accent: t.colorScheme.tertiary),
+                              key: const Key('superlike'), tooltip: 'Super Like', icon: Icons.star_rounded, size: 56, onPressed: onSuperLike!, accent: t.colorScheme.tertiary),
                         if (onLike != null) RoundAction(key: const Key('like'), tooltip: 'Like', icon: Icons.favorite, size: 72, onPressed: onLike!, filled: true),
                       ],
                     ),
@@ -243,7 +243,7 @@ class _Fact extends StatelessWidget {
   }
 }
 
-/// Round action button: Like carries the Daylight gradient, the rest are quiet.
+/// Round action button: Like carries the accent, the rest are quiet.
 class RoundAction extends StatelessWidget {
   const RoundAction({super.key, required this.tooltip, required this.icon, required this.size, required this.onPressed, this.filled = false, this.accent});
   final String tooltip;
@@ -256,16 +256,14 @@ class RoundAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    final fg = filled ? ModeLight.daylight.ink : (accent ?? t.colorScheme.onSurface);
+    final fg = filled ? t.colorScheme.onSecondary : (accent ?? t.colorScheme.onSurface);
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: filled ? ModeLight.daylight.gradient : null,
-        color: filled ? null : t.colorScheme.surfaceContainerLow,
+        color: filled ? t.colorScheme.secondary : t.colorScheme.surfaceContainerLow,
         border: filled ? null : Border.all(color: t.colorScheme.outlineVariant, width: 1.4),
-        boxShadow: filled ? [BoxShadow(color: ModeLight.daylight.solid.withValues(alpha: 0.4), blurRadius: 20, offset: const Offset(0, 8))] : null,
       ),
       child: IconButton(
         tooltip: tooltip,

@@ -44,7 +44,7 @@ class StatusPill extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, gradient: ModeLight.daylight.gradient)),
+            Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: ModeLight.daylight.solid)),
             const SizedBox(width: 8),
             Flexible(child: Text(text, maxLines: maxLines, overflow: TextOverflow.ellipsis, style: t.textTheme.labelMedium?.copyWith(color: ink))),
           ]),

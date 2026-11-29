@@ -150,11 +150,19 @@ class _TruthOrDareScreenState extends ConsumerState<TruthOrDareScreen> {
           Text('They are choosing truth or dare.', style: t.textTheme.bodyMedium),
         if (s.canTakeOver) ...[
           const SizedBox(height: 18),
+          // The button sits under the sentence: beside it, the theme's full-width
+          // button left the text no room at all.
           Card(
-            child: ListTile(
-              title: const Text('They have been away for a while'),
-              subtitle: const Text('You can take the next turn.'),
-              trailing: FilledButton(key: const Key('td_take_over'), onPressed: _busy ? null : () => _act(() => _repo.tdTakeOver(widget.matchId)), child: Text(AppLocalizations.of(context)?.sTakeOver ?? 'Take over')),
+            key: const Key('td_take_over_card'),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text('They have been away for a while', style: t.textTheme.titleMedium),
+                const SizedBox(height: 4),
+                Text('You can take the next turn.', style: t.textTheme.bodyMedium),
+                const SizedBox(height: 12),
+                FilledButton(key: const Key('td_take_over'), onPressed: _busy ? null : () => _act(() => _repo.tdTakeOver(widget.matchId)), child: Text(AppLocalizations.of(context)?.sTakeOver ?? 'Take over')),
+              ]),
             ),
           ),
         ],

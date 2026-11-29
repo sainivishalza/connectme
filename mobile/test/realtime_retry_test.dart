@@ -131,4 +131,20 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 600));
     expect(relay.tries.length, seen);
   });
+
+  test('a topic two screens watch stays watched until both let go', () async {
+    await client.connect();
+    await _until('a connection', () => client.connected);
+    int sent(String event) => relay.events.where((e) => e.startsWith('42') && e.contains('["$event"')).length;
+
+    unawaited(client.watch('game', 'm1')); // the chat
+    unawaited(client.watch('game', 'm1')); // the game screen on top of it
+    client.unwatch('game', 'm1'); // the game screen closes
+    unawaited(client.join('marker'));
+    await _until('the join', () => sent('join_match') == 1);
+    expect(sent('unwatch'), 0, reason: 'the chat is still watching');
+
+    client.unwatch('game', 'm1');
+    await _until('the unwatch', () => sent('unwatch') == 1);
+  });
 }

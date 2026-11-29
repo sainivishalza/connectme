@@ -48,6 +48,7 @@ import 'media_viewer.dart';
 import '../../../core/network/api_client.dart';
 import '../widgets/message_bubble.dart';
 import '../widgets/message_menu.dart';
+import '../../games/widgets/game_join_line.dart';
 
 /// The round send / voice button next to the message box, in the interface
 /// accent, so it reads as the one thing to press.
@@ -835,6 +836,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 trailing: TextButton(onPressed: _verify, child: Text(AppLocalizations.of(context)?.sReview ?? 'Review')),
               ),
             ),
+          if (caps.opensTruthOrDare) GameJoinLine(key: ValueKey('td_line_${widget.convId}'), matchId: widget.convId),
           ..._pinBar(chat.value),
           ..._riskBanner(chat.value, conv, caps),
           if (conv != null && (conv.theirOpeningNote.isNotEmpty || conv.myOpeningNote.isNotEmpty || aboutThing(conv.theirOpeningAbout).isNotEmpty || aboutThing(conv.myOpeningAbout).isNotEmpty))

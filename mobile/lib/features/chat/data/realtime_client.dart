@@ -78,7 +78,9 @@ class SocketRealtimeClient implements RealtimeClient {
   final String _url;
   io.Socket? _socket;
   final _joined = <String>{};
-  final _watched = <String>{};
+  /// Topics being watched, with how many screens want each: a screen opened on
+  /// top of another may watch the same one, and closing it must not cut the other off.
+  final _watched = <String, int>{};
 
   final _messages = StreamController<Map<String, dynamic>>.broadcast();
   final _typing = StreamController<Map<String, dynamic>>.broadcast();
@@ -128,7 +130,7 @@ class SocketRealtimeClient implements RealtimeClient {
         if (wasConnected) _signals.add('match:$m'); // fetch what was missed
       }
       wasConnected = true;
-      for (final w in _watched) {
+      for (final w in _watched.keys) {
         final i = w.indexOf(':');
         s.emit('watch', {'kind': w.substring(0, i), 'id': w.substring(i + 1)});
         _signals.add(w); // we may have missed changes while offline
@@ -228,13 +230,18 @@ class SocketRealtimeClient implements RealtimeClient {
 
   @override
   Future<bool> watch(String kind, String id) async {
-    _watched.add('$kind:$id');
+    _watched.update('$kind:$id', (n) => n + 1, ifAbsent: () => 1);
     final r = await _ack('watch', {'kind': kind, 'id': id});
     return r?['ok'] == true;
   }
 
   @override
   void unwatch(String kind, String id) {
+    final left = (_watched['$kind:$id'] ?? 0) - 1;
+    if (left > 0) {
+      _watched['$kind:$id'] = left;
+      return;
+    }
     _watched.remove('$kind:$id');
     _socket?.emit('unwatch', {'kind': kind, 'id': id});
   }

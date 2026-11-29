@@ -28,8 +28,35 @@ class _GroupServer extends FakeServer {
     return out;
   }
 
+  /// The members who have set up keys, as the server would list them now.
+  final members = <Map<String, dynamic>>[];
+  final sentTo = <String>[];
+  var keyRequests = 0;
+  var keysFail = false;
+
   @override
-  Future<List<Map<String, dynamic>>> groupBundles(String gmId) async => const [];
+  Future<List<Map<String, dynamic>>> groupBundles(String gmId) async {
+    keyRequests++;
+    if (keysFail) throw StateError('rate limited');
+    return List.of(members);
+  }
+
+  @override
+  Future<void> sendEnvelope(String gmId, String toToken, String ciphertextB64) async => sentTo.add(toToken);
+}
+
+Future<Map<String, dynamic>> _member(String token) async {
+  final crypto = CryptoService(PersistentSignalStore(MemorySecretStore(), token));
+  await crypto.ensureKeys();
+  return {'member_token': token, ...await _bundle(crypto)};
+}
+
+Future<(ChatSecurity, _GroupServer)> _alice({Duration recheck = Duration.zero}) async {
+  final secrets = MemorySecretStore();
+  final alice = CryptoService(PersistentSignalStore(secrets, 'alice'));
+  await alice.ensureKeys();
+  final server = _GroupServer();
+  return (ChatSecurity(crypto: alice, repo: server, secrets: secrets, ns: 'alice', recheck: recheck), server);
 }
 
 /// The bundle another member would be handed for [of], read from its own store
@@ -51,6 +78,36 @@ Future<Map<String, dynamic>> _bundle(CryptoService of) async {
 }
 
 void main() {
+  test('a member who sets up keys later is sent my key too, and nobody twice', () async {
+    final (sec, server) = await _alice();
+    server.members.add(await _member('tokB'));
+    await sec.encryptGroup('gm-1', 'one'.codeUnits);
+    expect(server.sentTo, ['tokB']);
+
+    server.members.add(await _member('tokC'));
+    await sec.encryptGroup('gm-1', 'two'.codeUnits);
+    await sec.prepareGroup('gm-1');
+    expect(server.sentTo, ['tokB', 'tokC']);
+  });
+
+  test('it does not ask the server for keys before every message', () async {
+    final (sec, server) = await _alice(recheck: const Duration(minutes: 2));
+    server.members.add(await _member('tokB'));
+    for (var i = 0; i < 5; i++) {
+      await sec.encryptGroup('gm-1', 'hi'.codeUnits);
+    }
+    expect(server.keyRequests, 1);
+  });
+
+  test('a failed look for new members does not stop me writing to the others', () async {
+    final (sec, server) = await _alice();
+    server.members.add(await _member('tokB'));
+    await sec.encryptGroup('gm-1', 'one'.codeUnits);
+    server.keysFail = true;
+    await sec.encryptGroup('gm-1', 'two'.codeUnits);
+    expect(server.sentTo, ['tokB']);
+  });
+
   test("a member's first group message is readable even if their key came after you opened the chat", () async {
     const group = 'gm-1';
     final secrets = MemorySecretStore();

@@ -16,12 +16,16 @@ class ChatSecurity {
     required this.repo,
     required this.secrets,
     required this.ns,
+    this.recheck = const Duration(minutes: 2),
   });
 
   final CryptoService crypto;
   final ChatRepository repo;
   final SecretStore secrets;
   final String ns;
+
+  /// How often a group chat looks for members to send my key to.
+  final Duration recheck;
 
   String _flag(String name) => 'chatsec.$ns.$name';
 
@@ -62,8 +66,8 @@ class ChatSecurity {
 
   // --- groups ----------------------------------------------------------
 
-  /// Receives other members' sender keys from the mailbox, and (once) sends
-  /// mine to every member through their pairwise session.
+  /// Receives other members' sender keys from the mailbox, and sends mine,
+  /// through their pairwise session, to every member who has not had it yet.
   Future<void> prepareGroup(String convId) async {
     for (final e in await repo.fetchEnvelopes(convId)) {
       try {
@@ -76,15 +80,40 @@ class ChatSecurity {
         // A bad envelope must not block the rest.
       }
     }
-    if (await secrets.read(_flag('dist.$convId')) != null) return;
-    final dist = await crypto.myDistribution(convId);
-    for (final m in await repo.groupBundles(convId)) {
-      final token = m['member_token'] as String? ?? '';
-      if (token.isEmpty) continue;
-      final env = await crypto.encryptDirect(token, dist, () async => m);
-      await repo.sendEnvelope(convId, token, base64.encode(env));
+    await _shareMyKey(convId);
+  }
+
+  final _lookedAt = <String, DateTime>{};
+
+  /// A member may set up keys long after I first wrote, so this looks again
+  /// every [recheck] and sends only to members it has not reached.
+  Future<void> _shareMyKey(String convId) async {
+    final last = _lookedAt[convId];
+    if (last != null && DateTime.now().difference(last) < recheck) return;
+    final served = {...?(await secrets.read(_flag('served.$convId')))?.split(',')};
+    final List<Map<String, dynamic>> members;
+    try {
+      members = await repo.groupBundles(convId);
+    } catch (_) {
+      // Those already reached can still read me; look again next time.
+      if (served.isEmpty) rethrow;
+      return;
     }
-    await secrets.write(_flag('dist.$convId'), '1');
+    final fresh = [
+      for (final m in members)
+        if ((m['member_token'] as String? ?? '').isNotEmpty && !served.contains(m['member_token'])) m,
+    ];
+    if (fresh.isNotEmpty) {
+      final dist = await crypto.myDistribution(convId);
+      for (final m in fresh) {
+        final token = m['member_token'] as String;
+        final env = await crypto.encryptDirect(token, dist, () async => m);
+        await repo.sendEnvelope(convId, token, base64.encode(env));
+        served.add(token);
+        await secrets.write(_flag('served.$convId'), served.join(','));
+      }
+    }
+    _lookedAt[convId] = DateTime.now();
   }
 
   Future<String> encryptGroup(String convId, List<int> plaintext) async {

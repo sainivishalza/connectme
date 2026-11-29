@@ -84,7 +84,7 @@ func (s *Service) FetchGroupBundles(ctx context.Context, userID, convID string) 
 		if m == userID {
 			continue
 		}
-		b, err := s.bundleOf(ctx, m)
+		b, err := s.bundleOf(ctx, convID, userID, m)
 		if errors.Is(err, ErrNotFound) {
 			continue // member has not uploaded keys yet
 		}
@@ -161,8 +161,10 @@ func (s *Service) FetchEnvelopes(ctx context.Context, userID, convID string) ([]
 	return out, rows.Err()
 }
 
-// bundleOf loads (and consumes one prekey of) a user's bundle.
-func (s *Service) bundleOf(ctx context.Context, userID string) (*KeyBundle, error) {
+// bundleOf loads a member's bundle for requester. It consumes one of their
+// one-time prekeys at most once a day per requester and conversation, as
+// FetchBundle does for a match (migration 088).
+func (s *Service) bundleOf(ctx context.Context, convID, requester, userID string) (*KeyBundle, error) {
 	var b KeyBundle
 	err := s.db.QueryRow(ctx, `
 		SELECT registration_id, identity_key, signed_prekey_id, signed_prekey, signed_prekey_sig
@@ -173,6 +175,17 @@ func (s *Service) bundleOf(ctx context.Context, userID string) (*KeyBundle, erro
 	}
 	if err != nil {
 		return nil, err
+	}
+	var first bool
+	if err := s.db.QueryRow(ctx, `
+		INSERT INTO group_prekey_fetches (group_match_id, requester, owner) VALUES ($1::uuid, $2::uuid, $3::uuid)
+		ON CONFLICT (group_match_id, requester, owner) DO UPDATE SET fetched_at = NOW()
+		  WHERE group_prekey_fetches.fetched_at < NOW() - INTERVAL '24 hours'
+		RETURNING TRUE`, convID, requester, userID).Scan(&first); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
+	}
+	if !first {
+		return &b, nil
 	}
 	var pk PreKey
 	err = s.db.QueryRow(ctx, `

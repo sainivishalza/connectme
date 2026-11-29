@@ -112,6 +112,7 @@ var tableRules = map[string]tableRule{
 	"group_polls":              with("group_matches"),
 	"group_poll_votes":         with("group_polls"),
 	"prekey_fetches":           with("matches"),
+	"group_prekey_fetches":     with("group_matches"),
 	"match_nudges":             with("matches"),
 	"quiz_sessions":            with("matches"),
 	"quiz_answers":             with("quiz_sessions"),

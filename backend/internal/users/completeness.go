@@ -36,7 +36,8 @@ func lifestyleCount(d Details) int {
 
 var completenessSteps = []step{
 	{"add_photo", 20, func(p OwnProfile) bool { return len(p.Photos) >= 1 }},
-	{"add_more_photos", 10, func(p OwnProfile) bool { return len(p.Photos) >= 3 }},
+	{"add_name", 5, func(p OwnProfile) bool { return p.DisplayName != "" }},
+	{"add_more_photos", 5, func(p OwnProfile) bool { return len(p.Photos) >= 3 }},
 	{"write_intro", 10, func(p OwnProfile) bool { return p.Intro != "" }},
 	{"write_bio", 10, func(p OwnProfile) bool { return len(p.Bio) >= 40 }},
 	{"pick_interests", 10, func(p OwnProfile) bool { return len(p.Tags) >= 3 }},

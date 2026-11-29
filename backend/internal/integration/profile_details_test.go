@@ -212,8 +212,8 @@ func TestProfileCompletenessGuidesTheNextStep(t *testing.T) {
 	}
 	// The app shows the whole checklist from this list, so it must carry every step
 	// and the points must add up to the meter.
-	if len(before.Completeness.Steps) != 10 {
-		t.Fatalf("the checklist has %d steps over HTTP, want 10: %+v", len(before.Completeness.Steps), before.Completeness)
+	if len(before.Completeness.Steps) != 11 {
+		t.Fatalf("the checklist has %d steps over HTTP, want 11: %+v", len(before.Completeness.Steps), before.Completeness)
 	}
 	e.fillProfile(u)
 	after := get()

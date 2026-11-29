@@ -16,7 +16,8 @@ import 'helpers.dart';
 
 const _all = [
   ('add_photo', 20),
-  ('add_more_photos', 10),
+  ('add_name', 5),
+  ('add_more_photos', 5),
   ('write_intro', 10),
   ('write_bio', 10),
   ('pick_interests', 10),
@@ -118,9 +119,20 @@ void main() {
     });
   });
 
+  group('a profile with no name', () {
+    testWidgets('is asked for one, and sent to where the name is typed', (t) async {
+      await pumpScreen(t, meBody({for (final s in _all) s.$1}.difference({'add_name'})));
+      final next = find.byKey(const Key('score_next'));
+      expect(find.descendant(of: next, matching: find.text('Add your name')), findsWidgets);
+      await t.tap(find.descendant(of: next, matching: find.byType(FilledButton)));
+      await t.pumpAndSettle();
+      expect(find.text('EDIT PAGE'), findsOneWidget);
+    });
+  });
+
   group('the score screen', () {
     testWidgets('a big ring with the score, a caption, the next step and the whole checklist', (t) async {
-      await pumpScreen(t, meBody({'add_photo', 'write_intro', 'write_bio', 'pick_interests', 'share_location'}));
+      await pumpScreen(t, meBody({'add_photo', 'add_name', 'write_intro', 'write_bio', 'pick_interests'}));
       expect(find.byKey(const Key('score_number')), findsOneWidget);
       expect(t.widget<Text>(find.byKey(const Key('score_number'))).data, '55');
       expect(find.text('Taking shape'), findsOneWidget);
@@ -128,7 +140,7 @@ void main() {
       // The first step that is not done is the suggestion.
       final next = find.byKey(const Key('score_next'));
       expect(find.descendant(of: next, matching: find.text('Add at least three photos')), findsOneWidget);
-      expect(find.descendant(of: next, matching: find.text('+10')), findsOneWidget);
+      expect(find.descendant(of: next, matching: find.text('+5')), findsOneWidget);
       expect(find.descendant(of: next, matching: find.text('Add photos')), findsOneWidget);
       expect(find.descendant(of: next, matching: find.text('Not now')), findsOneWidget);
       // Every step is in the checklist.
@@ -153,7 +165,7 @@ void main() {
     });
 
     testWidgets('the main button goes to where the step is done', (t) async {
-      await pumpScreen(t, meBody({'add_photo', 'add_more_photos', 'write_intro', 'write_bio', 'pick_interests'}));
+      await pumpScreen(t, meBody({'add_photo', 'add_name', 'add_more_photos', 'write_intro', 'write_bio', 'pick_interests'}));
       expect(find.descendant(of: find.byKey(const Key('score_next')), matching: find.text('Say what you are looking for')), findsOneWidget);
       await t.tap(find.descendant(of: find.byKey(const Key('score_next')), matching: find.byType(FilledButton)));
       await t.pumpAndSettle();
@@ -181,7 +193,7 @@ void main() {
       expect(find.byKey(const Key('score_next')), findsNothing);
       expect(find.byKey(const Key('score_skipped_all')), findsNothing);
       await t.scrollUntilVisible(find.byKey(const Key('score_step_verify_id')), 200);
-      expect(find.byIcon(Icons.check_circle), findsNWidgets(10));
+      expect(find.byIcon(Icons.check_circle), findsNWidgets(11));
     });
 
     testWidgets('a server without the checklist still works: the pending steps, no points', (t) async {

@@ -4,6 +4,7 @@ import "testing"
 
 func fullProfile() OwnProfile {
 	return OwnProfile{
+		DisplayName: "Sam",
 		Photos:      []PhotoMeta{{ID: "1"}, {ID: "2"}, {ID: "3"}},
 		Intro:       "hello",
 		Bio:         "A bio that is comfortably longer than forty characters in total.",
@@ -17,14 +18,14 @@ func fullProfile() OwnProfile {
 
 func TestCompletenessListsEveryStepWithItsPointsAndWhetherItIsDone(t *testing.T) {
 	empty := ComputeCompleteness(OwnProfile{})
-	if len(empty.Steps) != 10 {
-		t.Fatalf("expected 10 steps, got %d", len(empty.Steps))
+	if len(empty.Steps) != 11 {
+		t.Fatalf("expected 11 steps, got %d", len(empty.Steps))
 	}
 	want := []struct {
 		key    string
 		points int
 	}{
-		{"add_photo", 20}, {"add_more_photos", 10}, {"write_intro", 10}, {"write_bio", 10}, {"pick_interests", 10},
+		{"add_photo", 20}, {"add_name", 5}, {"add_more_photos", 5}, {"write_intro", 10}, {"write_bio", 10}, {"pick_interests", 10},
 		{"set_goal", 10}, {"fill_lifestyle", 10}, {"answer_prompts", 10}, {"share_location", 5}, {"verify_id", 5},
 	}
 	total := 0
@@ -38,7 +39,7 @@ func TestCompletenessListsEveryStepWithItsPointsAndWhetherItIsDone(t *testing.T)
 	if total != 100 {
 		t.Errorf("the steps are worth %d points, want 100", total)
 	}
-	if empty.Percent != 0 || len(empty.NextSteps) != 10 {
+	if empty.Percent != 0 || len(empty.NextSteps) != 11 {
 		t.Errorf("an empty profile: %d%%, %d next steps", empty.Percent, len(empty.NextSteps))
 	}
 
@@ -55,6 +56,7 @@ func TestCompletenessListsEveryStepWithItsPointsAndWhetherItIsDone(t *testing.T)
 
 func TestCompletenessStepsAgreeWithPercentAndNextSteps(t *testing.T) {
 	cases := map[string]func(p *OwnProfile){
+		"no name":              func(p *OwnProfile) { p.DisplayName = "" },
 		"one photo only":       func(p *OwnProfile) { p.Photos = p.Photos[:1] },
 		"no bio":               func(p *OwnProfile) { p.Bio = "short" },
 		"two tags":             func(p *OwnProfile) { p.Tags = p.Tags[:2] },

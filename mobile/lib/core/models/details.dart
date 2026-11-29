@@ -164,6 +164,7 @@ class Completeness {
   /// Why a step is worth doing, in one plain sentence.
   static String stepWhy(String key) => switch (key) {
         'add_photo' => 'A clear photo of your face is what most people look at first.',
+        'add_name' => 'It is how people will know you. It stays hidden while you are anonymous.',
         'add_more_photos' => 'A few photos show more of your life than one can.',
         'write_intro' => 'One line is enough to start a conversation.',
         'write_bio' => 'A few honest sentences give people something to reply to.',
@@ -179,6 +180,7 @@ class Completeness {
   /// The label of the button that does a step.
   static String stepAction(String key) => switch (key) {
         'add_photo' => 'Add a photo',
+        'add_name' => 'Add your name',
         'add_more_photos' => 'Add photos',
         'write_intro' => 'Write your intro',
         'write_bio' => 'Write about you',
@@ -194,6 +196,7 @@ class Completeness {
   /// A short instruction for a step key from the server.
   static String stepText(String key) => switch (key) {
         'add_photo' => 'Add your first photo',
+        'add_name' => 'Add your name',
         'add_more_photos' => 'Add at least three photos',
         'write_intro' => 'Write a one-line intro',
         'write_bio' => 'Tell people a little about you',

@@ -132,7 +132,6 @@ class _Stage extends StatelessWidget {
       height: hasPhotos ? (compact ? 320 : 420) : (compact ? 112 : 150),
       child: PhotoCarousel(
         profile: p,
-        light: light,
         child: Stack(children: [
           Positioned(top: p.photos.length > 1 ? 26 : 14, left: 14, child: _ModeBadge(light: light)),
         ]),

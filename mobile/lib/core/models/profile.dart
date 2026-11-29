@@ -93,7 +93,8 @@ class PublicProfile {
   String get activeText => anonymous ? '' : switch (active) { 'today' => 'Active today', 'week' => 'Active this week', _ => '' };
 
   /// Name to show: the real name only when the server revealed it.
-  String get title => anonymous || displayName.isEmpty ? 'Anonymous' : displayName;
+  // No name yet is not the same as hidden: only a hidden person is "Anonymous".
+  String get title => anonymous ? 'Anonymous' : (displayName.isEmpty ? 'Someone' : displayName);
 
   factory PublicProfile.fromJson(Map<String, dynamic> j) => PublicProfile(
         ref: jsonString(j['ref']),

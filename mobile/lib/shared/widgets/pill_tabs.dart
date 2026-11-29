@@ -43,7 +43,7 @@ class PillTabBar extends StatelessWidget implements PreferredSizeWidget {
       unselectedLabelColor: s.onSurfaceVariant,
       dividerColor: Colors.transparent,
       labelPadding: EdgeInsets.symmetric(horizontal: scrollable ? 16 : 8),
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       tabs: scrollable ? tabs : [for (final t in tabs) fit(t)],
     );
   }

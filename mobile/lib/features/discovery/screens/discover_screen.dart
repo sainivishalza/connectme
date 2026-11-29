@@ -9,7 +9,6 @@ import '../../../l10n/app_localizations.dart';
 import '../../../core/network/api_client.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_snack.dart';
-import '../../../shared/widgets/brand_hero.dart';
 import '../../../shared/widgets/pill_tabs.dart';
 import '../../../shared/widgets/skeleton.dart';
 import '../../../shared/widgets/states.dart';
@@ -46,12 +45,8 @@ class DiscoverScreen extends ConsumerWidget {
     );
     return DefaultTabController(
       length: 4,
-      child: LightWash(
-        strength: 0.4,
-        child: Scaffold(
-        backgroundColor: Colors.transparent,
+      child: Scaffold(
         appBar: AppBar(
-          backgroundColor: Colors.transparent,
           // Scales down to the room the buttons leave, so it is never cut to "Disco...".
           title: FittedBox(
             fit: BoxFit.scaleDown,
@@ -66,7 +61,7 @@ class DiscoverScreen extends ConsumerWidget {
               icon: const Icon(Icons.explore_outlined),
               onPressed: () => context.push('/explore'),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 8),
             IconButton(
               style: round,
               tooltip: 'Filters',
@@ -82,7 +77,7 @@ class DiscoverScreen extends ConsumerWidget {
                 builder: (_) => const FilterSheet(),
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 8),
             IconButton(
               key: const Key('boost'),
               style: round,
@@ -90,7 +85,7 @@ class DiscoverScreen extends ConsumerWidget {
               icon: const Icon(Icons.bolt),
               onPressed: () => _boost(context, ref),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 20),
           ],
           bottom: PillTabBar(
               scrollable: true,
@@ -102,7 +97,6 @@ class DiscoverScreen extends ConsumerWidget {
           ]),
         ),
         body: const TabBarView(children: [SwipeDeck(), TopPicksList(), NearbyList(), LikesYouList()]),
-      ),
       ),
     );
   }
@@ -254,7 +248,7 @@ class _SwipeDeckState extends ConsumerState<SwipeDeck> {
     final nearby = ref.watch(nearbyProvider);
     return nearby.when(
       // The deck keeps its shape while it loads.
-      loading: () => const Padding(padding: EdgeInsets.fromLTRB(14, 8, 14, 12), child: Center(child: SkeletonCard())),
+      loading: () => const Padding(padding: EdgeInsets.fromLTRB(20, 8, 20, 12), child: Center(child: SkeletonCard())),
       error: (e, _) => _NeedsSetup(error: e, onRetry: () => ref.invalidate(nearbyProvider)),
       data: (all) {
         final deck = all.where((p) => !_done.contains(p.ref)).toList();
@@ -277,7 +271,7 @@ class _SwipeDeckState extends ConsumerState<SwipeDeck> {
         return Column(children: [
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
               child: SwipeStack<PublicProfile>(
                 controller: _controller,
                 items: deck,
@@ -304,7 +298,7 @@ class _SwipeDeckState extends ConsumerState<SwipeDeck> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
             child: DeckActions(
               onRewind: _rewind,
               onPass: () => _controller.swipe('pass'),
@@ -486,7 +480,7 @@ class LikesYouList extends ConsumerWidget {
     // Your own prompts let the label quote the one that was liked; without them it names the position.
     final myPrompts = ref.watch(meProvider).asData?.value.prompts ?? const <PromptAnswer>[];
     return likes.when(
-      loading: () => const Padding(padding: EdgeInsets.fromLTRB(14, 8, 14, 12), child: Center(child: SkeletonCard())),
+      loading: () => const Padding(padding: EdgeInsets.fromLTRB(20, 8, 20, 12), child: Center(child: SkeletonCard())),
       error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(likesYouProvider)),
       data: (l) {
         if (l.locked) {

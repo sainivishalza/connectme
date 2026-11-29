@@ -108,12 +108,13 @@ void main() {
     testWidgets('progress fills as you go', (t) async {
       await _pump(t, const WelcomeScreen());
       BoxDecoration dot(int k) => t.widget<AnimatedContainer>(find.byKey(Key('dot_$k'))).decoration! as BoxDecoration;
-      expect(dot(0).gradient, isNotNull);
-      expect(dot(1).gradient, isNull);
+      final filled = AppTheme.light().colorScheme.secondary;
+      expect(dot(0).color, filled);
+      expect(dot(1).color, isNot(filled));
       await t.tap(find.byKey(const Key('welcome_next')));
       await t.pumpAndSettle();
-      expect(dot(1).gradient, isNotNull);
-      expect(dot(2).gradient, isNull);
+      expect(dot(1).color, filled);
+      expect(dot(2).color, isNot(filled));
     });
   });
 

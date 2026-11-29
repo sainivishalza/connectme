@@ -7,7 +7,7 @@ import '../../../core/theme/tokens.dart';
 import 'photo_carousel.dart';
 
 /// One person in the swipe deck: the photo fills the card and the name, a few
-/// facts and a line about them sit on a dark fade at the bottom. Tap the
+/// facts and a line about them sit at the bottom (on a dark fade over a photo). Tap the
 /// middle to open the whole profile; the edges flip through photos.
 /// What a screen reader says for a card: who, how old, how well they match,
 /// and the facts. An anonymous person is just "Anonymous".
@@ -37,7 +37,9 @@ class DeckCard extends StatelessWidget {
     final p = profile;
     final t = Theme.of(context);
     final light = ModeLight.of(p.anonymous && p.mode == 'open' ? 'incognito' : p.mode);
-    const white = Colors.white;
+    // White on a dark fade over a photo; the theme's own ink on the veil.
+    final onPhoto = p.photos.isNotEmpty;
+    final ink = onPhoto ? Colors.white : t.colorScheme.onSurface;
     final facts = <String>[
       if (p.distance.isNotEmpty) p.distance,
       if (p.hotelName.isNotEmpty) p.hotelName,
@@ -50,11 +52,12 @@ class DeckCard extends StatelessWidget {
         decoration: BoxDecoration(color: t.colorScheme.surfaceContainerHighest),
         child: PhotoCarousel(
           profile: p,
-          light: light,
           onCenterTap: onOpen,
           child: Stack(fit: StackFit.expand, children: [
             // A long, soft fade so text is legible over any photo, light or dark.
+            if (onPhoto)
             const IgnorePointer(
+              key: Key('deck_scrim'),
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -88,61 +91,55 @@ class DeckCard extends StatelessWidget {
                         TextSpan(children: [
                           TextSpan(text: p.title),
                           if (p.age != null)
-                            TextSpan(text: ', ${p.age}', style: TextStyle(fontFamily: Fonts.ui, fontSize: 26, fontWeight: FontWeight.w400, color: white.withValues(alpha: 0.86))),
+                            TextSpan(text: ', ${p.age}', style: t.textTheme.headlineSmall?.copyWith(fontFamily: Fonts.ui, color: ink.withValues(alpha: 0.86))),
                         ]),
                         key: const Key('deck_name'),
-                        style: t.textTheme.displaySmall?.copyWith(color: white, shadows: const [Shadow(color: Color(0x66000000), blurRadius: 12)]),
+                        style: t.textTheme.displaySmall?.copyWith(color: ink, shadows: onPhoto ? const [Shadow(color: Color(0x66000000), blurRadius: 12)] : null),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    if (p.idVerified) ...[const SizedBox(width: 8), const Icon(Icons.verified, color: white, size: 24, key: Key('verified_badge'))],
-                    if (p.charmLevel >= 2) ...[const SizedBox(width: 8), CharmBadge(level: p.charmLevel, onDark: true)],
+                    if (p.idVerified) ...[const SizedBox(width: 8), Icon(Icons.verified, color: ink, size: 24, key: const Key('verified_badge'))],
+                    if (p.charmLevel >= 2) ...[const SizedBox(width: 8), CharmBadge(level: p.charmLevel, onDark: onPhoto)],
                     if (p.vip) ...[const SizedBox(width: 6), Icon(Icons.workspace_premium, color: t.colorScheme.tertiary, size: 24)],
                   ]),
-                  if (p.mood.isNotEmpty) ...[const SizedBox(height: 8), Align(alignment: Alignment.centerLeft, child: StatusPill(text: p.mood, onDark: true))],
-                  if (p.quizMatch > 0) ...[const SizedBox(height: 8), QuizMatchBadge(percent: p.quizMatch, onDark: true)],
+                  if (p.mood.isNotEmpty) ...[const SizedBox(height: 8), Align(alignment: Alignment.centerLeft, child: StatusPill(text: p.mood, onDark: onPhoto))],
+                  if (p.quizMatch > 0) ...[const SizedBox(height: 8), QuizMatchBadge(percent: p.quizMatch, onDark: onPhoto)],
                   if (facts.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     Wrap(spacing: 8, runSpacing: 6, children: [
                       for (final f in facts)
                         DecoratedBox(
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.16),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+                            color: onPhoto ? Colors.black.withValues(alpha: 0.45) : t.colorScheme.surface,
+                            borderRadius: BorderRadius.circular(Radii.pill),
                           ),
-                          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5), child: Text(f, style: t.textTheme.labelMedium?.copyWith(color: white))),
+                          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4), child: Text(f, style: t.textTheme.labelMedium?.copyWith(color: ink))),
                         ),
                     ]),
                   ],
                   if (line.isNotEmpty) ...[
                     const SizedBox(height: 10),
-                    Text(line, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.textTheme.bodyLarge?.copyWith(color: white.withValues(alpha: 0.95))),
+                    Text(line, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.textTheme.bodyLarge?.copyWith(color: ink)),
                   ],
                   if (p.anonymous) ...[
                     const SizedBox(height: 8),
                     Row(children: [
-                      const Icon(Icons.lock_outline, size: 16, color: white),
+                      Icon(Icons.lock_outline, size: 16, color: ink),
                       const SizedBox(width: 6),
-                      Text('Anonymous until you both reveal', style: t.textTheme.labelMedium?.copyWith(color: white)),
+                      Flexible(child: Text('Anonymous until you both reveal', style: t.textTheme.labelMedium?.copyWith(color: ink))),
                     ]),
                   ],
-                  const SizedBox(height: 4),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Text('Tap for more', style: t.textTheme.labelSmall?.copyWith(color: white.withValues(alpha: 0.7))),
-                  ),
                 ]),
               ),
             ),
-            Positioned(top: 34, left: 18, child: _Stamp(key: const Key('stamp_like'), text: 'LIKE', color: const Color(0xFF2EC27E), amount: like, angle: -0.35)),
-            Positioned(top: 34, right: 18, child: _Stamp(key: const Key('stamp_nope'), text: 'NOPE', color: const Color(0xFFE5484D), amount: nope, angle: 0.35)),
+            Positioned(top: 32, left: 20, child: _Stamp(key: const Key('stamp_like'), text: 'Like', color: ink, amount: like, angle: -0.35)),
+            Positioned(top: 32, right: 20, child: _Stamp(key: const Key('stamp_nope'), text: 'Pass', color: ink, amount: nope, angle: 0.35)),
             Positioned(
               left: 0,
               right: 0,
-              top: 130,
-              child: Center(child: _Stamp(key: const Key('stamp_super'), text: 'SUPER LIKE', color: const Color(0xFF3E8BFF), amount: superLike, angle: 0)),
+              top: 128,
+              child: Center(child: _Stamp(key: const Key('stamp_super'), text: 'Super like', color: ink, amount: superLike, angle: 0)),
             ),
           ]),
         ),
@@ -167,8 +164,8 @@ class _Stamp extends StatelessWidget {
           angle: angle,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            decoration: BoxDecoration(border: Border.all(color: color, width: 4), borderRadius: BorderRadius.circular(8)),
-            child: Text(text, style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: color, fontWeight: FontWeight.w900, letterSpacing: 2)),
+            decoration: BoxDecoration(border: Border.all(color: color, width: 2), borderRadius: BorderRadius.circular(Radii.control)),
+            child: Text(text, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontFamily: Fonts.ui, color: color, fontWeight: FontWeight.w600)),
           ),
         ),
       ),

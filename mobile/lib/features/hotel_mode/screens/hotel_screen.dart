@@ -227,7 +227,7 @@ class _Guests extends ConsumerWidget {
           SwipeResult? r;
           await guarded(c, () async => r = await ref.read(discoveryRepositoryProvider).swipe(p.ref, 'like'));
           ref.invalidate(hotelFeedProvider(hotelId));
-          if (r?.matched == true && c.mounted) showMessage(c, "It's a match! Find them under Chats.");
+          if (r?.matched == true && c.mounted) showMessage(c, "It's a match. Find them under Chats.");
         },
         onTap: () => _sendDrink(c, ref, p),
       ),

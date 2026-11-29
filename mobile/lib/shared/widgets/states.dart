@@ -48,9 +48,8 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-/// The picture above an empty state: two tilted cards in the mode colours fan
-/// out behind a gradient disc, so a blank screen still feels like part of the
-/// app. It settles in once when the screen opens (not at all with reduced motion).
+/// The mark above an empty state: the screen's icon in its mode's light, inside
+/// a hairline ring. Quiet, so the words under it are what is read.
 class EmptyEmblem extends StatelessWidget {
   const EmptyEmblem({super.key, required this.icon, this.light = ModeLight.daylight});
   final IconData icon;
@@ -59,50 +58,11 @@ class EmptyEmblem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    final dark = t.brightness == Brightness.dark;
-    final still = MediaQuery.of(context).disableAnimations;
-    Widget tile(ModeLight m, double angle, Offset shift) => Transform.translate(
-          offset: shift,
-          child: Transform.rotate(
-            angle: angle,
-            child: Container(
-              width: 74,
-              height: 96,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(Radii.control + 4),
-                gradient: m.wash(t.brightness),
-                border: Border.all(color: m.start.withValues(alpha: dark ? 0.35 : 0.5), width: 1.2),
-              ),
-            ),
-          ),
-        );
-    // The two lights that are not the page's own sit behind it.
-    final others = [ModeLight.daylight, ModeLight.dusk, ModeLight.lamplight].where((m) => m.id != light.id).toList();
-    final art = SizedBox(
-      width: 168,
-      height: 128,
-      child: Stack(alignment: Alignment.center, children: [
-        tile(others[0], 0.24, const Offset(46, 6)),
-        tile(others[1], -0.24, const Offset(-46, 6)),
-        Container(
-          width: 94,
-          height: 94,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: light.gradient,
-            boxShadow: [BoxShadow(color: light.solid.withValues(alpha: 0.35), blurRadius: 28, offset: const Offset(0, 10))],
-          ),
-          child: Icon(icon, size: 42, color: light.ink),
-        ),
-      ]),
-    );
-    if (still) return art;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.86, end: 1),
-      duration: const Duration(milliseconds: 520),
-      curve: Curves.easeOutBack,
-      builder: (c, v, child) => Opacity(opacity: ((v - 0.86) / 0.14).clamp(0.0, 1.0), child: Transform.scale(scale: v, child: child)),
-      child: art,
+    return Container(
+      width: 88,
+      height: 88,
+      decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: t.colorScheme.outlineVariant)),
+      child: Icon(icon, size: 40, color: t.brightness == Brightness.dark ? light.start : light.solid),
     );
   }
 }

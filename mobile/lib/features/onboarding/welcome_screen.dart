@@ -7,7 +7,6 @@ import '../../core/theme/spacing.dart';
 import '../../core/theme/tokens.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_snack.dart';
-import '../../shared/widgets/brand_hero.dart';
 import '../../shared/widgets/reveal.dart';
 import '../profile/profile_repository.dart';
 
@@ -18,14 +17,18 @@ class _Step {
     this.title,
     this.body,
     this.route,
-    this.action,
-  );
+    this.action, [
+    this.score = const [],
+  ]);
   final String key;
   final IconData icon;
   final String title;
   final String body;
   final String route;
   final String action;
+
+  /// The profile score steps this one fills, to say when it is already done.
+  final List<String> score;
 }
 
 const _steps = [
@@ -36,6 +39,7 @@ const _steps = [
     'People decide fast. Two or three clear photos make the biggest difference, and you choose when anyone sees them.',
     '/profile/edit',
     'Add photos',
+    ['add_photo'],
   ),
   _Step(
     'about',
@@ -44,6 +48,7 @@ const _steps = [
     'Tell us your goal and a few lifestyle answers. They help us suggest people who want the same things.',
     '/profile/about',
     'Answer now',
+    ['set_goal', 'fill_lifestyle'],
   ),
   _Step(
     'prompts',
@@ -52,6 +57,7 @@ const _steps = [
     'Pick a prompt and answer in a line. It gives people an easy way to start a conversation.',
     '/profile/prompts',
     'Pick a prompt',
+    ['answer_prompts'],
   ),
   _Step(
     'quiz',
@@ -70,9 +76,6 @@ const _steps = [
     'Set up',
   ),
 ];
-
-/// Each step wears one of the three lights, in turn.
-const _lights = [ModeLight.daylight, ModeLight.dusk, ModeLight.lamplight];
 
 /// A short guided start for new members. Every step is optional and opens the
 /// real screen for it; finishing or skipping marks the welcome as seen.
@@ -116,16 +119,11 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     final t = Theme.of(context);
     final s = _steps[_i];
     final me = ref.watch(meProvider).asData?.value;
-    final light = _lights[_i % _lights.length];
-    return LightWash(
-      strength: 0.6,
-      tone: light,
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
+    final done = me != null && s.score.isNotEmpty && s.score.every((k) => me.completeness.steps.any((c) => c.key == k && c.done));
+    return Scaffold(
         appBar: AppBar(
-          backgroundColor: Colors.transparent,
           automaticallyImplyLeading: false,
-          title: Text(AppLocalizations.of(context)?.sWelcome ?? 'Welcome'),
+          actionsPadding: const EdgeInsets.only(right: Space.x3),
           actions: [
             // Capped, so it cannot push the title out at the largest text size.
             ConstrainedBox(
@@ -145,9 +143,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
           // Scrolls when the text is large, so nothing is ever cut off.
           child: LayoutBuilder(
             builder: (context, box) => SingleChildScrollView(
-              padding: const EdgeInsets.all(Space.screen + 4),
+              padding: const EdgeInsets.all(Space.screen),
               child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: box.maxHeight - 2 * (Space.screen + 4)),
+                constraints: BoxConstraints(minHeight: box.maxHeight - 2 * Space.screen),
                 child: IntrinsicHeight(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,12 +157,11 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                               child: AnimatedContainer(
                                 key: Key('dot_$k'),
                                 duration: MediaQuery.of(context).disableAnimations ? Duration.zero : Motion.base,
-                                height: 5,
-                                margin: const EdgeInsets.only(right: 6),
+                                height: 4,
+                                margin: EdgeInsets.only(right: k < _steps.length - 1 ? Space.x2 : 0),
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(Radii.pill),
-                                  gradient: k <= _i ? light.gradient : null,
-                                  color: k <= _i ? null : t.colorScheme.surfaceContainerHighest,
+                                  color: k <= _i ? t.colorScheme.secondary : t.colorScheme.surfaceContainerHighest,
                                 ),
                               ),
                             ),
@@ -175,27 +172,28 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                         'Step ${_i + 1} of ${_steps.length}',
                         style: t.textTheme.labelLarge?.copyWith(color: t.colorScheme.onSurfaceVariant),
                       ),
-                      const Spacer(),
+                      const SizedBox(height: Space.x12),
                       Reveal(
                         key: ValueKey('step_$_i'),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              key: const Key('welcome_emblem'),
-                              width: 88,
-                              height: 88,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: light.wash(t.brightness),
-                                border: Border.all(color: light.start.withValues(alpha: 0.5), width: 1.2),
-                              ),
-                              child: Icon(s.icon, size: 40, color: t.colorScheme.onSurface),
-                            ),
+                            Icon(s.icon, key: const Key('welcome_emblem'), size: 40, color: t.colorScheme.onSurface),
                             const SizedBox(height: Space.x5),
                             Text(s.title, key: const Key('welcome_title'), style: t.textTheme.headlineMedium),
                             const SizedBox(height: Space.x3),
                             Text(s.body, style: t.textTheme.bodyLarge?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+                            if (done) ...[
+                              const SizedBox(height: Space.x4),
+                              Row(
+                                key: const Key('welcome_done'),
+                                children: [
+                                  const Icon(Icons.check_circle_outline, size: 18, color: Palette.success),
+                                  const SizedBox(width: Space.x2),
+                                  Flexible(child: Text('You have done this one already', style: t.textTheme.bodyMedium)),
+                                ],
+                              ),
+                            ],
                             if (me != null && me.completeness.percent > 0) ...[
                               const SizedBox(height: Space.x4),
                               Text(
@@ -211,7 +209,6 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                       AppButton(
                         key: const Key('welcome_do'),
                         label: s.action,
-                        light: light,
                         onPressed: _busy ? null : () => _open(s),
                       ),
                       const SizedBox(height: Space.x2),
@@ -228,7 +225,6 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
             ),
           ),
         ),
-      ),
     );
   }
 }

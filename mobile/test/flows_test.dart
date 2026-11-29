@@ -124,7 +124,7 @@ void main() {
 
       await t.tap(find.byKey(const Key('like')));
       await t.pumpAndSettle();
-      expect(find.text("It's a match!"), findsOneWidget);
+      expect(find.text("It's a match"), findsOneWidget);
     });
 
     testWidgets('pass sends a pass and an anonymous card shows no name', (t) async {

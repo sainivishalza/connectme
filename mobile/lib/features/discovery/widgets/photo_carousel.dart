@@ -2,18 +2,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/models.dart';
-import '../../../core/theme/tokens.dart';
 import '../../../shared/widgets/avatar.dart';
+import '../../../shared/widgets/skeleton.dart';
 
 /// A person's photos, one at a time, the way dating apps show them: segment
 /// bars along the top, tap the right edge for the next photo and the left edge
 /// for the previous one. When the server sends no photo (anonymous profiles, or
-/// none uploaded) it shows the light of the person's mode with a veil instead.
+/// none uploaded) it shows a quiet veil; the person's mode is on their avatar ring.
 class PhotoCarousel extends ConsumerStatefulWidget {
-  const PhotoCarousel({super.key, required this.profile, required this.light, this.onCenterTap, this.child});
+  const PhotoCarousel({super.key, required this.profile, this.onCenterTap, this.child});
 
   final PublicProfile profile;
-  final ModeLight light;
 
   /// Tapping the middle of the photo (not an edge) does this.
   final VoidCallback? onCenterTap;
@@ -50,12 +49,12 @@ class _PhotoCarouselState extends ConsumerState<PhotoCarousel> {
     final t = Theme.of(context);
     final hasPhotos = _photos.isNotEmpty;
     final path = hasPhotos ? _photos[_index.clamp(0, _photos.length - 1)] : null;
-    final photo = path == null
-        ? null
-        : ref.watch(photoBytesProvider(path)).maybeWhen(
-              data: (b) => Image.memory(b, key: ValueKey(path), fit: BoxFit.cover, width: double.infinity, height: double.infinity, gaplessPlayback: true),
-              orElse: () => null,
-            );
+    final loaded = path == null ? null : ref.watch(photoBytesProvider(path));
+    final photo = loaded?.maybeWhen(
+      data: (b) => Image.memory(b, key: ValueKey(path), fit: BoxFit.cover, width: double.infinity, height: double.infinity, gaplessPlayback: true),
+      orElse: () => null,
+    );
+    final loading = loaded != null && loaded.isLoading && photo == null;
     return LayoutBuilder(builder: (context, box) {
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -72,19 +71,20 @@ class _PhotoCarouselState extends ConsumerState<PhotoCarousel> {
         child: Stack(fit: StackFit.expand, children: [
           if (photo != null)
             photo
-          else
-            DecoratedBox(decoration: BoxDecoration(gradient: widget.light.gradient)),
-          if (photo == null)
+          else if (loading)
+            Skeleton(height: box.maxHeight, radius: 0)
+          else ...[
+            DecoratedBox(key: const Key('photo_veil'), decoration: BoxDecoration(color: t.colorScheme.surfaceContainerHighest)),
             // Held in the upper part of the card, so it never sits behind the name and the pills.
             Align(alignment: const Alignment(0, -0.42), child: Avatar(name: p.displayName, anonymous: p.anonymous, radius: 46, mode: p.mode)),
-          if (hasPhotos && photo == null) const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+          ],
           if (p.anonymous && !hasPhotos)
             Positioned(
               left: 22,
               right: 22,
               top: box.maxHeight * 0.58,
               child: Text('Face hidden until you both reveal',
-                  textAlign: TextAlign.center, style: t.textTheme.labelLarge?.copyWith(color: widget.light.ink.withValues(alpha: 0.92))),
+                  textAlign: TextAlign.center, style: t.textTheme.labelLarge?.copyWith(color: t.colorScheme.onSurfaceVariant)),
             ),
           if (_photos.length > 1)
             Positioned(

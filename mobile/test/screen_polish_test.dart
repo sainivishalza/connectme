@@ -30,7 +30,7 @@ void main() {
         Color iconColor(String key) => t.widget<IconButton>(find.descendant(of: find.byKey(Key(key)), matching: find.byType(IconButton))).color!;
         expect(iconColor('rewind'), s.onSurfaceVariant);
         expect(iconColor('superlike'), s.onSurface);
-        expect(iconColor('pass'), s.error);
+        expect(iconColor('pass'), s.onSurfaceVariant); // passing is a choice, not an error
       }
     });
 

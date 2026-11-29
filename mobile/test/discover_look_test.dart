@@ -148,10 +148,10 @@ void testPage() {
     }
   });
 
-  testWidgets('a quiet wash sits behind the page, and the page still works on top of it', (t) async {
+  testWidgets('the page is plain, with the card on it', (t) async {
     await _pumpDiscover(t, people([person('a', 'Ana')]));
     await t.pumpAndSettle();
-    expect(find.byType(LightWash), findsOneWidget);
+    expect(find.byType(LightWash), findsNothing);
     expect(find.text('Ana, 30'), findsOneWidget);
   });
 

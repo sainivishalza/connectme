@@ -3,6 +3,7 @@ import '../../../l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/models.dart';
+import '../../../core/theme/spacing.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../shared/widgets/avatar.dart';
 
@@ -16,7 +17,7 @@ Future<void> showMatchOverlay(BuildContext context, {required PublicProfile prof
     barrierLabel: 'Close',
     barrierColor: Colors.black.withValues(alpha: 0.78),
     transitionDuration: const Duration(milliseconds: 280),
-    transitionBuilder: (c, a, _, child) => FadeTransition(opacity: a, child: ScaleTransition(scale: Tween(begin: 0.92, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutBack)), child: child)),
+    transitionBuilder: (c, a, _, child) => FadeTransition(opacity: a, child: ScaleTransition(scale: Tween(begin: 0.92, end: 1.0).animate(CurvedAnimation(parent: a, curve: Motion.curve)), child: child)),
     pageBuilder: (c, _, _) => _MatchView(profile: profile, onSayHi: onSayHi),
   );
 }
@@ -40,9 +41,9 @@ class _MatchView extends ConsumerWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
             child: Padding(
-              padding: const EdgeInsets.all(28),
+              padding: const EdgeInsets.all(24),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text("It's a match!", key: const Key('match_title'), style: t.textTheme.displaySmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+                Text("It's a match", key: const Key('match_title'), style: t.textTheme.displaySmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w400)),
                 const SizedBox(height: 24),
                 Container(
                   width: 168,

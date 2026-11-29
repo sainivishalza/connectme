@@ -74,6 +74,7 @@ class PillNav extends StatelessWidget {
       key: const Key('nav_glass'),
       tint: bar,
       opacity: 0.8,
+      shadow: false,
       padding: const EdgeInsets.all(4),
       child: SizedBox(
         height: 56,
@@ -119,7 +120,7 @@ class _NavItem extends StatelessWidget {
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
           decoration: BoxDecoration(
-            gradient: selected ? ModeLight.daylight.gradient : null,
+            color: selected ? ModeLight.daylight.start : Colors.transparent,
             borderRadius: BorderRadius.circular(Radii.pill),
           ),
           alignment: Alignment.center,
@@ -135,7 +136,7 @@ class _NavItem extends StatelessWidget {
                 const SizedBox(height: 2),
                 FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(label, maxLines: 1, style: TextStyle(fontSize: 11, height: 1.1, fontWeight: selected ? FontWeight.w700 : FontWeight.w500, color: selected ? ModeLight.daylight.ink : Colors.white.withValues(alpha: 0.84))),
+                  child: Text(label, maxLines: 1, style: TextStyle(fontSize: 11, height: 1.1, fontWeight: selected ? FontWeight.w600 : FontWeight.w500, color: selected ? ModeLight.daylight.ink : Colors.white.withValues(alpha: 0.84))),
                 ),
               ],
             ),

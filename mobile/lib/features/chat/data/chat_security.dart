@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:libsignal_protocol_dart/libsignal_protocol_dart.dart' show UntrustedIdentityException;
 
 import '../crypto/crypto_service.dart';
 import '../crypto/secret_store.dart';
@@ -76,10 +77,50 @@ class ChatSecurity {
           Uint8List.fromList(base64.decode(e.ciphertext)),
         );
         await crypto.acceptDistribution(convId, e.from, dist);
+      } on UntrustedIdentityException {
+        // A new identity, most likely a reinstall. The server hands an envelope
+        // over once, so keep it for when the member has been reviewed.
+        await secrets.write(_pending(convId, e.from), e.ciphertext);
+        await _setChanged(convId, {...await changedMembers(convId), e.from});
       } catch (_) {
         // A bad envelope must not block the rest.
       }
     }
+    await _shareMyKey(convId);
+  }
+
+  String _pending(String convId, String token) => _flag('pending.$convId.$token');
+
+  Future<Set<String>> _read(String name) async =>
+      {...?(await secrets.read(_flag(name)))?.split(',').where((x) => x.isNotEmpty)};
+
+  /// Members of the group whose identity key changed and has not been accepted.
+  Future<Set<String>> changedMembers(String convId) => _read('changed.$convId');
+
+  Future<void> _setChanged(String convId, Set<String> tokens) => tokens.isEmpty
+      ? secrets.delete(_flag('changed.$convId'))
+      : secrets.write(_flag('changed.$convId'), tokens.join(','));
+
+  /// Accepts the changed members' new keys after the person has reviewed them:
+  /// takes in the group keys they posted meanwhile, and sends mine to them.
+  Future<void> trustChangedMembers(String convId) async {
+    final served = await _read('served.$convId');
+    for (final token in await changedMembers(convId)) {
+      await crypto.trustNewIdentity(token);
+      served.remove(token);
+      final waiting = await secrets.read(_pending(convId, token));
+      if (waiting == null) continue;
+      try {
+        final dist = await crypto.decryptDirect(token, Uint8List.fromList(base64.decode(waiting)));
+        await crypto.acceptDistribution(convId, token, dist);
+      } catch (_) {
+        // Posted by a still earlier install: nothing to recover from it.
+      }
+      await secrets.delete(_pending(convId, token));
+    }
+    await secrets.write(_flag('served.$convId'), served.join(','));
+    await _setChanged(convId, {});
+    _lookedAt.remove(convId);
     await _shareMyKey(convId);
   }
 
@@ -90,7 +131,7 @@ class ChatSecurity {
   Future<void> _shareMyKey(String convId) async {
     final last = _lookedAt[convId];
     if (last != null && DateTime.now().difference(last) < recheck) return;
-    final served = {...?(await secrets.read(_flag('served.$convId')))?.split(',')};
+    final served = await _read('served.$convId');
     final List<Map<String, dynamic>> members;
     try {
       members = await repo.groupBundles(convId);
@@ -99,9 +140,16 @@ class ChatSecurity {
       if (served.isEmpty) rethrow;
       return;
     }
+    final changed = await changedMembers(convId);
+    for (final m in members) {
+      final token = m['member_token'] as String? ?? '';
+      if (token.isNotEmpty && await crypto.identityDiffers(token, m['identity_key'] as String? ?? '')) changed.add(token);
+    }
+    await _setChanged(convId, changed);
+    // Nothing goes to a key that has not been accepted.
     final fresh = [
       for (final m in members)
-        if ((m['member_token'] as String? ?? '').isNotEmpty && !served.contains(m['member_token'])) m,
+        if ((m['member_token'] as String? ?? '').isNotEmpty && !served.contains(m['member_token']) && !changed.contains(m['member_token'])) m,
     ];
     if (fresh.isNotEmpty) {
       final dist = await crypto.myDistribution(convId);

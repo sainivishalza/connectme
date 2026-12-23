@@ -139,6 +139,13 @@ class CryptoService {
     return [for (var i = 0; i < all.length; i += 5) all.substring(i, i + 5)].join(' ');
   }
 
+  /// Whether [peer] now publishes another identity key than the one trusted.
+  /// False before any key of theirs has been trusted.
+  Future<bool> identityDiffers(String peer, String identityB64) async {
+    final trusted = await store.getIdentity(_addr(peer));
+    return trusted != null && base64.encode(trusted.serialize()) != identityB64;
+  }
+
   /// Accepts a peer's new identity key after the person has reviewed it. The
   /// old session is dropped, so the next message starts a fresh one.
   Future<void> trustNewIdentity(String peer) => store.forgetIdentity(_addr(peer));

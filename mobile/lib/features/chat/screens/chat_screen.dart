@@ -423,6 +423,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         title: Text(AppLocalizations.of(context)?.sVerifySecurity ?? 'Verify security'),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (!_caps.hasSecurityCode) ...[
+              Text('${_caps.keyChangedTitle}.', style: Theme.of(c).textTheme.titleSmall?.copyWith(color: Theme.of(c).colorScheme.error)),
+              const SizedBox(height: 8),
+              const Text('This is normal if someone reinstalled the app. If you did not expect it, ask the group before you trust it: group chats have no security code to compare. Until you trust it, you cannot read their new messages and the new key gets nothing of yours.'),
+            ] else ...[
             if (changed) ...[
               Text('Their security key changed.', style: Theme.of(c).textTheme.titleSmall?.copyWith(color: Theme.of(c).colorScheme.error)),
               const SizedBox(height: 6),
@@ -435,6 +440,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               const Text('If you and your match see the same number, nobody is listening in between. Compare it in person or over another channel.'),
               const SizedBox(height: 12),
               SelectableText(number, key: const Key('safety_number'), style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()], fontSize: 18, height: 1.6)),
+            ],
             ],
           ]),
         ),
@@ -831,7 +837,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               child: ListTile(
                 dense: true,
                 leading: const Icon(Icons.gpp_maybe_outlined),
-                title: const Text('Their security key changed'),
+                title: Text(caps.keyChangedTitle),
                 subtitle: const Text('This can happen when they reinstall the app, or if someone is interfering. Check before you continue.'),
                 trailing: TextButton(onPressed: _verify, child: Text(AppLocalizations.of(context)?.sReview ?? 'Review')),
               ),

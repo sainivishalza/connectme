@@ -39,6 +39,14 @@ func (s *Service) UploadKeys(ctx context.Context, userID string, b KeyBundle) er
 		return err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
+	// A new identity key means a new install: the single-use keys of the old one
+	// cannot be answered any more, so handing one out would break that message.
+	if _, err := tx.Exec(ctx, `
+		DELETE FROM one_time_prekeys WHERE user_id = $1::uuid
+		   AND EXISTS (SELECT 1 FROM key_bundles WHERE user_id = $1::uuid AND identity_key <> $2)`,
+		userID, b.IdentityKey); err != nil {
+		return err
+	}
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO key_bundles (user_id, registration_id, identity_key, signed_prekey_id, signed_prekey, signed_prekey_sig)
 		VALUES ($1,$2,$3,$4,$5,$6)

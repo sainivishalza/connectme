@@ -13,7 +13,12 @@ class SendPolicy {
   const SendPolicy.forKind({required bool isGroup})
       : canSendViewOnce = !isGroup,
         canSendCards = !isGroup,
-        hasSecurityCode = !isGroup;
+        hasSecurityCode = !isGroup,
+        blocksSendOnKeyChange = !isGroup;
+
+  /// One to one, a changed key stops sending until it is reviewed. In a group
+  /// the others can still be written to, and the changed member gets nothing.
+  final bool blocksSendOnKeyChange;
 
   /// View-once photos, videos and voice notes. Not in groups: "once" would mean
   /// "once for whoever looks first". The server refuses it too.
@@ -49,6 +54,7 @@ class ConversationCapabilities {
     required this.showsStagedReveal,
     required this.showsRandomCountdown,
     required this.emptyChatNote,
+    required this.keyChangedTitle,
   });
 
   /// [conv] is null while the conversation list has not loaded; [isGroup] comes
@@ -90,6 +96,7 @@ class ConversationCapabilities {
       emptyChatNote: isGroup
           ? 'Messages are end-to-end encrypted. Only members of this group can read them.'
           : 'Messages are end-to-end encrypted. Only the two of you can read them.',
+      keyChangedTitle: isGroup ? "A member's security key changed" : 'Their security key changed',
     );
   }
 
@@ -123,4 +130,7 @@ class ConversationCapabilities {
 
   /// Who can read the chat, said before the first message.
   final String emptyChatNote;
+
+  /// The warning when someone's identity key is no longer the trusted one.
+  final String keyChangedTitle;
 }

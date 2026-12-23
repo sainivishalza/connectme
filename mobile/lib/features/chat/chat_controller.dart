@@ -158,6 +158,7 @@ class ChatController extends AsyncNotifier<ChatState> {
       }
     }
     final msgs = await _loadAll();
+    await _noteChangedMembers();
 
     if (rt != null) {
       unawaited(rt.join(_id));
@@ -227,6 +228,12 @@ class ChatController extends AsyncNotifier<ChatState> {
         viewOnce: true,
         openedAt: w.openedAt,
       );
+
+  /// A group member's new identity is noticed while collecting keys, not while
+  /// decrypting, so it is read back from there.
+  Future<void> _noteChangedMembers() async {
+    if (key.group) _identityChanged = (await _sec.changedMembers(_id)).isNotEmpty;
+  }
 
   /// A member can post their key after this chat was opened, so a message that
   /// will not decrypt is tried once more after collecting new keys.
@@ -303,6 +310,7 @@ class ChatController extends AsyncNotifier<ChatState> {
       } catch (_) {}
     }
     final msgs = await _loadAll();
+    await _noteChangedMembers();
     state = AsyncData(
       (state.value ?? const ChatState()).copyWith(messages: msgs, identityChanged: _identityChanged),
     );
@@ -321,6 +329,7 @@ class ChatController extends AsyncNotifier<ChatState> {
   /// Fetches what was sent while the connection was down and adds it.
   Future<void> _catchUp() async {
     final fetched = await _loadAll();
+    await _noteChangedMembers();
     final cur = state.value;
     if (cur == null) return;
     final have = {for (final m in cur.messages) m.id};
@@ -345,6 +354,7 @@ class ChatController extends AsyncNotifier<ChatState> {
     final cur = state.value;
     if (cur == null || cur.messages.any((m) => m.id == w.id)) return;
     final m = await _decrypt(w);
+    await _noteChangedMembers();
     if (m.kind != MsgKind.locked) {
       final c = await _cache.load(_id);
       c[w.id] = m;
@@ -442,7 +452,7 @@ class ChatController extends AsyncNotifier<ChatState> {
   }
 
   void _requireTrustedKey() {
-    if (_identityChanged) {
+    if (_identityChanged && _policy.blocksSendOnKeyChange) {
       throw ApiException(409, 'Review their new security key first (menu > Verify security).');
     }
   }
@@ -453,7 +463,11 @@ class ChatController extends AsyncNotifier<ChatState> {
 
   /// Accepts the other person's new key after review, then reloads.
   Future<void> trustNewKey() async {
-    await _sec.trustNewIdentity(_id);
+    if (key.group) {
+      await _sec.trustChangedMembers(_id);
+    } else {
+      await _sec.trustNewIdentity(_id);
+    }
     _identityChanged = false;
     final cur = state.value ?? const ChatState();
     state = AsyncData(cur.copyWith(identityChanged: false));

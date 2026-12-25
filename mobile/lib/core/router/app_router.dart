@@ -32,6 +32,7 @@ import '../../features/audio/screens/audio_room_screen.dart';
 import '../../features/communities/communities_repository.dart';
 import '../../features/communities/screens/communities_screen.dart';
 import '../../features/explore/explore_screen.dart';
+import '../../features/safety/blocked_contacts_screen.dart';
 import '../../features/live/live_repository.dart';
 import '../../features/social/screens/feed_screen.dart';
 import '../../features/social/social_repository.dart';
@@ -120,6 +121,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/', builder: (_, _) => const Scaffold(body: Loader())),
       GoRoute(path: '/digest/unsubscribe', builder: (_, s) => DigestUnsubscribeScreen(token: s.uri.queryParameters['token'] ?? '')),
       GoRoute(path: '/safety/confirm', builder: (_, s) => ContactConfirmScreen(token: s.uri.queryParameters['token'] ?? '')),
+      GoRoute(path: '/safety/blocked-contacts', builder: (_, _) => const BlockedContactsScreen()),
       GoRoute(path: '/safety/reports', builder: (_, _) => const MyReportsScreen()),
       GoRoute(path: '/safety', builder: (_, s) => SafetyScreen(matchId: s.uri.queryParameters['match'])),
       GoRoute(path: '/invest', builder: (_, _) => const InvestScreen()),

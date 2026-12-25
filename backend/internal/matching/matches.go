@@ -262,7 +262,9 @@ func (s *Service) LikesYou(ctx context.Context, userID string, limit int) (*Like
 		   AND u.is_verified AND NOT u.is_banned
 		   AND NOT EXISTS (SELECT 1 FROM swipes mine WHERE mine.actor_id = $1 AND mine.target_id = sw.actor_id)
 		   AND `+users.NotBlockedSQL("sw.actor_id", "$1::uuid")+`
-		 ORDER BY (sw.action = 'superlike') DESC, sw.created_at DESC`, userID)
+		 ORDER BY EXISTS (SELECT 1 FROM subscriptions s WHERE s.user_id = sw.actor_id
+		                    AND s.tier = 'platinum' AND `+entitlements.ActiveCondition("s")+`) DESC,
+		          (sw.action = 'superlike') DESC, sw.created_at DESC`, userID)
 	if err != nil {
 		return nil, err
 	}

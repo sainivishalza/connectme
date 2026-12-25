@@ -161,6 +161,14 @@ class _SafetyScreenState extends ConsumerState<SafetyScreen> {
         const SizedBox(height: Space.x5),
         SettingsGroup(indent: 60, children: [
           ListTile(
+            key: const Key('blocked_contacts'),
+            leading: const Icon(Icons.block_outlined),
+            title: const Text('Blocked contacts'),
+            subtitle: const Text('Never meet someone, by email or phone'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/safety/blocked-contacts'),
+          ),
+          ListTile(
             key: const Key('my_reports'),
             leading: const Icon(Icons.flag_outlined),
             title: Text(l?.sfMyReports ?? 'My reports'),

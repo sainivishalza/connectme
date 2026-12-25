@@ -121,8 +121,18 @@ func (s *Service) Block(ctx context.Context, userID, ref string) error {
 		return err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
+	if err := blockIn(ctx, tx, userID, target, false); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// blockIn does everything a block means. A block made by hand stays one even
+// if a contact entry names the same person.
+func blockIn(ctx context.Context, tx pgx.Tx, userID, target string, fromContact bool) error {
 	if _, err := tx.Exec(ctx,
-		`INSERT INTO blocks (blocker_id, blocked_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`, userID, target); err != nil {
+		`INSERT INTO blocks (blocker_id, blocked_id, from_contact) VALUES ($1,$2,$3)
+		 ON CONFLICT (blocker_id, blocked_id) DO UPDATE SET from_contact = blocks.from_contact AND EXCLUDED.from_contact`, userID, target, fromContact); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx,
@@ -138,7 +148,7 @@ func (s *Service) Block(ctx context.Context, userID, ref string) error {
 		DELETE FROM reveal_consents WHERE match_id IN (SELECT id FROM m)`, u1, u2); err != nil {
 		return err
 	}
-	return tx.Commit(ctx)
+	return nil
 }
 
 func (s *Service) Unblock(ctx context.Context, userID, ref string) error {

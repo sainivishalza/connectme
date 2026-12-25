@@ -173,6 +173,8 @@ void main() {
       addTearDown(t.view.reset);
       final c = ProviderContainer(
         overrides: [
+          // The sheet reads the member's own interests.
+          apiClientProvider.overrideWithValue(fakeClient((o) async => Reply(404))),
           nearbyFilterProvider.overrideWith(
             () => _Start(
               const NearbyFilter(
@@ -209,6 +211,7 @@ void main() {
       );
       expect(f.cityName, 'Bangkok');
       expect(f.radiusKm, 25, reason: 'the radius goes back to the default');
+      await t.pump(const Duration(seconds: 1)); // let the profile request finish
     },
   );
 }

@@ -78,6 +78,8 @@ var textColumns = map[string]colRule{
 	"groups.name":                   screened("group", "name"),
 	"groups.description":            screened("group", "description"),
 	"groups.activity_label":         screened("group", "activity_label"),
+	"blocked_contacts.contact_hash": exempt("a SHA-256 the server computes; nobody reads it"),
+	"blocked_contacts.hint":         exempt("a masked form the server computes, shown only to its owner"),
 	"swipes.comment":                screened("swipe", "comment"),
 	"hotel_board_posts.message":     screened("board", "message"),
 	"masked_answers.body":           screened("masked", "text"),

@@ -69,6 +69,15 @@ class MyReport {
       );
 }
 
+/// One entry of the blocked-contacts list: only a masked hint of what was typed.
+class BlockedContact {
+  const BlockedContact({required this.id, required this.hint});
+  final String id;
+  final String hint;
+
+  factory BlockedContact.fromJson(Map<String, dynamic> j) => BlockedContact(id: j['id'] as String? ?? '', hint: j['hint'] as String? ?? '');
+}
+
 class SafetyRepository {
   SafetyRepository(this._api);
   final ApiClient _api;
@@ -80,6 +89,10 @@ class SafetyRepository {
   Future<void> confirmPhone(String id, String code) => _api.post('/safety/contacts/$id/phone/confirm', body: {'code': code});
   Future<void> removePhone(String id) => _api.delete('/safety/contacts/$id/phone');
   Future<List<MyReport>> myReports() async => listOf((await _api.getMap('/moderation/reports/mine'))['reports'], MyReport.fromJson);
+  Future<List<BlockedContact>> blockedContacts() async =>
+      listOf((await _api.getMap('/moderation/blocked-contacts'))['contacts'], BlockedContact.fromJson);
+  Future<void> blockContact(String contact) => _api.post('/moderation/blocked-contacts', body: {'contact': contact});
+  Future<void> unblockContact(String id) => _api.delete('/moderation/blocked-contacts/$id');
   Future<void> confirm(String token) => _api.post('/safety/confirm', body: {'token': token});
 
   Future<List<DatePlan>> plans() async => listOf((await _api.getMap('/safety/plans'))['plans'], DatePlan.fromJson);
@@ -109,5 +122,6 @@ class SafetyRepository {
 final safetyRepositoryProvider = Provider<SafetyRepository>((ref) => SafetyRepository(ref.watch(apiClientProvider)));
 
 final trustedContactsProvider = FutureProvider.autoDispose<List<TrustedContact>>((ref) => ref.watch(safetyRepositoryProvider).contacts());
+final blockedContactsProvider = FutureProvider.autoDispose<List<BlockedContact>>((ref) => ref.watch(safetyRepositoryProvider).blockedContacts());
 final datePlansProvider = FutureProvider.autoDispose<List<DatePlan>>((ref) => ref.watch(safetyRepositoryProvider).plans());
 final myReportsProvider = FutureProvider.autoDispose<List<MyReport>>((ref) => ref.watch(safetyRepositoryProvider).myReports());

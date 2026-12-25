@@ -5,6 +5,7 @@ import '../../../core/models.dart';
 import '../../../core/theme/spacing.dart';
 import '../../../core/theme/tokens.dart' show Radii;
 import '../../../shared/widgets/app_button.dart';
+import '../../profile/profile_repository.dart';
 import '../discovery_repository.dart';
 
 /// Who Nearby shows. Four groups on one scrolling page, and Apply and Reset all
@@ -19,14 +20,46 @@ class FilterSheet extends ConsumerStatefulWidget {
 class _FilterSheetState extends ConsumerState<FilterSheet> {
   late NearbyFilter _f = ref.read(nearbyFilterProvider);
 
-  /// What Reset all goes back to. Tags and gender are not edited here, so they stay.
-  NearbyFilter get _defaults => NearbyFilter(tags: _f.tags, gender: _f.gender, language: _f.language, city: _f.city, cityName: _f.cityName);
+  /// What Reset all goes back to. Language and city are not edited here, so they stay.
+  NearbyFilter get _defaults => NearbyFilter(language: _f.language, city: _f.city, cityName: _f.cityName);
+
+  static const _genders = {'woman': 'Women', 'man': 'Men', 'nonbinary': 'Nonbinary', 'other': 'Other'};
+
+  /// The server's rule for an interest; anything else it would refuse.
+  static final _tag = RegExp(r'^[\p{L}\p{N}][\p{L}\p{N} \-]{0,23}$', unicode: true);
+  static const _maxTags = 10;
+
+  final _tagInput = TextEditingController();
+
+  @override
+  void dispose() {
+    _tagInput.dispose();
+    super.dispose();
+  }
+
+  void _addTag(String raw) {
+    final tag = raw.trim().toLowerCase();
+    if (!_tag.hasMatch(tag)) return;
+    _tagInput.clear();
+    if (_f.tags.contains(tag) || _f.tags.length >= _maxTags) return;
+    _set(_f.copyWith(tags: [..._f.tags, tag]));
+  }
+
+  void _toggleTag(String tag, bool on) {
+    if (on) {
+      _addTag(tag);
+    } else {
+      _set(_f.copyWith(tags: [..._f.tags]..remove(tag)));
+    }
+  }
 
   bool get _isDefault {
     final d = _defaults;
     return _f.radiusKm == d.radiusKm &&
         _f.ageMin == d.ageMin &&
         _f.ageMax == d.ageMax &&
+        _f.gender == null &&
+        _f.tags.isEmpty &&
         _f.goal == null &&
         _f.kids == null &&
         _f.drinking == null &&
@@ -37,14 +70,15 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
 
   void _set(NearbyFilter f) => setState(() => _f = f);
 
-  /// How many of the choices on this sheet are on. Tags and gender are set
-  /// elsewhere and are not counted here, so the number matches what is visible.
-  int get _on => [_f.goal, _f.kids, _f.drinking, _f.smoking, _f.exercise].where((v) => v != null).length + (_f.verifiedOnly ? 1 : 0);
+  /// How many of the choices on this sheet are on. Interests count as one.
+  int get _on => [_f.gender, _f.goal, _f.kids, _f.drinking, _f.smoking, _f.exercise].where((v) => v != null).length + (_f.verifiedOnly ? 1 : 0) + (_f.tags.isEmpty ? 0 : 1);
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final count = _on;
+    // My own interests to tap, followed by any already chosen that are not mine.
+    final interests = {...?ref.watch(meProvider).value?.tags, ..._f.tags};
     final bigText = MediaQuery.textScalerOf(context).scale(1) >= 1.4;
     final reset = TextButton(
       key: const Key('reset_filters'),
@@ -110,6 +144,37 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
                     labels: RangeLabels('${_f.ageMin}', '${_f.ageMax}'),
                     onChanged: (v) => _set(_f.copyWith(ageMin: v.start.round(), ageMax: v.end.round())),
                   ),
+                ),
+                _Group(
+                  title: 'Show me',
+                  child: _Options(
+                    label: 'Gender',
+                    keyPrefix: 'f_gender',
+                    options: _genders,
+                    value: _f.gender,
+                    onChanged: (v) => _set(v.isEmpty ? _f.copyWith(clearGender: true) : _f.copyWith(gender: v)),
+                    last: true,
+                  ),
+                ),
+                _Group(
+                  title: 'Interests',
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Shows people who share any of these.', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+                    if (interests.isNotEmpty) ...[
+                      const SizedBox(height: Space.x2),
+                      Wrap(spacing: 8, runSpacing: 0, children: [
+                        for (final tag in interests)
+                          FilterChip(key: Key('f_tag_$tag'), label: Text(tag), selected: _f.tags.contains(tag), onSelected: (on) => _toggleTag(tag, on)),
+                      ]),
+                    ],
+                    TextField(
+                      key: const Key('f_tag_input'),
+                      controller: _tagInput,
+                      textInputAction: TextInputAction.done,
+                      decoration: const InputDecoration(labelText: 'Add an interest'),
+                      onSubmitted: _addTag,
+                    ),
+                  ]),
                 ),
                 _Group(
                   title: 'What they want',

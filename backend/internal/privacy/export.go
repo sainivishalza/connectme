@@ -12,23 +12,24 @@ import (
 // as the opaque refs the user already knows. Chat content is not here
 // because it is end-to-end encrypted: it exists only on the user's devices.
 type Export struct {
-	GeneratedAt   time.Time        `json:"generated_at"`
-	Account       map[string]any   `json:"account"`
-	Profile       map[string]any   `json:"profile"`
-	Details       map[string]any   `json:"profile_details"`
-	Prompts       []map[string]any `json:"profile_prompts"`
-	Visits        []map[string]any `json:"profile_visits_made"`
-	CrossedPaths  map[string]any   `json:"crossed_paths"`
-	Matches       []map[string]any `json:"matches"`
-	Swipes        map[string]int   `json:"swipes"`
-	Blocks        int              `json:"blocks"`
-	Groups        []map[string]any `json:"groups"`
-	Payments      []map[string]any `json:"payments"`
-	Subscriptions []map[string]any `json:"subscriptions"`
-	Coins         map[string]any   `json:"coins"`
-	Gifts         map[string]int   `json:"gifts"`
-	Reports       map[string]int   `json:"reports"`
-	Notes         []string         `json:"notes"`
+	GeneratedAt     time.Time        `json:"generated_at"`
+	Account         map[string]any   `json:"account"`
+	Profile         map[string]any   `json:"profile"`
+	Details         map[string]any   `json:"profile_details"`
+	Prompts         []map[string]any `json:"profile_prompts"`
+	Visits          []map[string]any `json:"profile_visits_made"`
+	CrossedPaths    map[string]any   `json:"crossed_paths"`
+	Matches         []map[string]any `json:"matches"`
+	Swipes          map[string]int   `json:"swipes"`
+	Blocks          int              `json:"blocks"`
+	BlockedContacts []map[string]any `json:"blocked_contacts"`
+	Groups          []map[string]any `json:"groups"`
+	Payments        []map[string]any `json:"payments"`
+	Subscriptions   []map[string]any `json:"subscriptions"`
+	Coins           map[string]any   `json:"coins"`
+	Gifts           map[string]int   `json:"gifts"`
+	Reports         map[string]int   `json:"reports"`
+	Notes           []string         `json:"notes"`
 }
 
 func (s *Service) Export(ctx context.Context, userID string) (*Export, error) {
@@ -134,7 +135,11 @@ func (s *Service) Export(ctx context.Context, userID string) (*Export, error) {
 	}
 	rows.Close()
 
-	if err := s.db.QueryRow(ctx, `SELECT COUNT(*) FROM blocks WHERE blocker_id=$1::uuid`, userID).Scan(&ex.Blocks); err != nil {
+	if err := s.db.QueryRow(ctx, `SELECT COUNT(*) FROM blocks WHERE blocker_id=$1::uuid AND NOT from_contact`, userID).Scan(&ex.Blocks); err != nil {
+		return nil, err
+	}
+	if ex.BlockedContacts, err = s.maps(ctx, `
+		SELECT hint, created_at FROM blocked_contacts WHERE user_id=$1::uuid ORDER BY created_at`, userID); err != nil {
 		return nil, err
 	}
 	if ex.Groups, err = s.maps(ctx, `

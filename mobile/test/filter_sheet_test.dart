@@ -164,8 +164,8 @@ void main() {
       final f = r.applied;
       expect((f.radiusKm, f.ageMin, f.ageMax), (25, 18, 80));
       expect((f.goal, f.kids, f.exercise, f.verifiedOnly), (null, null, null, false));
-      expect(f.tags, ['jazz'], reason: 'tags are not shown here, so they are not reset here');
-      expect(f.gender, 'woman', reason: 'neither is gender');
+      expect(f.tags, isEmpty, reason: 'interests are chosen on this sheet, so Reset all clears them');
+      expect(f.gender, isNull, reason: 'so is gender');
     });
 
     testWidgets('Clear next to "What they want" clears only the wants and keeps distance and age', (t) async {

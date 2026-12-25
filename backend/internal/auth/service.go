@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"time"
 
+	"connectme/internal/contacts"
 	"connectme/internal/authaudit"
 	"connectme/pkg/metrics"
 	"connectme/pkg/middleware"
@@ -95,6 +96,9 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest) error {
 		return nil
 	}
 	if err != nil {
+		return err
+	}
+	if err := contacts.ApplyToNewAccount(ctx, tx, userID); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO profiles (user_id) VALUES ($1)`, userID); err != nil {

@@ -173,6 +173,9 @@ Live streams and audio rooms (`internal/live`, `internal/audio`) exist in code b
 | GET | `/moderation/appeals` | staff | moderator | 600 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | POST | `/moderation/appeals` | public | - | 5 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | GET | `/moderation/audit` | staff | admin | 120 | n/a: acts on the caller's own data (user id comes from the signed token) |
+| DELETE | `/moderation/blocked-contacts/{id}` | user | user | 120 | reviewed: DELETE filters id AND user_id = caller; anyone else gets 404 |
+| GET | `/moderation/blocked-contacts` | user | user | 120 | n/a: acts on the caller's own data (user id comes from the signed token) |
+| POST | `/moderation/blocked-contacts` | user | user | 60 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | DELETE | `/moderation/blocks/{ref}` | user | user | 60 | caller's own block list |
 | POST | `/moderation/blocks` | user | user | 60 | n/a: acts on the caller's own data (user id comes from the signed token) |
 | POST | `/moderation/csam-hits/{id}/release-hold` | staff | admin | 60 | reviewed: csam:view permission (admins only, enforced in middleware); every read and every hold release is written to the staff audit log |

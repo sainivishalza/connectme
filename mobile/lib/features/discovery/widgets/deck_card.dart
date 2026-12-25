@@ -17,6 +17,7 @@ String describeProfile(PublicProfile p) => [
       if (p.quizMatch > 0) '${p.quizMatch}% quiz match',
       if (p.charmLevel >= 2) 'Charm level ${p.charmLevel}',
       if (p.distance.isNotEmpty) p.distance,
+      if (p.activeText.isNotEmpty) p.activeText,
       if (p.mood.isNotEmpty) 'Status: ${p.mood}',
       if (p.intro.isNotEmpty) p.intro,
     ].join('. ');
@@ -45,6 +46,7 @@ class DeckCard extends StatelessWidget {
     final ink = onPhoto ? Colors.white : t.colorScheme.onSurface;
     final facts = <String>[
       if (p.distance.isNotEmpty) p.distance,
+      if (p.activeText.isNotEmpty) p.activeText,
       if (p.hotelName.isNotEmpty) p.hotelName,
       if (p.details?.goal.isNotEmpty ?? false) DetailLabels.goal[p.details!.goal] ?? '',
     ].where((s) => s.isNotEmpty).toList();

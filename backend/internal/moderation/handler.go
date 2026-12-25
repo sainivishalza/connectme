@@ -31,6 +31,9 @@ func Routes(svc *Service, rdb *redis.Client, secret []byte) http.Handler {
 	}
 	r.With(lim("block", 60, time.Hour)).Post("/blocks", h.block)
 	r.With(lim("block", 60, time.Hour)).Delete("/blocks/{ref}", h.unblock)
+	r.With(lim("contacts", 120, time.Hour)).Get("/blocked-contacts", h.listContacts)
+	r.With(lim("contacts-add", 60, time.Hour)).Post("/blocked-contacts", h.addContact)
+	r.With(lim("contacts", 120, time.Hour)).Delete("/blocked-contacts/{id}", h.removeContact)
 	r.With(lim("report", 20, time.Hour)).Post("/reports", h.report)
 	r.With(lim("mine", 120, time.Hour)).Get("/reports/mine", h.myReports)
 	r.With(lim("drinkreport", 10, time.Hour)).Post("/drinks/{id}/report", h.reportDrink)

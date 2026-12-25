@@ -126,8 +126,16 @@ func (s *Service) nearbyIn(ctx context.Context, viewerID string, f NearbyFilter,
 		vips AS (
 		  SELECT DISTINCT s.user_id FROM subscriptions s
 		   WHERE s.tier = 'platinum' AND `+entitlements.ActiveCondition("s")+`),
+		liked AS (
+		  -- The interests of the last 100 people the viewer liked. Only the
+		  -- viewer's own likes are read.
+		  SELECT COALESCE(array_agg(DISTINCT tag), '{}') AS tags
+		    FROM (SELECT target_id FROM swipes WHERE actor_id = $1 AND action IN ('like','superlike')
+		           ORDER BY created_at DESC LIMIT 100) l
+		    JOIN profiles lp ON lp.user_id = l.target_id, unnest(lp.tags) AS tag),
 		cand AS (
 		  SELECT p.user_id, COALESCE(p.boosted_until > NOW(), FALSE) AS boosted, p.last_active,
+		         COALESCE(p.tags && (SELECT tags FROM liked)::text[], FALSE) AS affinity,
 		         date_part('year', age(u.date_of_birth))::int AS age,
 		         (v.user_id IS NOT NULL) AS vip,
 		         ST_Distance(ST_SnapToGrid(p.location::geometry, `+snapDeg+`)::geography,
@@ -152,11 +160,11 @@ func (s *Service) nearbyIn(ctx context.Context, viewerID string, f NearbyFilter,
 		page AS (
 		  SELECT * FROM cand
 		   WHERE dist <= $2::float8 AND age BETWEEN $6 AND $7
-		   ORDER BY boosted DESC, dist, vip DESC, last_active DESC
+		   ORDER BY boosted DESC, dist, vip DESC, affinity DESC, last_active DESC
 		   LIMIT $8 OFFSET $9)
 		SELECT p.public_ref::text, p.display_name, p.bio, p.intro, p.mood, p.mode, p.tags, p.photos, g.age, g.dist, g.vip
 		  FROM page g JOIN profiles p ON p.user_id = g.user_id
-		 ORDER BY g.boosted DESC, g.dist, g.vip DESC, g.last_active DESC`,
+		 ORDER BY g.boosted DESC, g.dist, g.vip DESC, g.affinity DESC, g.last_active DESC`,
 		viewerID, radiusM, mode, gender, nonNil(f.Tags), f.AgeMin, f.AgeMax, f.Limit, f.Offset,
 		f.Goal, f.Kids, f.Drinking, f.Smoking, f.Exercise, f.Language, f.VerifiedOnly, vp.lat, vp.lng)
 	if err != nil {

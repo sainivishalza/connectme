@@ -125,6 +125,7 @@ var tableRules = map[string]tableRule{
 	"appeals":           account("a member's appeal of a moderation decision, read only by staff"),
 	"billing_customers": account("the payment provider's customer id, so a returning payer is recognised"),
 	"blocks":            account("who a member blocked; it has to last as long as the block"),
+	"blocked_contacts":  account("contacts a member never wants to meet, as a hash and a masked hint"),
 	"bookings":          account("a booking a member made with a hotel partner"),
 	"boost_log":         account("when a member boosted their profile, for the daily and weekly limits"),
 	"calls":             account("who called whom and for how long; goes with either member's account"),
